@@ -1,0 +1,3171 @@
+{
+ "sections": [
+  {
+   "id": "0",
+   "title": "Sổ sàng lọc",
+   "lead": "Một hồ sơ cho mỗi đợt vancomycin tĩnh mạch. Mở phiếu đoàn hệ sau khi xác nhận S11 và S13.",
+   "groups": [
+    {
+     "title": "",
+     "fields": [
+      {
+       "id": "S01",
+       "label": "Số thứ tự sàng lọc",
+       "type": "number",
+       "help": "Số liên tục"
+      },
+      {
+       "id": "S02",
+       "label": "Ngày giờ bắt đầu truyền liều đầu",
+       "type": "datetime-local",
+       "help": "Ngày giờ"
+      },
+      {
+       "id": "S03",
+       "label": "Chỉ định khi khởi trị",
+       "type": "select",
+       "options": {
+        "1": "kinh nghiệm",
+        "2": "dự phòng",
+        "3": "điều trị đích ngay từ đầu"
+       },
+       "help": "1 = kinh nghiệm; 2 = dự phòng; 3 = điều trị đích ngay từ đầu"
+      },
+      {
+       "id": "S04",
+       "label": "Từ 18 tuổi",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      },
+      {
+       "id": "S05",
+       "label": "Đang nằm ICU tại giờ 48",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      },
+      {
+       "id": "S06",
+       "label": "Còn y lệnh vancomycin hiệu lực tại giờ 48",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      },
+      {
+       "id": "S07",
+       "label": "Nếu S06 = 0: ngày giờ liều cuối và lý do ngừng trước giờ 48",
+       "type": "datetime-local",
+       "help": "Ngày giờ; lý do (chữ)"
+      },
+      {
+       "id": "S07reason",
+       "label": "Lý do ngừng trước giờ 48",
+       "type": "text"
+      },
+      {
+       "id": "S08",
+       "label": "Đã xác định tác nhân cần vancomycin",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      },
+      {
+       "id": "S09",
+       "label": "Còn chỉ định độc lập phải duy trì thuốc",
+       "type": "select",
+       "options": {
+        "0": "không",
+        "1": "nghi viêm nội tâm mạc",
+        "2": "nhiễm khuẩn liên quan vật liệu nhân tạo",
+        "3": "nhiễm khuẩn huyết chưa đánh giá đầy đủ",
+        "4": "khác (ghi rõ)"
+       },
+       "help": "0 = không; 1 = nghi viêm nội tâm mạc; 2 = nhiễm khuẩn liên quan vật liệu nhân tạo; 3 = nhiễm khuẩn huyết chưa đánh giá đầy đủ; 4 = khác (ghi rõ)"
+      },
+      {
+       "id": "S09other",
+       "label": "Chỉ định khác",
+       "type": "text"
+      },
+      {
+       "id": "S10",
+       "label": "Là đợt đầu tiên đủ điều kiện của người bệnh",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      },
+      {
+       "id": "S11",
+       "label": "Đạt T0 trong giờ 48–72",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      },
+      {
+       "id": "S12",
+       "label": "Nếu S11 = 0: tiêu chí chưa đạt hoặc thiếu thông tin",
+       "type": "multi",
+       "options": {
+        "1": "Tiêu chí 1",
+        "2": "Tiêu chí 2",
+        "3": "Tiêu chí 3",
+        "4": "Tiêu chí 4"
+       },
+       "help": "Chọn nhiều: 1, 2, 3, 4 (theo Phiếu 4)"
+      },
+      {
+       "id": "S13",
+       "label": "Kết quả sàng lọc",
+       "type": "select",
+       "options": {
+        "1": "vào đoàn hệ",
+        "2": "loại theo tiêu chuẩn loại",
+        "3": "ngừng trước giờ 48",
+        "4": "chưa đủ tiêu chí đến hết giờ 72",
+        "5": "tử vong, chuyển viện hoặc xin về trước T0",
+        "6": "thiếu dữ liệu"
+       },
+       "help": "1 = vào đoàn hệ; 2 = loại theo tiêu chuẩn loại; 3 = ngừng trước giờ 48; 4 = chưa đủ tiêu chí đến hết giờ 72; 5 = tử vong, chuyển viện hoặc xin về trước T0; 6 = thiếu dữ liệu"
+      },
+      {
+       "id": "S14",
+       "label": "Mã nghiên cứu (nếu S13 = 1)",
+       "type": "auto",
+       "help": "Mã"
+      },
+      {
+       "id": "S15",
+       "label": "Ngày T0 có thuộc lịch làm việc của dược sĩ",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1",
+   "title": "Hành chính và đặc điểm nền",
+   "lead": "",
+   "groups": [
+    {
+     "title": "",
+     "fields": [
+      {
+       "id": "A01",
+       "label": "Mã nghiên cứu",
+       "type": "auto",
+       "help": "Mã; không ghi họ tên hay số hồ sơ trên phiếu"
+      },
+      {
+       "id": "A02",
+       "label": "Tuổi",
+       "type": "number",
+       "help": "Năm"
+      },
+      {
+       "id": "A03",
+       "label": "Giới",
+       "type": "select",
+       "options": {
+        "1": "nam",
+        "2": "nữ"
+       },
+       "help": "1 = nam; 2 = nữ"
+      },
+      {
+       "id": "A04",
+       "label": "Cân nặng",
+       "type": "number",
+       "help": "kg (dùng để tính liều vận mạch)"
+      },
+      {
+       "id": "A05",
+       "label": "Ngày giờ vào viện",
+       "type": "datetime-local",
+       "help": "Ngày giờ"
+      },
+      {
+       "id": "A06",
+       "label": "Ngày giờ vào ICU",
+       "type": "datetime-local",
+       "help": "Ngày giờ"
+      },
+      {
+       "id": "A07",
+       "label": "Nơi chuyển đến ICU",
+       "type": "select",
+       "options": {
+        "1": "cấp cứu",
+        "2": "khoa nội",
+        "3": "khoa ngoại hoặc phòng mổ",
+        "4": "bệnh viện khác"
+       },
+       "help": "1 = cấp cứu; 2 = khoa nội; 3 = khoa ngoại hoặc phòng mổ; 4 = bệnh viện khác"
+      },
+      {
+       "id": "A08",
+       "label": "Bệnh thận mạn",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1/9; eGFR nền nếu biết"
+      },
+      {
+       "id": "A08egfr",
+       "label": "eGFR nền nếu biết",
+       "type": "number"
+      },
+      {
+       "id": "A09",
+       "label": "Lọc máu chu kỳ",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      },
+      {
+       "id": "A10",
+       "label": "Bệnh nền khác",
+       "type": "note",
+       "help": "0/1 cho từng mục: đái tháo đường; suy tim; xơ gan; bệnh phổi mạn; ung thư đang điều trị; dùng thuốc ức chế miễn dịch"
+      },
+      {
+       "id": "A10_0",
+       "label": "Đái tháo đường",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "A10_1",
+       "label": "Suy tim",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "A10_2",
+       "label": "Xơ gan",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "A10_3",
+       "label": "Bệnh phổi mạn",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "A10_4",
+       "label": "Ung thư đang điều trị",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "A10_5",
+       "label": "Dùng thuốc ức chế miễn dịch",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "A11",
+       "label": "Ổ nhiễm nghi ngờ khi khởi vancomycin",
+       "type": "select",
+       "options": {
+        "1": "viêm phổi cộng đồng",
+        "2": "viêm phổi bệnh viện không thở máy",
+        "3": "viêm phổi liên quan thở máy",
+        "4": "da và mô mềm",
+        "5": "nhiễm khuẩn huyết chưa rõ ổ",
+        "6": "ổ bụng",
+        "7": "tiết niệu",
+        "8": "thần kinh trung ương",
+        "9": "liên quan catheter",
+        "10": "khác (ghi rõ)"
+       },
+       "help": "1 = viêm phổi cộng đồng; 2 = viêm phổi bệnh viện không thở máy; 3 = viêm phổi liên quan thở máy; 4 = da và mô mềm; 5 = nhiễm khuẩn huyết chưa rõ ổ; 6 = ổ bụng; 7 = tiết niệu; 8 = thần kinh trung ương; 9 = liên quan catheter; 10 = khác (ghi rõ)"
+      },
+      {
+       "id": "A11other",
+       "label": "Ổ nhiễm khác",
+       "type": "text"
+      },
+      {
+       "id": "A12",
+       "label": "Ổ phổi hay ngoài phổi",
+       "type": "auto",
+       "help": "Tự động từ A11"
+      },
+      {
+       "id": "A13",
+       "label": "Tiền sử nhiễm hoặc mang MRSA trong 12 tháng",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1/9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "title": "Đợt vancomycin",
+   "lead": "",
+   "groups": [
+    {
+     "title": "Điều trị",
+     "fields": [
+      {
+       "id": "B01",
+       "label": "Ngày giờ bắt đầu truyền liều đầu",
+       "type": "datetime-local",
+       "help": "Ngày giờ; nguồn: phiếu thực hiện thuốc"
+      },
+      {
+       "id": "B02",
+       "label": "Liều đầu dùng trước khi vào ICU",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      },
+      {
+       "id": "B03",
+       "label": "Kiểu dùng",
+       "type": "select",
+       "options": {
+        "1": "ngắt quãng theo giờ cố định",
+        "2": "truyền liên tục",
+        "3": "liều giãn cách theo nồng độ"
+       },
+       "help": "1 = ngắt quãng theo giờ cố định; 2 = truyền liên tục; 3 = liều giãn cách theo nồng độ"
+      },
+      {
+       "id": "B04",
+       "label": "Tạm giữ liều để chỉnh nồng độ rồi tiếp tục",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; số lần"
+      },
+      {
+       "id": "B04n",
+       "label": "Số lần tạm giữ liều",
+       "type": "number"
+      },
+      {
+       "id": "B05",
+       "label": "Ngày giờ y lệnh ngừng thực sự đầu tiên",
+       "type": "datetime-local",
+       "help": "Ngày giờ (giờ y lệnh); 8 nếu chưa ngừng khi kết thúc theo dõi"
+      },
+      {
+       "id": "B06",
+       "label": "Ngày giờ bắt đầu truyền liều cuối của đợt kinh nghiệm",
+       "type": "datetime-local",
+       "help": "Ngày giờ"
+      },
+      {
+       "id": "B07",
+       "label": "Liều cuối đã xác minh được",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; nếu 0, đợt được đánh dấu \"chưa quan sát đủ thời gian\""
+      },
+      {
+       "id": "B08",
+       "label": "Lý do kết thúc đợt",
+       "type": "select",
+       "options": {
+        "1": "ngừng theo kết quả vi sinh và lâm sàng",
+        "2": "chuyển sang thuốc kháng MRSA khác",
+        "3": "chuyển sang điều trị đích bằng vancomycin (ghi ngày giờ chuyển)",
+        "4": "tác dụng bất lợi (ghi rõ)",
+        "5": "tử vong khi đang dùng",
+        "6": "xin về hoặc chuyển viện khi đang dùng",
+        "7": "khác (ghi rõ)"
+       },
+       "help": "1 = ngừng theo kết quả vi sinh và lâm sàng; 2 = chuyển sang thuốc kháng MRSA khác; 3 = chuyển sang điều trị đích bằng vancomycin (ghi ngày giờ chuyển); 4 = tác dụng bất lợi (ghi rõ); 5 = tử vong khi đang dùng; 6 = xin về hoặc chuyển viện khi đang dùng; 7 = khác (ghi rõ)"
+      },
+      {
+       "id": "B08at",
+       "label": "Giờ chuyển sang điều trị đích",
+       "type": "datetime-local"
+      },
+      {
+       "id": "B08why",
+       "label": "Tác dụng bất lợi hoặc lý do khác",
+       "type": "text"
+      },
+      {
+       "id": "B09",
+       "label": "Thời gian dùng vancomycin (giờ)",
+       "type": "auto",
+       "help": "Tự động: B06 − B01"
+      },
+      {
+       "id": "B10",
+       "label": "Số giờ từ liều đầu đến y lệnh ngừng",
+       "type": "auto",
+       "help": "Tự động: B05 − B01"
+      }
+     ]
+    },
+    {
+     "title": "B11 · Định lượng nồng độ",
+     "fields": [
+      {
+       "id": "at",
+       "label": "Ngày giờ lấy mẫu",
+       "type": "datetime-local"
+      },
+      {
+       "id": "type",
+       "label": "Loại mẫu",
+       "type": "select",
+       "options": {
+        "1": "Đáy",
+        "2": "Ngẫu nhiên",
+        "3": "Dùng cho AUC"
+       }
+      },
+      {
+       "id": "value",
+       "label": "Nồng độ (mg/L)",
+       "type": "number"
+      }
+     ],
+     "key": "B11"
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "title": "Vi sinh trước T0",
+   "lead": "",
+   "groups": [
+    {
+     "title": "Bảng C · Bệnh phẩm",
+     "fields": [
+      {
+       "id": "C01",
+       "label": "Loại bệnh phẩm",
+       "type": "select",
+       "options": {
+        "1": "máu (ghi số bộ)",
+        "2": "đờm khạc",
+        "3": "dịch hút khí quản",
+        "4": "dịch rửa phế quản – phế nang",
+        "5": "chải có bảo vệ",
+        "6": "nước tiểu",
+        "7": "mủ hoặc dịch tại ổ nhiễm",
+        "8": "dịch não tủy",
+        "9": "đầu catheter",
+        "10": "khác"
+       },
+       "help": "1 = máu (ghi số bộ); 2 = đờm khạc; 3 = dịch hút khí quản; 4 = dịch rửa phế quản – phế nang; 5 = chải có bảo vệ; 6 = nước tiểu; 7 = mủ hoặc dịch tại ổ nhiễm; 8 = dịch não tủy; 9 = đầu catheter; 10 = khác"
+      },
+      {
+       "id": "C01n",
+       "label": "Số bộ cấy máu",
+       "type": "number"
+      },
+      {
+       "id": "C01other",
+       "label": "Bệnh phẩm khác",
+       "type": "text"
+      },
+      {
+       "id": "C02",
+       "label": "Ngày giờ lấy mẫu",
+       "type": "datetime-local",
+       "help": "Ngày giờ"
+      },
+      {
+       "id": "C03",
+       "label": "Đã dùng kháng sinh có phổ Gram dương trước khi lấy mẫu",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; số giờ đã dùng"
+      },
+      {
+       "id": "C03h",
+       "label": "Số giờ đã dùng kháng sinh",
+       "type": "number"
+      },
+      {
+       "id": "C04",
+       "label": "Bệnh phẩm hô hấp: tế bào biểu mô lát trên vi trường ×100",
+       "type": "text",
+       "help": "Số, hoặc mức bán định lượng labo trả"
+      },
+      {
+       "id": "C05",
+       "label": "Bệnh phẩm hô hấp: bạch cầu đa nhân trên vi trường ×100",
+       "type": "text",
+       "help": "Số, hoặc mức bán định lượng labo trả"
+      },
+      {
+       "id": "C06",
+       "label": "Labo kết luận về chất lượng",
+       "type": "select",
+       "options": {
+        "1": "đạt",
+        "0": "không đạt",
+        "9": "không ghi"
+       },
+       "help": "1 = đạt; 0 = không đạt; 9 = không ghi"
+      },
+      {
+       "id": "C07",
+       "label": "Nhuộm Gram: cầu khuẩn Gram dương xếp chùm",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1/9"
+      },
+      {
+       "id": "C08",
+       "label": "Ngày giờ trả kết quả sơ bộ",
+       "type": "datetime-local",
+       "help": "Ngày giờ"
+      },
+      {
+       "id": "C09",
+       "label": "Ngày giờ trả kết quả cuối cùng",
+       "type": "datetime-local",
+       "help": "Ngày giờ"
+      },
+      {
+       "id": "Cinc",
+       "label": "Giờ bắt đầu nuôi thực tế theo labo",
+       "type": "datetime-local"
+      },
+      {
+       "id": "Creview",
+       "label": "Giờ rà soát mẫu",
+       "type": "datetime-local"
+      },
+      {
+       "id": "C10",
+       "label": "Số giờ mẫu đã được nuôi cấy tại lúc rà soát",
+       "type": "auto",
+       "help": "Tự động"
+      },
+      {
+       "id": "C11",
+       "label": "Kết quả",
+       "type": "select",
+       "options": {
+        "0": "không mọc",
+        "1": "vi hệ bình thường",
+        "2": "có tác nhân (ghi tên)"
+       },
+       "help": "0 = không mọc; 1 = vi hệ bình thường; 2 = có tác nhân (ghi tên)"
+      },
+      {
+       "id": "C11name",
+       "label": "Tên tác nhân",
+       "type": "text"
+      },
+      {
+       "id": "C12",
+       "label": "Định lượng, nếu có",
+       "type": "text",
+       "help": "CFU/mL; ngưỡng mà labo áp dụng"
+      },
+      {
+       "id": "C13",
+       "label": "Tác nhân Gram dương",
+       "type": "select",
+       "options": {
+        "0": "không",
+        "1": "MRSA",
+        "2": "tụ cầu vàng nhạy methicillin",
+        "3": "Enterococcus kháng ampicillin",
+        "4": "tụ cầu coagulase âm kháng methicillin",
+        "5": "khác cần vancomycin (ghi rõ)"
+       },
+       "help": "0 = không; 1 = MRSA; 2 = tụ cầu vàng nhạy methicillin; 3 = Enterococcus kháng ampicillin; 4 = tụ cầu coagulase âm kháng methicillin; 5 = khác cần vancomycin (ghi rõ)"
+      },
+      {
+       "id": "C13other",
+       "label": "Tác nhân khác",
+       "type": "text"
+      },
+      {
+       "id": "C14",
+       "label": "Nhận định của bác sĩ về vai trò",
+       "type": "select",
+       "options": {
+        "1": "gây bệnh",
+        "2": "ngoại nhiễm hoặc quần cư",
+        "9": "chưa rõ"
+       },
+       "help": "1 = gây bệnh; 2 = ngoại nhiễm hoặc quần cư; 9 = chưa rõ"
+      }
+     ],
+     "key": "C"
+    },
+    {
+     "title": "Sàng lọc MRSA mũi",
+     "fields": [
+      {
+       "id": "C15",
+       "label": "Có làm sàng lọc MRSA mũi",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      },
+      {
+       "id": "C16",
+       "label": "Phương pháp",
+       "type": "select",
+       "options": {
+        "1": "PCR",
+        "2": "nuôi cấy"
+       },
+       "help": "1 = PCR; 2 = nuôi cấy"
+      },
+      {
+       "id": "C17",
+       "label": "Ngày giờ lấy mẫu",
+       "type": "datetime-local",
+       "help": "Ngày giờ"
+      },
+      {
+       "id": "C18",
+       "label": "Ngày giờ trả kết quả",
+       "type": "datetime-local",
+       "help": "Ngày giờ"
+      },
+      {
+       "id": "C19",
+       "label": "Kết quả",
+       "type": "select",
+       "options": {
+        "0": "âm tính",
+        "1": "dương tính"
+       },
+       "help": "0 = âm tính; 1 = dương tính"
+      },
+      {
+       "id": "C20",
+       "label": "Số giờ từ lấy mẫu mũi đến T0",
+       "type": "auto",
+       "help": "Tự động"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "title": "Tiêu chí ngừng và T0",
+   "lead": "Ghi từng lần rà soát theo thông tin có tại thời điểm đó. T0 là lần sớm nhất đủ cả bốn tiêu chí trong cửa sổ.",
+   "groups": [
+    {
+     "title": "Rà soát giờ 48–72",
+     "fields": [
+      {
+       "id": "D01",
+       "label": "Ngày giờ rà soát",
+       "type": "datetime-local"
+      },
+      {
+       "id": "D02",
+       "label": "Tiêu chí 1 – bệnh phẩm phù hợp và kết quả vi sinh cho phép ngừng",
+       "type": "select",
+       "options": {
+        "0": "Chưa đạt",
+        "1": "Đạt"
+       }
+      },
+      {
+       "id": "D02a",
+       "label": "Có bệnh phẩm phù hợp theo ổ nghi nhiễm",
+       "type": "select",
+       "options": {
+        "0": "Chưa đạt",
+        "1": "Đạt"
+       }
+      },
+      {
+       "id": "D02b",
+       "label": "Bệnh phẩm đạt chất lượng",
+       "type": "select",
+       "options": {
+        "0": "Chưa đạt",
+        "1": "Đạt"
+       }
+      },
+      {
+       "id": "D02c",
+       "label": "Labo xác nhận thời gian nuôi cấy đủ để diễn giải",
+       "type": "select",
+       "options": {
+        "0": "Chưa đạt",
+        "1": "Đạt"
+       }
+      },
+      {
+       "id": "D02d",
+       "label": "Không ghi nhận MRSA hay tác nhân Gram dương khác cần vancomycin, hoặc đã có tác nhân chuyển được sang điều trị đích",
+       "type": "select",
+       "options": {
+        "0": "Chưa đạt",
+        "1": "Đạt"
+       }
+      },
+      {
+       "id": "D03",
+       "label": "Tiêu chí 2 – điều kiện bổ sung theo ổ nhiễm",
+       "type": "select",
+       "options": {
+        "0": "Chưa đạt",
+        "1": "Đạt"
+       }
+      },
+      {
+       "id": "D03a",
+       "label": "Viêm phổi: có bệnh phẩm hô hấp; ghi kết quả MRSA mũi nếu có",
+       "type": "select",
+       "options": {
+        "0": "Chưa đạt",
+        "1": "Đạt"
+       }
+      },
+      {
+       "id": "D03b",
+       "label": "Viêm phổi liên quan thở máy: có bệnh phẩm hô hấp dưới đạt chất lượng với kết quả phù hợp",
+       "type": "select",
+       "options": {
+        "0": "Chưa đạt",
+        "1": "Đạt"
+       }
+      },
+      {
+       "id": "D03c",
+       "label": "Ổ ngoài phổi: có bệnh phẩm tại ổ nghi nhiễm và cấy máu khi thích hợp",
+       "type": "select",
+       "options": {
+        "0": "Chưa đạt",
+        "1": "Đạt"
+       }
+      },
+      {
+       "id": "D04",
+       "label": "Tiêu chí 3 – lâm sàng ổn định hoặc cải thiện",
+       "type": "select",
+       "options": {
+        "0": "Chưa đạt",
+        "1": "Đạt"
+       }
+      },
+      {
+       "id": "D04a",
+       "label": "Vận mạch so với lần đánh giá trước (0 = không dùng; 1 = giảm; 2 = không đổi; 3 = tăng)",
+       "type": "select",
+       "options": {
+        "0": "không dùng",
+        "1": "giảm",
+        "2": "không đổi",
+        "3": "tăng"
+       }
+      },
+      {
+       "id": "D04b",
+       "label": "Nhu cầu oxy hoặc hỗ trợ thông khí (1 = giảm; 2 = không đổi; 3 = tăng)",
+       "type": "select",
+       "options": {
+        "1": "giảm",
+        "2": "không đổi",
+        "3": "tăng"
+       }
+      },
+      {
+       "id": "D04c",
+       "label": "Nhận định của bác sĩ (1 = cải thiện; 2 = ổn định; 3 = xấu đi)",
+       "type": "select",
+       "options": {
+        "1": "cải thiện",
+        "2": "ổn định",
+        "3": "xấu đi"
+       }
+      },
+      {
+       "id": "D05",
+       "label": "Tiêu chí 4 – bác sĩ đã rà soát, không còn chỉ định khác cần vancomycin",
+       "type": "select",
+       "options": {
+        "0": "Chưa đạt",
+        "1": "Đạt"
+       }
+      },
+      {
+       "id": "D06",
+       "label": "Cả bốn tiêu chí cùng đạt",
+       "type": "auto"
+      }
+     ],
+     "key": "D"
+    },
+    {
+     "title": "Xác định T0",
+     "fields": [
+      {
+       "id": "D07",
+       "label": "T0 : ngày giờ đầu tiên cả bốn tiêu chí cùng đạt",
+       "type": "auto",
+       "help": "Ngày giờ; xác định theo giờ trả kết quả vi sinh và ghi nhận lâm sàng, không theo giờ bác sĩ ra quyết định ngừng"
+      },
+      {
+       "id": "D08",
+       "label": "Số giờ từ liều đầu đến T0",
+       "type": "auto",
+       "help": "Tự động; phải nằm trong 48–72"
+      },
+      {
+       "id": "D09",
+       "label": "Thứ trong tuần của T0",
+       "type": "auto",
+       "help": "Tự động"
+      },
+      {
+       "id": "D10",
+       "label": "T24",
+       "type": "auto",
+       "help": "Tự động: D07 + 24 giờ"
+      },
+      {
+       "id": "D11",
+       "label": "Người xác định T0",
+       "type": "text",
+       "help": "Mã người thu thập"
+      },
+      {
+       "id": "D12",
+       "label": "Hồ sơ thuộc mẫu đánh giá kép",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; kết quả ở Phiếu 13"
+      },
+      {
+       "id": "D07confirmed",
+       "label": "T0 được xác minh từ giờ đủ bằng chứng nếu sớm hơn giờ rà soát",
+       "type": "datetime-local"
+      },
+      {
+       "id": "D07source",
+       "label": "Căn cứ xác minh thời điểm T0",
+       "type": "text"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "title": "Lâm sàng tại ba mốc",
+   "lead": "Nhập số liệu xấu nhất trong 24 giờ kết thúc tại mốc, hoặc giá trị gần nhất và giờ đo. Với T0 chỉ dùng thông tin tại hoặc trước mốc. Liều vận mạch tính bằng µg/kg/phút, dùng ít nhất 1 giờ.",
+   "groups": [
+    {
+     "title": "Số liệu thô và SOFA",
+     "fields": [
+      {
+       "id": "E01",
+       "label": "Ngày giờ của mốc",
+       "type": "auto"
+      },
+      {
+       "id": "E02",
+       "label": "PaO₂ (mmHg)",
+       "type": "number"
+      },
+      {
+       "id": "E03",
+       "label": "FiO₂ (%)",
+       "type": "number"
+      },
+      {
+       "id": "E04",
+       "label": "SpO₂ (%), khi không có khí máu",
+       "type": "number"
+      },
+      {
+       "id": "E05",
+       "label": "Hỗ trợ hô hấp: 0 = không hoặc oxy thường; 1 = oxy lưu lượng cao; 2 = thở máy không xâm nhập; 3 = thở máy xâm nhập",
+       "type": "select",
+       "options": {
+        "0": "Không hoặc oxy thường",
+        "1": "Oxy lưu lượng cao",
+        "2": "Thở máy không xâm nhập",
+        "3": "Thở máy xâm nhập"
+       }
+      },
+      {
+       "id": "E06",
+       "label": "Tiểu cầu (×10³/µL)",
+       "type": "number"
+      },
+      {
+       "id": "E07",
+       "label": "Bilirubin toàn phần",
+       "type": "number"
+      },
+      {
+       "id": "E07unit",
+       "type": "select",
+       "label": "Đơn vị bilirubin",
+       "options": {
+        "standard": "µmol/L",
+        "mgdl": "mg/dL"
+       },
+       "default": "standard"
+      },
+      {
+       "id": "E08",
+       "label": "Huyết áp trung bình thấp nhất (mmHg)",
+       "type": "number"
+      },
+      {
+       "id": "E09",
+       "label": "Đang dùng thuốc vận mạch (0/1)",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "E10",
+       "label": "Noradrenalin, liều cao nhất (µg/kg/phút)",
+       "type": "number"
+      },
+      {
+       "id": "E11",
+       "label": "Adrenalin, liều cao nhất (µg/kg/phút)",
+       "type": "number"
+      },
+      {
+       "id": "E12",
+       "label": "Dopamin, liều cao nhất (µg/kg/phút)",
+       "type": "number"
+      },
+      {
+       "id": "E13",
+       "label": "Dobutamin dùng ít nhất 1 giờ",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "E13vas",
+       "label": "Dùng vasopressin (ít nhất 1 giờ)",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "E14",
+       "label": "Điểm Glasgow (dùng điểm trước an thần nếu đang an thần)",
+       "type": "number"
+      },
+      {
+       "id": "E15",
+       "label": "Creatinin",
+       "type": "number"
+      },
+      {
+       "id": "E15unit",
+       "type": "select",
+       "label": "Đơn vị creatinin",
+       "options": {
+        "standard": "µmol/L",
+        "mgdl": "mg/dL"
+       },
+       "default": "standard"
+      },
+      {
+       "id": "E15at",
+       "label": "Giờ đo creatinin",
+       "type": "datetime-local"
+      },
+      {
+       "id": "E16",
+       "label": "Nước tiểu 24 giờ (mL)",
+       "type": "number"
+      },
+      {
+       "id": "E17",
+       "label": "Lactat",
+       "type": "number"
+      },
+      {
+       "id": "E17unit",
+       "type": "select",
+       "label": "Đơn vị lactat",
+       "options": {
+        "standard": "mmol/L",
+        "mgdl": "mg/dL"
+       },
+       "default": "standard"
+      },
+      {
+       "id": "E17at",
+       "label": "Giờ đo lactat",
+       "type": "datetime-local"
+      },
+      {
+       "id": "E18",
+       "label": "Đang điều trị thay thế thận (0 = không; 1 = lọc máu chu kỳ; 2 = lọc máu cấp, ngắt quãng hoặc liên tục)",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Lọc máu chu kỳ",
+        "2": "Lọc máu cấp"
+       }
+      },
+      {
+       "id": "E19",
+       "label": "Điểm SOFA: hô hấp / đông máu / gan / tuần hoàn / thần kinh / thận",
+       "type": "auto"
+      },
+      {
+       "id": "E20",
+       "label": "Tổng điểm SOFA",
+       "type": "auto",
+       "help": "Hiển thị tổng khi đủ sáu thành phần. Trường hợp liều dopamin từ 5 đến dưới 5,1 hoặc chỉ dùng vasopressin cần đối chiếu quy ước của đơn vị."
+      },
+      {
+       "id": "Emeasure",
+       "label": "Giờ đo các thành phần khác nếu cần đối chiếu",
+       "type": "text"
+      }
+     ],
+     "key": "E",
+     "rows": [
+      "Liều đầu",
+      "T0",
+      "T24"
+     ]
+    },
+    {
+     "title": "Diễn biến",
+     "fields": [
+      {
+       "id": "E21",
+       "label": "Thay đổi SOFA từ liều đầu đến T0",
+       "type": "auto",
+       "help": "Tự động: E20 (T0) − E20 (liều đầu)"
+      },
+      {
+       "id": "E22",
+       "label": "Mới thở máy xâm nhập giữa liều đầu và T0",
+       "type": "auto",
+       "help": "Tự động từ E05; ghi ngày giờ đặt ống"
+      },
+      {
+       "id": "E22at",
+       "label": "Giờ đặt ống",
+       "type": "datetime-local"
+      },
+      {
+       "id": "E23",
+       "label": "Mới dùng vận mạch giữa liều đầu và T0",
+       "type": "auto",
+       "help": "Tự động từ E09; ghi ngày giờ bắt đầu"
+      },
+      {
+       "id": "E23at",
+       "label": "Giờ bắt đầu vận mạch",
+       "type": "datetime-local"
+      },
+      {
+       "id": "E24",
+       "label": "Xu hướng creatinin từ liều đầu đến T0",
+       "type": "auto",
+       "help": "Tự động từ Bảng H08"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "title": "Thuốc dùng kèm",
+   "lead": "",
+   "groups": [
+    {
+     "title": "",
+     "fields": [
+      {
+       "id": "F01",
+       "label": "Beta-lactam đang dùng tại T0",
+       "type": "select",
+       "options": {
+        "0": "không",
+        "1": "piperacillin-tazobactam",
+        "2": "cefepim",
+        "3": "meropenem",
+        "4": "imipenem",
+        "5": "ceftazidim",
+        "6": "ceftriaxon",
+        "7": "khác (ghi rõ)"
+       },
+       "help": "0 = không; 1 = piperacillin-tazobactam; 2 = cefepim; 3 = meropenem; 4 = imipenem; 5 = ceftazidim; 6 = ceftriaxon; 7 = khác (ghi rõ)"
+      },
+      {
+       "id": "F01other",
+       "label": "Beta-lactam khác",
+       "type": "text"
+      },
+      {
+       "id": "F02",
+       "label": "Piperacillin-tazobactam: ngày bắt đầu và ngày kết thúc",
+       "type": "date",
+       "help": "Ngày; 8 nếu không dùng"
+      },
+      {
+       "id": "F02end",
+       "label": "Ngày kết thúc",
+       "type": "date"
+      },
+      {
+       "id": "F03",
+       "label": "Kháng sinh Gram âm trong cửa sổ T0–T24",
+       "type": "select",
+       "options": {
+        "1": "giữ nguyên",
+        "2": "thu hẹp phổ",
+        "3": "ngừng",
+        "4": "mở rộng phổ",
+        "8": "không dùng"
+       },
+       "help": "1 = giữ nguyên; 2 = thu hẹp phổ; 3 = ngừng; 4 = mở rộng phổ; 8 = không dùng"
+      },
+      {
+       "id": "F04",
+       "label": "Thay đổi kháng sinh theo kinh nghiệm sau T24",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; ngày và thuốc"
+      },
+      {
+       "id": "F04at",
+       "label": "Ngày thay đổi",
+       "type": "datetime-local"
+      },
+      {
+       "id": "F04drug",
+       "label": "Thuốc",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "title": "F05 · Thuốc độc thận",
+     "fields": [
+      {
+       "id": "drug",
+       "label": "Thuốc",
+       "type": "select",
+       "options": {
+        "Aminoglycosid": "Aminoglycosid",
+        "Amphotericin B": "Amphotericin B",
+        "Thuốc cản quang đường tĩnh mạch (ghi từng ngày dùng)": "Thuốc cản quang đường tĩnh mạch (ghi từng ngày dùng)",
+        "Lợi tiểu quai": "Lợi tiểu quai",
+        "Acyclovir": "Acyclovir",
+        "Thuốc chống viêm không steroid": "Thuốc chống viêm không steroid",
+        "Thuốc ức chế men chuyển hoặc chẹn thụ thể angiotensin": "Thuốc ức chế men chuyển hoặc chẹn thụ thể angiotensin",
+        "Khác, ví dụ colistin (ghi rõ)": "Khác, ví dụ colistin (ghi rõ)"
+       }
+      },
+      {
+       "id": "name",
+       "label": "Tên thuốc khác",
+       "type": "text"
+      },
+      {
+       "id": "used",
+       "label": "Có dùng",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "start",
+       "label": "Ngày bắt đầu",
+       "type": "date"
+      },
+      {
+       "id": "end",
+       "label": "Ngày kết thúc",
+       "type": "date"
+      }
+     ],
+     "key": "F05"
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "title": "Quyết định và phân nhóm",
+   "lead": "",
+   "groups": [
+    {
+     "title": "",
+     "fields": [
+      {
+       "id": "G01",
+       "label": "Dược sĩ có rà soát ca trong cửa sổ",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      },
+      {
+       "id": "G02",
+       "label": "Ngày giờ dược sĩ trao đổi đề xuất",
+       "type": "datetime-local",
+       "help": "Ngày giờ; 8 nếu không trao đổi"
+      },
+      {
+       "id": "G03",
+       "label": "Nội dung đề xuất",
+       "type": "select",
+       "options": {
+        "1": "ngừng",
+        "2": "tiếp tục",
+        "3": "chuyển thuốc",
+        "8": "không có"
+       },
+       "help": "1 = ngừng; 2 = tiếp tục; 3 = chuyển thuốc; 8 = không có"
+      },
+      {
+       "id": "G04",
+       "label": "Mức chấp nhận",
+       "type": "select",
+       "options": {
+        "1": "chấp nhận",
+        "2": "chấp nhận một phần",
+        "3": "từ chối",
+        "8": "không áp dụng"
+       },
+       "help": "1 = chấp nhận; 2 = chấp nhận một phần; 3 = từ chối; 8 = không áp dụng"
+      },
+      {
+       "id": "G05",
+       "label": "Lý do từ chối",
+       "type": "text",
+       "help": "Chữ"
+      },
+      {
+       "id": "G06",
+       "label": "Có y lệnh ngừng vancomycin trong cửa sổ",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; ngày giờ y lệnh"
+      },
+      {
+       "id": "G06at",
+       "label": "Giờ y lệnh ngừng",
+       "type": "datetime-local"
+      },
+      {
+       "id": "G07",
+       "label": "Tình trạng tại T24",
+       "type": "select",
+       "options": {
+        "1": "đã ngừng và vẫn ngừng",
+        "2": "còn chỉ định điều trị (gồm tạm giữ liều để chỉnh nồng độ)",
+        "3": "không xác định được ý định điều trị",
+        "4": "tử vong trước T24",
+        "5": "chuyển viện hoặc xin về trước T24"
+       },
+       "help": "1 = đã ngừng và vẫn ngừng; 2 = còn chỉ định điều trị (gồm tạm giữ liều để chỉnh nồng độ); 3 = không xác định được ý định điều trị; 4 = tử vong trước T24; 5 = chuyển viện hoặc xin về trước T24"
+      },
+      {
+       "id": "G08",
+       "label": "Nhóm",
+       "type": "auto",
+       "help": "Tự động từ G07: 1 → ngừng sớm; 2 → tiếp tục; 3–5 → không phân nhóm"
+      },
+      {
+       "id": "G09",
+       "label": "Người quyết định; ê-kíp phụ trách",
+       "type": "select",
+       "options": {
+        "1": "bác sĩ điều trị",
+        "2": "trưởng tua",
+        "3": "hội chẩn. Mã ê-kíp"
+       },
+       "help": "1 = bác sĩ điều trị; 2 = trưởng tua; 3 = hội chẩn. Mã ê-kíp"
+      },
+      {
+       "id": "G09team",
+       "label": "Mã ê-kíp",
+       "type": "text"
+      },
+      {
+       "id": "G10",
+       "label": "Lý do ngừng (nhóm ngừng sớm; chọn nhiều)",
+       "type": "multi",
+       "options": {
+        "1": "cấy không ghi nhận tác nhân cần vancomycin",
+        "2": "MRSA mũi âm tính",
+        "3": "lâm sàng cải thiện",
+        "4": "lo ngại độc tính thận",
+        "5": "theo đề xuất của dược sĩ",
+        "6": "khác (ghi rõ)"
+       },
+       "help": "1 = cấy không ghi nhận tác nhân cần vancomycin; 2 = MRSA mũi âm tính; 3 = lâm sàng cải thiện; 4 = lo ngại độc tính thận; 5 = theo đề xuất của dược sĩ; 6 = khác (ghi rõ)"
+      },
+      {
+       "id": "G10note",
+       "label": "Lý do ngừng khác",
+       "type": "text"
+      },
+      {
+       "id": "G11",
+       "label": "Lý do tiếp tục dù đã đủ tiêu chí (nhóm tiếp tục; chọn nhiều)",
+       "type": "multi",
+       "options": {
+        "1": "còn lo ngại lâm sàng",
+        "2": "chờ kết quả cuối cùng",
+        "3": "nghi ngờ chất lượng bệnh phẩm",
+        "4": "có yếu tố nguy cơ MRSA",
+        "5": "theo ý kiến hội chẩn",
+        "6": "ca chưa được rà soát (ngày nghỉ, ngoài giờ)",
+        "7": "hồ sơ không ghi lý do",
+        "8": "Khác (ghi rõ)"
+       },
+       "help": "1 = còn lo ngại lâm sàng; 2 = chờ kết quả cuối cùng; 3 = nghi ngờ chất lượng bệnh phẩm; 4 = có yếu tố nguy cơ MRSA; 5 = theo ý kiến hội chẩn; 6 = ca chưa được rà soát (ngày nghỉ, ngoài giờ); 7 = hồ sơ không ghi lý do; 8 = khác (ghi rõ)"
+      },
+      {
+       "id": "G11note",
+       "label": "Lý do tiếp tục khác",
+       "type": "text"
+      },
+      {
+       "id": "G12",
+       "label": "Chuyển ngay sang thuốc kháng MRSA khác trong cửa sổ",
+       "type": "select",
+       "options": {
+        "0": "không",
+        "1": "linezolid",
+        "2": "teicoplanin",
+        "3": "khác. Ngày giờ"
+       },
+       "help": "0 = không; 1 = linezolid; 2 = teicoplanin; 3 = khác. Ngày giờ"
+      },
+      {
+       "id": "G12at",
+       "label": "Giờ chuyển thuốc",
+       "type": "datetime-local"
+      },
+      {
+       "id": "G12drug",
+       "label": "Thuốc thay thế khác",
+       "type": "text"
+      },
+      {
+       "id": "G13",
+       "label": "Nhóm tiếp tục: ngày giờ ngừng vancomycin về sau",
+       "type": "datetime-local",
+       "help": "Ngày giờ; 8 nếu chưa ngừng khi kết thúc theo dõi"
+      },
+      {
+       "id": "G14",
+       "label": "Nhóm tiếp tục: ngừng trong 48 giờ sau T24",
+       "type": "auto",
+       "help": "Tự động từ G13"
+      },
+      {
+       "id": "G15",
+       "label": "Nhóm ngừng sớm: ngày giờ khởi lại thuốc kháng MRSA bất kỳ lần đầu",
+       "type": "datetime-local",
+       "help": "Ngày giờ; 8 nếu không khởi lại"
+      },
+      {
+       "id": "G16",
+       "label": "Ngày giờ rời chiến lược ban đầu",
+       "type": "auto",
+       "help": "Tự động từ G14 hoặc G15"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "title": "Biến cố trong cửa sổ T0–T24",
+   "lead": "",
+   "groups": [
+    {
+     "title": "W01 · Tử vong",
+     "fields": [
+      {
+       "id": "W01",
+       "label": "Có biến cố",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "W01at",
+       "label": "Ngày giờ",
+       "type": "datetime-local"
+      },
+      {
+       "id": "W01v",
+       "label": "Đang dùng vancomycin lúc xảy ra",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      }
+     ]
+    },
+    {
+     "title": "W02 · Chuyển viện",
+     "fields": [
+      {
+       "id": "W02",
+       "label": "Có biến cố",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "W02at",
+       "label": "Ngày giờ",
+       "type": "datetime-local"
+      },
+      {
+       "id": "W02v",
+       "label": "Đang dùng vancomycin lúc xảy ra",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      }
+     ]
+    },
+    {
+     "title": "W03 · Xin về",
+     "fields": [
+      {
+       "id": "W03",
+       "label": "Có biến cố",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "W03at",
+       "label": "Ngày giờ",
+       "type": "datetime-local"
+      },
+      {
+       "id": "W03v",
+       "label": "Đang dùng vancomycin lúc xảy ra",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      }
+     ]
+    },
+    {
+     "title": "W04 · AKI mới",
+     "fields": [
+      {
+       "id": "W04",
+       "label": "Có biến cố",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "W04at",
+       "label": "Ngày giờ",
+       "type": "datetime-local"
+      },
+      {
+       "id": "W04v",
+       "label": "Đang dùng vancomycin lúc xảy ra",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      }
+     ]
+    },
+    {
+     "title": "W05 · Diễn tiến nặng (sốc mới, mới thở máy xâm nhập, SOFA tăng từ 2 điểm)",
+     "fields": [
+      {
+       "id": "W05",
+       "label": "Có biến cố",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "W05at",
+       "label": "Ngày giờ",
+       "type": "datetime-local"
+      },
+      {
+       "id": "W05v",
+       "label": "Đang dùng vancomycin lúc xảy ra",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "title": "Nhật ký thuốc kháng MRSA",
+   "lead": "",
+   "groups": [
+    {
+     "title": "Thuốc dùng theo ngày lịch",
+     "fields": [
+      {
+       "id": "day",
+       "label": "Ngày lịch",
+       "type": "auto"
+      },
+      {
+       "id": "v",
+       "label": "Vancomycin tĩnh mạch",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "l",
+       "label": "Linezolid",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "t",
+       "label": "Teicoplanin",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "other",
+       "label": "Thuốc kháng MRSA khác",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "status",
+       "label": "Tình trạng",
+       "type": "select",
+       "options": {
+        "1": "Còn nằm viện",
+        "2": "Ra viện còn sống",
+        "3": "Tử vong hoặc xin về hấp hối"
+       }
+      },
+      {
+       "id": "v7",
+       "label": "Ngày ranh giới · Vancomycin trong 168 giờ sau T24",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "l7",
+       "label": "Ngày ranh giới · Linezolid trong 168 giờ sau T24",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "t7",
+       "label": "Ngày ranh giới · Teicoplanin trong 168 giờ sau T24",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "other7",
+       "label": "Ngày ranh giới · Thuốc kháng MRSA khác trong 168 giờ sau T24",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      }
+     ],
+     "key": "Mdays",
+     "rows": [
+      "Ngày 1",
+      "Ngày 2",
+      "Ngày 3",
+      "Ngày 4",
+      "Ngày 5",
+      "Ngày 6",
+      "Ngày 7",
+      "Ngày 8",
+      "Ngày 9",
+      "Ngày 10",
+      "Ngày 11",
+      "Ngày 12",
+      "Ngày 13",
+      "Ngày 14"
+     ]
+    },
+    {
+     "title": "Tổng hợp và dùng lại",
+     "fields": [
+      {
+       "id": "M01",
+       "label": "Tổng số ngày có dùng vancomycin trong 14 ngày từ liều đầu",
+       "type": "auto",
+       "help": "Tự động"
+      },
+      {
+       "id": "M02",
+       "label": "Số ngày có dùng ít nhất một thuốc kháng MRSA trong 7 ngày sau T24",
+       "type": "auto",
+       "help": "Tự động"
+      },
+      {
+       "id": "M03",
+       "label": "Số ngày dùng linezolid; số ngày dùng teicoplanin trong 7 ngày sau T24",
+       "type": "auto",
+       "help": "Tự động"
+      },
+      {
+       "id": "M04",
+       "label": "Khởi lại vancomycin tĩnh mạch sau quyết định ngừng thực sự đầu tiên",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1/8; ngày giờ; chỉ định; kết quả cấy liên quan"
+      },
+      {
+       "id": "M04at",
+       "label": "Giờ khởi lại vancomycin",
+       "type": "datetime-local"
+      },
+      {
+       "id": "M04why",
+       "label": "Chỉ định và kết quả cấy",
+       "type": "text"
+      },
+      {
+       "id": "M05",
+       "label": "Số ngày từ ngừng đến khởi lại",
+       "type": "auto",
+       "help": "Tự động; dùng cho cửa sổ 0–7 ngày và 2–7 ngày"
+      },
+      {
+       "id": "M06",
+       "label": "Ngày giờ ngừng toàn bộ thuốc kháng MRSA",
+       "type": "datetime-local",
+       "help": "Ngày giờ; 8 nếu chưa ngừng"
+      },
+      {
+       "id": "M07",
+       "label": "Dùng lại thuốc kháng MRSA bất kỳ trong 7 ngày sau M06",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1/8; ngày giờ; thuốc; chỉ định; kết quả cấy liên quan"
+      },
+      {
+       "id": "M07at",
+       "label": "Giờ dùng lại thuốc",
+       "type": "datetime-local"
+      },
+      {
+       "id": "M07info",
+       "label": "Thuốc, chỉ định và kết quả cấy",
+       "type": "text"
+      },
+      {
+       "id": "M08",
+       "label": "Thời gian quan sát được sau khi ngừng",
+       "type": "auto",
+       "help": "Tự động; ghi tử vong hoặc ra viện nếu xảy ra trong 7 ngày"
+      },
+      {
+       "id": "M08seen",
+       "label": "Mốc cuối xác minh còn theo dõi sau ngừng",
+       "type": "datetime-local"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "title": "Thận",
+   "lead": "",
+   "groups": [
+    {
+     "title": "Tập nguy cơ",
+     "fields": [
+      {
+       "id": "H01",
+       "label": "Creatinin nền: giá trị, đơn vị, ngày đo",
+       "type": "number",
+       "help": "Số; đơn vị; ngày"
+      },
+      {
+       "id": "H01unit",
+       "label": "Đơn vị creatinin nền",
+       "type": "select",
+       "options": {
+        "umol": "µmol/L",
+        "mgdl": "mg/dL"
+       }
+      },
+      {
+       "id": "H01at",
+       "label": "Ngày giờ đo nền",
+       "type": "datetime-local"
+      },
+      {
+       "id": "H02",
+       "label": "Nguồn creatinin nền",
+       "type": "select",
+       "options": {
+        "1": "giá trị ổn định trước đợt bệnh [khoảng thời gian chấp nhận: cần chốt]",
+        "2": "giá trị thấp nhất trong đợt nằm viện trước T24",
+        "9": "chưa xác định"
+       },
+       "help": "1 = giá trị ổn định trước đợt bệnh [khoảng thời gian chấp nhận: cần chốt]; 2 = giá trị thấp nhất trong đợt nằm viện trước T24; 9 = chưa xác định"
+      },
+      {
+       "id": "H03",
+       "label": "Creatinin gần nhất trước T24: giá trị và giờ đo",
+       "type": "number",
+       "help": "Số; ngày giờ"
+      },
+      {
+       "id": "H03unit",
+       "label": "Đơn vị",
+       "type": "select",
+       "options": {
+        "umol": "µmol/L",
+        "mgdl": "mg/dL"
+       }
+      },
+      {
+       "id": "H03at",
+       "label": "Ngày giờ đo",
+       "type": "datetime-local"
+      },
+      {
+       "id": "H04",
+       "label": "Đã có AKI tại T24 (so với creatinin nền, theo Phụ lục C)",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1/9; giai đoạn"
+      },
+      {
+       "id": "H04stage",
+       "label": "Giai đoạn AKI tại T24",
+       "type": "number"
+      },
+      {
+       "id": "H05",
+       "label": "Điều trị thay thế thận tại T24",
+       "type": "select",
+       "options": {
+        "0": "không",
+        "1": "lọc máu chu kỳ",
+        "2": "lọc máu cấp"
+       },
+       "help": "0 = không; 1 = lọc máu chu kỳ; 2 = lọc máu cấp"
+      },
+      {
+       "id": "H06",
+       "label": "Thuộc tập nguy cơ AKI",
+       "type": "auto",
+       "help": "Tự động: H04 = 0 và H05 = 0 và H02 ≠ 9"
+      },
+      {
+       "id": "H07",
+       "label": "Lý do không thuộc tập nguy cơ",
+       "type": "auto",
+       "help": "Tự động: đã có AKI / đang điều trị thay thế thận / không xác định được creatinin nền"
+      },
+      {
+       "id": "H01day",
+       "label": "Ngày đo creatinin nền nếu chỉ biết ngày",
+       "type": "date"
+      }
+     ]
+    },
+    {
+     "title": "H08 · Mỗi lần đo creatinin",
+     "fields": [
+      {
+       "id": "at",
+       "label": "Ngày giờ lấy mẫu",
+       "type": "datetime-local"
+      },
+      {
+       "id": "value",
+       "label": "Kết quả",
+       "type": "number"
+      },
+      {
+       "id": "unit",
+       "label": "Đơn vị",
+       "type": "select",
+       "options": {
+        "umol": "µmol/L",
+        "mgdl": "mg/dL"
+       }
+      }
+     ],
+     "key": "H08"
+    },
+    {
+     "title": "Theo dõi AKI",
+     "fields": [
+      {
+       "id": "H09",
+       "label": "Số lần đo creatinin từ T24 đến khi kết thúc quan sát thận",
+       "type": "auto",
+       "help": "Tự động"
+      },
+      {
+       "id": "H10",
+       "label": "Creatinin tại ngày 2, 3, 7 và 14 sau T24",
+       "type": "auto",
+       "help": "Tự động: giá trị gần mốc nhất trong chuỗi"
+      },
+      {
+       "id": "H11",
+       "label": "AKI mới trong 14 ngày sau T24",
+       "type": "auto",
+       "help": "Kết quả sàng lọc tự động theo chuỗi creatinin, cửa sổ theo dõi và điều trị thay thế thận. Xác nhận từ hồ sơ ở ô bên dưới."
+      },
+      {
+       "id": "H11confirm",
+       "label": "Xác nhận lâm sàng cuối cùng về AKI mới",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "H11acute",
+       "label": "Tăng so với nền được xác nhận hoặc được cho là trong 7 ngày",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "H12",
+       "label": "Ngày giờ đầu tiên đạt tiêu chí",
+       "type": "datetime-local",
+       "help": "Ngày giờ"
+      },
+      {
+       "id": "H13",
+       "label": "Tiêu chí đạt đầu tiên",
+       "type": "select",
+       "options": {
+        "1": "tăng từ 26,5 µmol/L trong 48 giờ",
+        "2": "đạt từ 1,5 lần mức nền",
+        "3": "bắt đầu điều trị thay thế thận"
+       },
+       "help": "1 = tăng từ 26,5 µmol/L trong 48 giờ; 2 = đạt từ 1,5 lần mức nền; 3 = bắt đầu điều trị thay thế thận"
+      },
+      {
+       "id": "H14",
+       "label": "Giai đoạn cao nhất trong cửa sổ",
+       "type": "select",
+       "options": {
+        "1": "1",
+        "2": "2",
+        "3": "3"
+       }
+      },
+      {
+       "id": "H15",
+       "label": "Ngày giờ đầu tiên đạt giai đoạn 2 trở lên",
+       "type": "datetime-local",
+       "help": "Ngày giờ; 8 nếu không"
+      },
+      {
+       "id": "H16",
+       "label": "Bắt đầu điều trị thay thế thận",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; ngày giờ; phương thức; chỉ định"
+      },
+      {
+       "id": "H16at",
+       "label": "Ngày giờ bắt đầu thay thế thận",
+       "type": "datetime-local"
+      },
+      {
+       "id": "H16info",
+       "label": "Phương thức và chỉ định",
+       "type": "text"
+      },
+      {
+       "id": "H17",
+       "label": "Kết thúc quan sát thận",
+       "type": "select",
+       "options": {
+        "1": "hết ngày 14",
+        "2": "ra viện còn sống",
+        "3": "tử vong hoặc xin về hấp hối",
+        "4": "chuyển viện. Ngày giờ"
+       },
+       "help": "1 = hết ngày 14; 2 = ra viện còn sống; 3 = tử vong hoặc xin về hấp hối; 4 = chuyển viện. Ngày giờ"
+      },
+      {
+       "id": "H17at",
+       "label": "Ngày giờ kết thúc quan sát thận",
+       "type": "datetime-local"
+      },
+      {
+       "id": "H18",
+       "label": "Creatinin lần cuối trong cửa sổ: giá trị và ngày giờ",
+       "type": "number",
+       "help": "Số; ngày giờ"
+      },
+      {
+       "id": "H18at",
+       "label": "Ngày giờ đo",
+       "type": "datetime-local"
+      },
+      {
+       "id": "H18unit",
+       "label": "Đơn vị",
+       "type": "select",
+       "options": {
+        "umol": "µmol/L",
+        "mgdl": "mg/dL"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "11A",
+   "title": "Biến chứng nhiễm khuẩn",
+   "lead": "",
+   "groups": [
+    {
+     "title": "I01 · Diễn biến từng ngày",
+     "fields": [
+      {
+       "id": "E02",
+       "label": "PaO₂ (mmHg)",
+       "type": "number"
+      },
+      {
+       "id": "E03",
+       "label": "FiO₂ (%)",
+       "type": "number"
+      },
+      {
+       "id": "E05",
+       "label": "Hỗ trợ hô hấp: 0 = không hoặc oxy thường; 1 = oxy lưu lượng cao; 2 = thở máy không xâm nhập; 3 = thở máy xâm nhập",
+       "type": "select",
+       "options": {
+        "0": "Không hoặc oxy thường",
+        "1": "Oxy lưu lượng cao",
+        "2": "Thở máy không xâm nhập",
+        "3": "Thở máy xâm nhập"
+       }
+      },
+      {
+       "id": "E06",
+       "label": "Tiểu cầu (×10³/µL)",
+       "type": "number"
+      },
+      {
+       "id": "E07",
+       "label": "Bilirubin toàn phần",
+       "type": "number"
+      },
+      {
+       "id": "E07unit",
+       "type": "select",
+       "label": "Đơn vị bilirubin",
+       "options": {
+        "standard": "µmol/L",
+        "mgdl": "mg/dL"
+       },
+       "default": "standard"
+      },
+      {
+       "id": "E08",
+       "label": "Huyết áp trung bình thấp nhất (mmHg)",
+       "type": "number"
+      },
+      {
+       "id": "E09",
+       "label": "Đang dùng thuốc vận mạch (0/1)",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "E10",
+       "label": "Noradrenalin, liều cao nhất (µg/kg/phút)",
+       "type": "number"
+      },
+      {
+       "id": "E11",
+       "label": "Adrenalin, liều cao nhất (µg/kg/phút)",
+       "type": "number"
+      },
+      {
+       "id": "E12",
+       "label": "Dopamin, liều cao nhất (µg/kg/phút)",
+       "type": "number"
+      },
+      {
+       "id": "E13",
+       "label": "Dobutamin dùng ít nhất 1 giờ",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "E13vas",
+       "label": "Dùng vasopressin (ít nhất 1 giờ)",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "E14",
+       "label": "Điểm Glasgow (dùng điểm trước an thần nếu đang an thần)",
+       "type": "number"
+      },
+      {
+       "id": "E15",
+       "label": "Creatinin",
+       "type": "number"
+      },
+      {
+       "id": "E15unit",
+       "type": "select",
+       "label": "Đơn vị creatinin",
+       "options": {
+        "standard": "µmol/L",
+        "mgdl": "mg/dL"
+       },
+       "default": "standard"
+      },
+      {
+       "id": "E15at",
+       "label": "Giờ đo creatinin",
+       "type": "datetime-local"
+      },
+      {
+       "id": "E16",
+       "label": "Nước tiểu 24 giờ (mL)",
+       "type": "number"
+      },
+      {
+       "id": "E17",
+       "label": "Lactat",
+       "type": "number"
+      },
+      {
+       "id": "E17unit",
+       "type": "select",
+       "label": "Đơn vị lactat",
+       "options": {
+        "standard": "mmol/L",
+        "mgdl": "mg/dL"
+       },
+       "default": "standard"
+      },
+      {
+       "id": "E17at",
+       "label": "Giờ đo lactat",
+       "type": "datetime-local"
+      },
+      {
+       "id": "E19",
+       "label": "Điểm SOFA: hô hấp / đông máu / gan / tuần hoàn / thần kinh / thận",
+       "type": "auto"
+      },
+      {
+       "id": "E20",
+       "label": "Tổng điểm SOFA",
+       "type": "auto",
+       "help": "Hiển thị tổng khi đủ sáu thành phần. Trường hợp liều dopamin từ 5 đến dưới 5,1 hoặc chỉ dùng vasopressin cần đối chiếu quy ước của đơn vị."
+      }
+     ],
+     "key": "I01",
+     "rows": [
+      "Ngày 0 (từ T24)",
+      "Ngày 1",
+      "Ngày 2",
+      "Ngày 3",
+      "Ngày 4",
+      "Ngày 5",
+      "Ngày 6",
+      "Ngày 7"
+     ]
+    },
+    {
+     "title": "Dấu hiệu lâm sàng",
+     "fields": [
+      {
+       "id": "I02",
+       "label": "Sốc nhiễm khuẩn mới so với T24: cần vận mạch để giữ huyết áp trung bình từ 65 mmHg và lactat trên 2 mmol/L dù đã bù dịch đủ",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; ngày giờ; liều vận mạch; lactat"
+      },
+      {
+       "id": "I02at",
+       "label": "Ngày giờ sốc",
+       "type": "datetime-local"
+      },
+      {
+       "id": "I02info",
+       "label": "Liều vận mạch và lactat",
+       "type": "text"
+      },
+      {
+       "id": "I03",
+       "label": "Bắt đầu thở máy xâm nhập sau T24",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; ngày giờ; lý do đặt ống (chữ)"
+      },
+      {
+       "id": "I03at",
+       "label": "Ngày giờ đặt ống",
+       "type": "datetime-local"
+      },
+      {
+       "id": "I03why",
+       "label": "Lý do đặt ống",
+       "type": "text"
+      },
+      {
+       "id": "I04",
+       "label": "SOFA tăng từ 2 điểm so với T24",
+       "type": "auto",
+       "help": "Tự động từ I01; ngày đầu tiên; thành phần tăng"
+      },
+      {
+       "id": "I05",
+       "label": "Dấu hiệu ổ nhiễm ban đầu còn hoạt động hoặc tiến triển",
+       "type": "multi",
+       "options": {
+        "1": "lâm sàng tại ổ",
+        "2": "hình ảnh",
+        "3": "vi sinh tại ổ ban đầu",
+        "0": "không ghi nhận"
+       },
+       "help": "Chọn nhiều: 1 = lâm sàng tại ổ; 2 = hình ảnh; 3 = vi sinh tại ổ ban đầu; 0 = không ghi nhận"
+      },
+      {
+       "id": "I06",
+       "label": "Nguyên nhân khác có thể giải thích diễn biến",
+       "type": "text",
+       "help": "Chữ (ví dụ chảy máu, biến cố tim mạch, ổ nhiễm mới ở vị trí khác, AKI)"
+      },
+      {
+       "id": "I07",
+       "label": "Hồ sơ cần chuyển thẩm định",
+       "type": "auto",
+       "help": "Tự động: 1 nếu I02, I03 hoặc I04 = 1, hoặc có Bảng I08"
+      },
+      {
+       "id": "I04day",
+       "label": "Ngày đầu SOFA tăng ≥2",
+       "type": "auto"
+      },
+      {
+       "id": "I04parts",
+       "label": "Thành phần SOFA tăng",
+       "type": "auto"
+      },
+      {
+       "id": "I08done",
+       "label": "Đã rà soát bệnh phẩm MRSA đến hết cửa sổ quan sát",
+       "type": "select",
+       "options": {
+        "0": "Chưa",
+        "1": "Đã rà soát"
+       }
+      }
+     ]
+    },
+    {
+     "title": "I08 · Bệnh phẩm dương tính MRSA",
+     "fields": [
+      {
+       "id": "taken",
+       "label": "Ngày giờ lấy mẫu",
+       "type": "datetime-local"
+      },
+      {
+       "id": "type",
+       "label": "Loại bệnh phẩm",
+       "type": "text"
+      },
+      {
+       "id": "result",
+       "label": "Ngày giờ trả kết quả",
+       "type": "datetime-local"
+      },
+      {
+       "id": "site",
+       "label": "Vị trí nghi nhiễm",
+       "type": "text"
+      },
+      {
+       "id": "sign",
+       "label": "Biểu hiện phù hợp",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      }
+     ],
+     "key": "I08"
+    }
+   ]
+  },
+  {
+   "id": "11B",
+   "title": "Thẩm định độc lập",
+   "lead": "",
+   "groups": [
+    {
+     "title": "Điều phối sau đối chiếu",
+     "fields": [
+      {
+       "id": "J10",
+       "label": "Hai bác sĩ đồng thuận về diễn tiến nặng",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1 cho từng thành phần"
+      },
+      {
+       "id": "J10mrsa",
+       "label": "Hai bác sĩ đồng thuận về MRSA mới",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "J11",
+       "label": "Cách giải quyết bất đồng",
+       "type": "select",
+       "options": {
+        "1": "hội ý hai người",
+        "2": "người thứ ba"
+       },
+       "help": "1 = hội ý hai người; 2 = người thứ ba"
+      },
+      {
+       "id": "J12",
+       "label": "Kết luận cuối: diễn tiến nặng trong 7 ngày",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1/9; ngày giờ"
+      },
+      {
+       "id": "J12at",
+       "label": "Ngày giờ diễn tiến nặng",
+       "type": "datetime-local"
+      },
+      {
+       "id": "J13",
+       "label": "Kết luận cuối: nhiễm MRSA mới đến ngày 30",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1/9; ngày giờ lấy mẫu"
+      },
+      {
+       "id": "J13at",
+       "label": "Ngày giờ lấy mẫu xác nhận MRSA",
+       "type": "datetime-local"
+      },
+      {
+       "id": "J14",
+       "label": "Biến chứng nhiễm khuẩn (kết cục gộp)",
+       "type": "auto",
+       "help": "Tự động: J12 = 1 hoặc J13 = 1; ngày giờ biến cố đầu tiên"
+      },
+      {
+       "id": "J14at",
+       "label": "Ngày giờ biến cố đầu tiên",
+       "type": "auto"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "title": "Vi sinh sau T24",
+   "lead": "",
+   "groups": [
+    {
+     "title": "",
+     "fields": [
+      {
+       "id": "N01",
+       "label": "Ngày đợt nhiễm khuẩn ban đầu được xác nhận cải thiện và hết dấu hiệu hoạt động",
+       "type": "date",
+       "help": "Ngày; 8 nếu chưa đạt"
+      },
+      {
+       "id": "N02",
+       "label": "Đợt nhiễm khuẩn mới trong viện đến ngày 30",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      },
+      {
+       "id": "N03",
+       "label": "Ngày khởi phát; ổ nhiễm; tác nhân; kháng sinh đồ",
+       "type": "date",
+       "help": "Ngày; mã ổ nhiễm theo A11; chữ"
+      },
+      {
+       "id": "N03details",
+       "label": "Ổ nhiễm, tác nhân và kháng sinh đồ",
+       "type": "text"
+      },
+      {
+       "id": "N04",
+       "label": "Quan hệ với đợt ban đầu",
+       "type": "select",
+       "options": {
+        "1": "ổ khác",
+        "2": "nghi tái phát cùng ổ hoặc cùng tác nhân",
+        "3": "chưa phân biệt được với nhiễm trùng ban đầu dai dẳng hoặc nặng lên"
+       },
+       "help": "1 = ổ khác; 2 = nghi tái phát cùng ổ hoặc cùng tác nhân; 3 = chưa phân biệt được với nhiễm trùng ban đầu dai dẳng hoặc nặng lên"
+      },
+      {
+       "id": "N05",
+       "label": "C. difficile : có làm xét nghiệm sau T24",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; ngày lấy mẫu"
+      },
+      {
+       "id": "N05at",
+       "label": "Ngày lấy mẫu",
+       "type": "datetime-local"
+      },
+      {
+       "id": "N06",
+       "label": "C. difficile : kết quả và nhận định",
+       "type": "select",
+       "options": {
+        "0": "âm tính",
+        "1": "nhiễm khuẩn",
+        "2": "mang khuẩn",
+        "9": "thiếu"
+       },
+       "help": "0 = âm tính; 1 = nhiễm khuẩn; 2 = mang khuẩn; 9 = thiếu"
+      },
+      {
+       "id": "N07",
+       "label": "C. difficile đã có trước T24",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1/9"
+      },
+      {
+       "id": "N08",
+       "label": "Lần đầu phân lập vi khuẩn kháng thuốc sau T24",
+       "type": "select",
+       "options": {
+        "0": "không",
+        "1": "Enterococcus kháng vancomycin",
+        "2": "khác (ghi rõ)"
+       },
+       "help": "0 = không; 1 = Enterococcus kháng vancomycin; 2 = khác (ghi rõ)"
+      },
+      {
+       "id": "N08other",
+       "label": "Tên vi khuẩn khác",
+       "type": "text"
+      },
+      {
+       "id": "N09",
+       "label": "Ngày lấy mẫu vi khuẩn kháng thuốc",
+       "type": "date",
+       "help": "Ngày; mã theo C01; 1 = nhiễm khuẩn, 2 = mang khuẩn"
+      },
+      {
+       "id": "N09info",
+       "label": "Loại bệnh phẩm theo C01 và nhận định nhiễm khuẩn hoặc mang khuẩn",
+       "type": "text"
+      },
+      {
+       "id": "N10",
+       "label": "Vi khuẩn kháng thuốc này đã có trước T24",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1/9"
+      },
+      {
+       "id": "N11",
+       "label": "Có được cấy hoặc sàng lọc sau T24",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1 (để tính số ca được xét nghiệm)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "title": "Thời gian nằm và hoàn tất",
+   "lead": "",
+   "groups": [
+    {
+     "title": "Theo dõi nội viện",
+     "fields": [
+      {
+       "id": "K01",
+       "label": "Còn nằm ICU tại T24",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1"
+      },
+      {
+       "id": "K02",
+       "label": "Ngày giờ rời ICU lần đầu sau T24",
+       "type": "datetime-local",
+       "help": "Ngày giờ"
+      },
+      {
+       "id": "K03",
+       "label": "Hình thức rời ICU",
+       "type": "select",
+       "options": {
+        "1": "chuyển khoa có mức chăm sóc thấp hơn",
+        "2": "xuất viện do cải thiện",
+        "3": "tử vong tại ICU",
+        "4": "xin về hấp hối",
+        "5": "chuyển sang ICU khác trong viện",
+        "6": "chuyển sang ICU bệnh viện khác",
+        "7": "còn nằm ICU khi kết thúc theo dõi"
+       },
+       "help": "1 = chuyển khoa có mức chăm sóc thấp hơn; 2 = xuất viện do cải thiện; 3 = tử vong tại ICU; 4 = xin về hấp hối; 5 = chuyển sang ICU khác trong viện; 6 = chuyển sang ICU bệnh viện khác; 7 = còn nằm ICU khi kết thúc theo dõi"
+      },
+      {
+       "id": "K04",
+       "label": "Chậm chuyển khỏi ICU dù đã đủ điều kiện",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; lý do"
+      },
+      {
+       "id": "K04why",
+       "label": "Lý do chậm chuyển",
+       "type": "text"
+      },
+      {
+       "id": "K05",
+       "label": "Tái nhập ICU",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; ngày giờ; lý do"
+      },
+      {
+       "id": "K05at",
+       "label": "Ngày giờ tái nhập",
+       "type": "datetime-local"
+      },
+      {
+       "id": "K05why",
+       "label": "Lý do tái nhập",
+       "type": "text"
+      },
+      {
+       "id": "K06",
+       "label": "Ngày giờ ra viện",
+       "type": "datetime-local",
+       "help": "Ngày giờ"
+      },
+      {
+       "id": "K07",
+       "label": "Hình thức ra viện",
+       "type": "select",
+       "options": {
+        "1": "về nhà hoặc chuyển tuyến dưới do cải thiện",
+        "2": "tử vong tại viện",
+        "3": "xin về hấp hối",
+        "4": "chuyển viện khi bệnh còn nặng",
+        "5": "xin về không thuộc tiêu chí hấp hối",
+        "6": "còn nằm viện tại ngày 28"
+       },
+       "help": "1 = về nhà hoặc chuyển tuyến dưới do cải thiện; 2 = tử vong tại viện; 3 = xin về hấp hối; 4 = chuyển viện khi bệnh còn nặng; 5 = xin về không thuộc tiêu chí hấp hối; 6 = còn nằm viện tại ngày 28"
+      },
+      {
+       "id": "K08",
+       "label": "Tử vong tại viện: ngày giờ và khoa",
+       "type": "datetime-local",
+       "help": "Ngày giờ; khoa"
+      },
+      {
+       "id": "K08unit",
+       "label": "Khoa tại thời điểm tử vong",
+       "type": "text"
+      },
+      {
+       "id": "K09",
+       "label": "Xin về hấp hối: các tiêu chí đạt",
+       "type": "text",
+       "help": "Ghi từng tiêu chí theo bộ tiêu chí đã được đơn vị chốt, kèm 0/1."
+      },
+      {
+       "id": "K10",
+       "label": "Chuyển viện khi còn nặng: tình trạng khi rời viện",
+       "type": "note",
+       "help": "Vận mạch 0/1; thở máy 0/1; điểm Glasgow"
+      },
+      {
+       "id": "K10press",
+       "label": "Đang dùng vận mạch",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "K10vent",
+       "label": "Đang thở máy",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "K10gcs",
+       "label": "Glasgow",
+       "type": "number"
+      },
+      {
+       "id": "K11",
+       "label": "Tình trạng tại ngày 28 sau T24",
+       "type": "select",
+       "options": {
+        "1": "còn sống, đang nằm viện",
+        "2": "còn sống, đã ra viện do cải thiện",
+        "3": "tử vong tại viện",
+        "4": "xin về hấp hối",
+        "9": "không xác định"
+       },
+       "help": "1 = còn sống, đang nằm viện; 2 = còn sống, đã ra viện do cải thiện; 3 = tử vong tại viện; 4 = xin về hấp hối; 9 = không xác định"
+      },
+      {
+       "id": "K12",
+       "label": "Nguồn xác minh tình trạng ngày 28",
+       "type": "select",
+       "options": {
+        "1": "hồ sơ nội viện",
+        "2": "điện thoại [nếu áp dụng]"
+       },
+       "help": "1 = hồ sơ nội viện; 2 = điện thoại [nếu áp dụng]; ngày xác minh"
+      },
+      {
+       "id": "K12at",
+       "label": "Ngày xác minh",
+       "type": "date"
+      },
+      {
+       "id": "K13",
+       "label": "Tử vong nội viện toàn đợt, gồm cả sau ngày 28",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       },
+       "help": "0/1; ngày giờ"
+      },
+      {
+       "id": "K13at",
+       "label": "Ngày giờ tử vong nội viện",
+       "type": "datetime-local"
+      },
+      {
+       "id": "K14",
+       "label": "Tổng thời gian đợt ICU và tổng thời gian nằm viện",
+       "type": "auto",
+       "help": "Tự động"
+      },
+      {
+       "id": "K15",
+       "label": "Thời gian từ T24 đến ra ICU còn sống và đến ra viện còn sống; biến cố cạnh tranh",
+       "type": "auto",
+       "help": "Tự động"
+      },
+      {
+       "id": "K16",
+       "label": "Xếp hạng kết cục tổng hợp tại ngày 28",
+       "type": "auto",
+       "help": "Tự động: 1 = còn sống, không biến chứng, không AKI; 2 = còn sống, không biến chứng, có AKI; 3 = còn sống, có biến chứng, không AKI; 4 = còn sống, có biến chứng và AKI; 5 = tử vong hoặc xin về hấp hối. [Cần chốt cách xếp hạng cho ca ngoài tập nguy cơ AKI]"
+      }
+     ]
+    },
+    {
+     "title": "Hoàn tất và kiểm tra",
+     "fields": [
+      {
+       "id": "Q01",
+       "label": "Người thu thập; ngày hoàn tất",
+       "type": "text",
+       "help": "Mã; ngày"
+      },
+      {
+       "id": "Q01at",
+       "label": "Ngày hoàn tất",
+       "type": "date"
+      },
+      {
+       "id": "Q02",
+       "label": "Người kiểm tra; ngày kiểm tra",
+       "type": "text",
+       "help": "Mã; ngày"
+      },
+      {
+       "id": "Q02at",
+       "label": "Ngày kiểm tra",
+       "type": "date"
+      },
+      {
+       "id": "Q03",
+       "label": "Đánh giá kép tiêu chí chọn mẫu: người đánh giá thứ hai",
+       "type": "text",
+       "help": "Mã"
+      },
+      {
+       "id": "Q04",
+       "label": "Kết quả đánh giá kép: từng tiêu chí 1–4 và T0",
+       "type": "note",
+       "help": "Đồng thuận 0/1 cho từng mục; chênh lệch T0 (giờ)"
+      },
+      {
+       "id": "Q04_1",
+       "label": "Đồng thuận tiêu chí 1",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "Q04_2",
+       "label": "Đồng thuận tiêu chí 2",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "Q04_3",
+       "label": "Đồng thuận tiêu chí 3",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "Q04_4",
+       "label": "Đồng thuận tiêu chí 4",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "Q04t",
+       "label": "Đồng thuận T0",
+       "type": "select",
+       "options": {
+        "0": "Không",
+        "1": "Có"
+       }
+      },
+      {
+       "id": "Q04delta",
+       "label": "Chênh lệch T0 (giờ)",
+       "type": "number"
+      },
+      {
+       "id": "Q05",
+       "label": "Cách giải quyết bất đồng",
+       "type": "text",
+       "help": "Chữ"
+      },
+      {
+       "id": "Q06",
+       "label": "Các trường thuộc mô hình hiệu chỉnh còn thiếu (E05, E09, E15, E20 tại T0; E21; F01; A11)",
+       "type": "text",
+       "help": "Liệt kê mã trường"
+      },
+      {
+       "id": "Q07",
+       "label": "Sai lệch so với quy trình và ghi chú",
+       "type": "text",
+       "help": "Chữ"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "review": [
+  {
+   "id": "J01",
+   "label": "Mã người thẩm định",
+   "type": "text",
+   "help": "Mã"
+  },
+  {
+   "id": "J02",
+   "label": "Người thẩm định có biết nhóm của người bệnh",
+   "type": "select",
+   "options": {
+    "0": "Không",
+    "1": "Có"
+   },
+   "help": "0/1"
+  },
+  {
+   "id": "J03",
+   "label": "Nhiễm trùng ban đầu diễn tiến nặng trong 7 ngày",
+   "type": "select",
+   "options": {
+    "1": "có",
+    "0": "không",
+    "9": "chưa xác định"
+   },
+   "help": "1 = có; 0 = không; 9 = chưa xác định"
+  },
+  {
+   "id": "J04",
+   "label": "Dấu hiệu đạt đầu tiên",
+   "type": "select",
+   "options": {
+    "1": "sốc nhiễm khuẩn",
+    "2": "bắt đầu thở máy xâm nhập",
+    "3": "SOFA tăng từ 2 điểm"
+   },
+   "help": "1 = sốc nhiễm khuẩn; 2 = bắt đầu thở máy xâm nhập; 3 = SOFA tăng từ 2 điểm"
+  },
+  {
+   "id": "J05",
+   "label": "Ngày giờ biến cố",
+   "type": "datetime-local",
+   "help": "Ngày giờ"
+  },
+  {
+   "id": "J06",
+   "label": "Căn cứ quy kết cho ổ nhiễm ban đầu",
+   "type": "text",
+   "help": "Chữ"
+  },
+  {
+   "id": "J07",
+   "label": "Nguyên nhân cạnh tranh đã xem xét",
+   "type": "text",
+   "help": "Chữ"
+  },
+  {
+   "id": "J08",
+   "label": "Nhiễm MRSA mới được xác nhận đến ngày 30",
+   "type": "select",
+   "options": {
+    "1": "nhiễm khuẩn",
+    "2": "mang khuẩn",
+    "0": "không",
+    "9": "chưa xác định"
+   },
+   "help": "1 = nhiễm khuẩn; 2 = mang khuẩn; 0 = không; 9 = chưa xác định"
+  },
+  {
+   "id": "J09",
+   "label": "Vị trí nhiễm MRSA và ngày giờ lấy mẫu",
+   "type": "text",
+   "help": "Chữ; ngày giờ"
+  },
+  {
+   "id": "J09at",
+   "label": "Ngày giờ lấy mẫu MRSA",
+   "type": "datetime-local"
+  }
+ ],
+ "references": {
+  "BI": [
+   [
+    "Hệ cơ quan",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   [
+    "Hô hấp: PaO₂/FiO₂ (mmHg)",
+    "Từ 400",
+    "Dưới 400",
+    "Dưới 300",
+    "Dưới 200, có hỗ trợ hô hấp",
+    "Dưới 100, có hỗ trợ hô hấp"
+   ],
+   [
+    "Đông máu: tiểu cầu (×10³/µL)",
+    "Từ 150",
+    "Dưới 150",
+    "Dưới 100",
+    "Dưới 50",
+    "Dưới 20"
+   ],
+   [
+    "Gan: bilirubin (µmol/L)",
+    "Dưới 20",
+    "20–32",
+    "33–101",
+    "102–204",
+    "Trên 204"
+   ],
+   [
+    "Tuần hoàn",
+    "Huyết áp trung bình từ 70 mmHg",
+    "Huyết áp trung bình dưới 70 mmHg",
+    "Dopamin dưới 5 hoặc dobutamin liều bất kỳ",
+    "Dopamin 5,1–15, hoặc adrenalin đến 0,1, hoặc noradrenalin đến 0,1",
+    "Dopamin trên 15, hoặc adrenalin trên 0,1, hoặc noradrenalin trên 0,1"
+   ],
+   [
+    "Thần kinh: điểm Glasgow",
+    "15",
+    "13–14",
+    "10–12",
+    "6–9",
+    "Dưới 6"
+   ],
+   [
+    "Thận: creatinin (µmol/L) hoặc nước tiểu",
+    "Dưới 110",
+    "110–170",
+    "171–299",
+    "300–440, hoặc nước tiểu dưới 500 mL/ngày",
+    "Trên 440, hoặc nước tiểu dưới 200 mL/ngày"
+   ]
+  ],
+  "KDIGO": [
+   [
+    "Mục",
+    "Tiêu chí"
+   ],
+   [
+    "Chẩn đoán",
+    "Creatinin tăng từ 26,5 µmol/L (0,3 mg/dL) trong 48 giờ; hoặc đạt từ 1,5 lần mức nền, đã biết hoặc được cho là xảy ra trong 7 ngày"
+   ],
+   [
+    "Giai đoạn 1",
+    "1,5–1,9 lần mức nền, hoặc tăng từ 26,5 µmol/L"
+   ],
+   [
+    "Giai đoạn 2",
+    "2,0–2,9 lần mức nền"
+   ],
+   [
+    "Giai đoạn 3",
+    "Từ 3,0 lần mức nền, hoặc creatinin từ 353,6 µmol/L (4,0 mg/dL), hoặc bắt đầu điều trị thay thế thận"
+   ]
+  ],
+  "quyUoc": [
+   [
+    "Nội dung",
+    "Quy ước"
+   ],
+   [
+    "Ngày giờ",
+    "dd/mm/yyyy hh:mm, hệ 24 giờ. Giờ dùng thuốc lấy từ phiếu thực hiện thuốc, không lấy giờ y lệnh, trừ khi trường ghi rõ \"giờ y lệnh\""
+   ],
+   [
+    "Mã chung",
+    "0 = không; 1 = có; 8 = không áp dụng; 9 = không rõ hoặc không có trong hồ sơ"
+   ],
+   [
+    "Ô trống",
+    "Không để trống. Thiếu thì ghi 9. Không tự gán giá trị bình thường hay 0 điểm cho số liệu thiếu"
+   ],
+   [
+    "Đơn vị",
+    "Creatinin và bilirubin: µmol/L. Lactat: mmol/L. Vận mạch: µg/kg/phút. Nếu labo trả đơn vị khác, ghi nguyên giá trị và đơn vị gốc"
+   ],
+   [
+    "Ô \"tự động\"",
+    "Do bảng tính hoặc phần mềm tính từ số liệu thô. Người thu thập không điền"
+   ],
+   [
+    "Ngày theo dõi sau T24",
+    "[Đề xuất, chốt cùng kế hoạch phân tích] Ngày k = khoảng từ (k − 1) × 24 đến k × 24 giờ sau T24. Cửa sổ 7, 14, 28 và 30 ngày tương ứng 168, 336, 672 và 720 giờ"
+   ],
+   [
+    "Số liệu tại một mốc",
+    "Giá trị xấu nhất trong 24 giờ kết thúc tại mốc. Nếu không có, lấy giá trị gần mốc nhất và ghi giờ đo. Số liệu \"tại T0\" không được lấy sau T0"
+   ]
+  ],
+  "analysis": [
+   [
+    "Biến trong kế hoạch phân tích",
+    "Nguồn"
+   ],
+   [
+    "Nhóm (ngừng sớm, tiếp tục)",
+    "G08"
+   ],
+   [
+    "Thời gian dùng vancomycin (giờ)",
+    "B09"
+   ],
+   [
+    "Tử vong 28 ngày, gồm xin về hấp hối",
+    "K11 = 3 hoặc 4"
+   ],
+   [
+    "Biến chứng nhiễm khuẩn",
+    "J14"
+   ],
+   [
+    "AKI mới 14 ngày; AKI giai đoạn 2 trở lên hoặc điều trị thay thế thận",
+    "H06, H11, H14, H16"
+   ],
+   [
+    "Biến hiệu chỉnh 1–7",
+    "E21; E20 (T0); E09 (T0); E05 (T0); E15 (T0); F01; A12"
+   ],
+   [
+    "Biến kiểm tra cân bằng ngoài mô hình",
+    "A02; A08; E17 (T0); D08"
+   ],
+   [
+    "Rời chiến lược (tập theo điều trị thực nhận)",
+    "G16"
+   ],
+   [
+    "Biến cố trong cửa sổ quyết định",
+    "Phiếu 8"
+   ],
+   [
+    "Số lần đo creatinin; creatinin tại ngày cố định",
+    "H09; H10"
+   ],
+   [
+    "Dưới nhóm: ổ nhiễm; dược sĩ rà soát",
+    "A12; G01"
+   ],
+   [
+    "Xếp hạng tổng hợp",
+    "K16"
+   ]
+  ]
+ }
+}

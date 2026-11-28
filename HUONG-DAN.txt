@@ -17,3 +17,14 @@ Mỗi phiếu có mã NC- riêng. Lưu bảng nối mã tại bệnh viện. Ch�
 Khi ngừng nhập khoảng 1,4 giây, ứng dụng ghi vào vancomycin-icu/ca/<mã>.json trong nhánh mặc định của repo. Sau khi thấy Đã lưu trên GitHub, bạn có thể dùng mã đó để mở lại trên thiết bị khác.
 Trình duyệt giữ bản nháp đang chờ. Nếu kết nối bị ngắt, giữ cửa sổ mở rồi chọn Thử lưu lại khi kết nối trở lại. Khi có xung đột, tải bản nháp, mở phiên bản trên GitHub và đối chiếu trước khi cập nhật tiếp.
 Ghi thời điểm theo số giờ từ lúc truyền liều đầu. Người có trách nhiệm tại khoa xác nhận điều kiện phân nhóm và kết cục.
+
+BỘ PHIẾU THEO BẢN WORD 0.1 (28/11/2026)
+Ghi một đợt vancomycin tĩnh mạch trên một Phiếu 0. Nút Sổ sàng lọc toàn khoa hiển thị các đợt đã lưu. Đối chiếu số thứ tự S01 trong sổ của khoa khi nhiều người cùng nhập. Khối rà soát 48–72 giờ ở Phiếu 0 dùng chung dữ liệu với Phiếu 4. Khi S11 = 1 và S13 = 1, các phiếu của đoàn hệ xuất hiện. Phiếu sàng lọc vẫn được lưu nếu đợt bị loại.
+Ghi ngày giờ theo giờ bệnh viện. Chọn trạng thái thiếu thông tin hoặc không áp dụng ở chính trường liên quan. Khi đang theo dõi, có thể để trống để bổ sung sau. Trong tệp JSON, UNK và NA phân biệt tình trạng thiếu và không áp dụng với giá trị đo thực sự bằng 9 hoặc 8, cũng như với các mã lựa chọn riêng của từng biến.
+Các bảng B11, C, D, F05, H08 và I08 có nút thêm dòng. Phiếu 5 có ba mốc. Phiếu 9 có 14 ngày lịch. Với ngày lịch cắt qua đầu hoặc cuối cửa sổ 168 giờ, xác minh riêng việc dùng thuốc trong phần ngày thuộc cửa sổ. Phiếu 11A có ngày 0 lấy từ T24, sau đó là bảy ngày theo dõi.
+Phần mềm hiển thị sáu thành phần SOFA và tổng khi đủ số liệu. Các tình huống bảng điểm chưa quy định rõ cần được nhóm nghiên cứu chốt. H11 là kết quả sàng lọc theo số liệu ghi nhận, có trường xác nhận của người thu thập. K16 để chờ khi quy tắc cho ca còn sống ngoài tập nguy cơ AKI chưa được chốt. Nhóm nghiên cứu cần xác nhận các quy ước lâm sàng trong Phụ lục D trước khi dùng chính thức.
+
+THẨM ĐỊNH ĐỘC LẬP
+Tại Phiếu 11B, điều phối viên bổ sung tóm tắt đã che thông tin điều trị và xem trước gói bằng chứng. Gói bằng chứng được cố định khi tải phiếu đầu tiên để hai bác sĩ nhận cùng thông tin. Tải hai phiếu HTML và gửi từng tệp cho đúng bác sĩ theo kênh được đơn vị cho phép. Các tệp chứa dữ liệu nghiên cứu. Người thẩm định có thể làm việc ngoại tuyến, không cần quyền repo.
+Mỗi bác sĩ mở tệp riêng trong trình duyệt, nhập J01–J09 và tải kết quả JSON. Bản nháp được giữ cục bộ nếu trình duyệt cho phép. Điều phối viên nhập hai tệp JSON vào đúng vị trí trong Phiếu 11B, đối chiếu, ghi J10–J13 và kiểm tra J14. Chờ thông báo Đã lưu trên GitHub. Phân biệt tệp HTML gửi đi và tệp JSON nhận về.
+Các hồ sơ từ giao diện trước vẫn mở được. Tại Phiếu 0, mở Dữ liệu đã nhập ở phiên bản trước để đối chiếu và nhập các trường có mã tương ứng. Các mốc cũ tính theo giờ từ liều đầu cần được đối chiếu với ngày giờ nguồn.

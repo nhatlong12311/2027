@@ -18,6 +18,13 @@ CASE = re.compile(r"NC-[A-F0-9]{12}")
 REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+")
 FIELDS = json.loads((ROOT / "fields.json").read_text("utf-8"))
 
+SCHEMA = json.loads((ROOT / "crf.json").read_text("utf-8"))
+GROUPS = [g for section in SCHEMA["sections"] for g in section["groups"]]
+SCALARS = {f["id"]: f for g in GROUPS if "key" not in g for f in g["fields"]}
+TABLES = {g["key"]: g for g in GROUPS if "key" in g}
+LEGACY = {f[0]: f for section in FIELDS for f in section["fields"]}
+MAX_BYTES = 700000
+
 class ApiError(Exception):
     def __init__(self, status, message):
         self.status, self.message = status, message
@@ -45,17 +52,51 @@ def verify_repo(repo):
         raise ApiError(403,"Cần repo riêng tư có quyền ghi cho tài khoản hiện tại.")
     return meta["default_branch"]
 
+def check_field(spec, value):
+    if not isinstance(value, str) or len(value)>4000:
+        raise ApiError(400, "Giá trị không hợp lệ ở "+spec["id"])
+    if value in ("", "NA", "UNK"):
+        return
+    if spec["type"] in ("select","multi"):
+        selections = value.split(",") if spec["type"]=="multi" else [value]
+        if any(c not in spec["options"] and c not in ("NA","UNK") for c in selections):
+            raise ApiError(400, "Mã lựa chọn không hợp lệ ở "+spec["id"])
+
+def check_row(row, fields):
+    choices={f["id"]:f for f in fields}
+    if not isinstance(row,dict) or row.keys()-choices.keys():
+        raise ApiError(400,"Dòng chứa trường không hợp lệ.")
+    for key,val in row.items():
+        check_field(choices[key],val)
+
 def validate_values(values):
     if not isinstance(values, dict):
         raise ApiError(400,"Dữ liệu không hợp lệ.")
-    fields = {f[0]:f for s in FIELDS for f in s["fields"]}
-    if set(values)-set(fields):
-        raise ApiError(400,"Có trường ngoài phiên bản biểu mẫu.")
     for key, value in values.items():
-        if not isinstance(value,str) or len(value)>4000:
-            raise ApiError(400,"Trường dữ liệu quá dài hoặc sai định dạng.")
-        if value and isinstance(fields[key][2],list) and value not in fields[key][2]:
-            raise ApiError(400,"Giá trị ngoài danh sách lựa chọn.")
+        if key in SCALARS:
+            check_field(SCALARS[key],value)
+        elif key in TABLES:
+            g=TABLES[key]
+            if not isinstance(value,list) or ("rows" in g and len(value)>len(g["rows"])):
+                raise ApiError(400,"Số dòng không hợp lệ ở "+key)
+            for row in value:
+                check_row(row,g["fields"])
+        elif key in ("review1","review2"):
+            check_row(value,SCHEMA["review"])
+            if not all(value.get(k) for k in ("J01","J02","J03","J08")):
+                raise ApiError(400,"Thiếu thông tin của người thẩm định.")
+        elif key in ("packet1","packet2","reviewNote","packetEvidence"):
+            if not isinstance(value,str) or len(value)>32000:
+                raise ApiError(400,"Gói thẩm định không hợp lệ.")
+        elif key in LEGACY:
+            if not isinstance(value,str) or len(value)>4000:
+                raise ApiError(400,"Trường phiên bản trước không hợp lệ.")
+        else:
+            raise ApiError(400,"Trường ngoài phiên bản phiếu.")
+    if values.get("review1") and values.get("review2"):
+        reviewers=[values[k]["J01"].strip().casefold() for k in ("review1","review2")]
+        if reviewers[0]==reviewers[1]:
+            raise ApiError(400,"Cần hai mã bác sĩ thẩm định khác nhau.")
 
 class Handler(BaseHTTPRequestHandler):
     def __init__(self, *args, repo, public_host=None, session_key=None, **kwargs):
@@ -96,6 +137,8 @@ class Handler(BaseHTTPRequestHandler):
             if write and (self.headers.get("Origin") not in origins or self.headers.get("Content-Type","").split(";")[0]!="application/json"):
                 raise ApiError(403,"Yêu cầu lưu phải xuất phát từ biểu mẫu.")
             assets = {"/":("index.html","text/html; charset=utf-8"), "/ui.js":("ui.js","text/javascript"), "/style.css":("style.css","text/css"), "/fields.json":("fields.json","application/json; charset=utf-8")}
+            for asset in ("calculations.js","review.js","crf.json"):
+                assets["/"+asset]=(asset,"text/javascript" if asset.endswith(".js") else "application/json; charset=utf-8")
             if not write and path in assets:
                 name,ctype = assets[path]
                 content = (ROOT/name).read_bytes()
@@ -105,6 +148,18 @@ class Handler(BaseHTTPRequestHandler):
             if not write and path=="/api/config":
                 verify_repo(self.repo)
                 return self.reply(200,{"repo":self.repo})
+            if not write and path=="/api/register":
+                branch=verify_repo(self.repo)
+                from urllib.parse import quote
+                tree=github(f"repos/{self.repo}/git/trees/{quote(branch,safe='')}?recursive=1")
+                if tree.get("truncated"):
+                    raise ApiError(503,"GitHub trả về danh sách chưa đủ. Có thể mở ca bằng mã.")
+                ids=[]
+                for entry in tree["tree"]:
+                    match=re.fullmatch(r"vancomycin-icu/ca/(NC-[A-F0-9]{12})\.json",entry["path"])
+                    if match and entry["type"]=="blob":
+                        ids.append(match[1])
+                return self.reply(200,{"ids":sorted(ids)})
             case = path.removeprefix("/api/cases/")
             if path==case or not CASE.fullmatch(case):
                 raise ApiError(404,"Đường dẫn không hợp lệ.")
@@ -118,12 +173,12 @@ class Handler(BaseHTTPRequestHandler):
                         return self.reply(200,{"exists":False})
                     raise
                 record = json.loads(base64.b64decode(file["content"]).decode())
-                if record.get("version")!=1 or record.get("case")!=case:
+                if record.get("version") not in (1,2) or record.get("case")!=case:
                     raise ApiError(409,"Bản ghi có phiên bản hoặc mã khác. Kiểm tra trực tiếp trên GitHub.")
                 validate_values(record.get("values"))
                 return self.reply(200,{"exists":True,"sha":file["sha"],"values":record["values"]})
             size=int(self.headers.get("Content-Length","0"))
-            if not 0<size<=70000:
+            if not 0<size<=MAX_BYTES:
                 raise ApiError(400,"Kích thước phiếu không hợp lệ.")
             req=json.loads(self.rfile.read(size))
             values=req["values"]
@@ -131,7 +186,7 @@ class Handler(BaseHTTPRequestHandler):
             sha=req["sha"]
             if sha is not None and not (isinstance(sha,str) and re.fullmatch("[0-9a-f]{40}",sha)):
                 raise ApiError(400,"Phiên bản lưu không hợp lệ.")
-            record={"version":1,"case":case,"values":values}
+            record={"version":2,"case":case,"values":values}
             content=(json.dumps(record,ensure_ascii=False,sort_keys=True,indent=2)+"\n").encode()
             body={"message":"Cập nhật phiếu nghiên cứu ICU","content":base64.b64encode(content).decode(),"branch":branch}
             if sha: body["sha"]=sha

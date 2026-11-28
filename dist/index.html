@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Phiếu vancomycin · Sổ nghiên cứu ICU</title><link rel="stylesheet" href="/style.css"><script defer src="/ui.js"></script></head>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Phiếu vancomycin · Sổ nghiên cứu ICU</title><link rel="stylesheet" href="/style.css"><script defer src="/calculations.js"></script><script defer src="/review.js"></script><script defer src="/ui.js"></script></head>
 <body>
 <header><div class="wrap top"><span class="brand"><span aria-hidden="true" class="mark">✚</span>Sổ nghiên cứu ICU</span>
 <div class="actions"><a id="launch" hidden class="primary" href="https://github.com/nhatlong12311/2027#nhap-lieu">Nhập ca vào GitHub</a><button id="guideBtn">Hướng dẫn</button></div></div></header>
@@ -7,14 +7,14 @@
 <section class="overview" aria-label="Tổng quan phiếu">
 <div><p id="caseID">Chưa mở ca</p><h1>Phiếu vancomycin <span>tại ICU</span></h1><p id="mode" role="status">Đang mở biểu mẫu…</p></div>
 <div class="numbers"><div class="stat"><p>Phần đã có dữ liệu</p><strong id="sectionCount">0 / 5</strong><progress id="sectionBar" value="0" max="5" aria-label="Số phần đã có dữ liệu"></progress></div>
-<div class="stat time"><p>Mốc phân nhóm T24</p><strong id="timeDue">Chờ T0</strong><small>Giờ từ liều đầu</small></div></div></section>
+<div class="stat time"><p>Mốc phân nhóm T24</p><strong id="timeDue">Chờ T0</strong><small>Ngày giờ phân nhóm</small></div></div></section>
 <div class="layout"><aside>
 <div class="sideHead"><h2>Hồ sơ nghiên cứu</h2><button id="new" disabled>+ Ca mới</button></div>
 <label for="lookup">Mở lại bằng mã nghiên cứu</label><form id="find"><input id="lookup" autocomplete="off" placeholder="NC-…" required><button id="open" disabled>Mở</button></form>
-<div id="recent"></div><nav aria-label="Các phần của phiếu" id="sections"></nav></aside>
+<div id="recent"></div><button id="register" disabled>Sổ sàng lọc toàn khoa</button><nav aria-label="Các phần của phiếu" id="sections"></nav></aside>
 <article><div class="title"><div><strong>Trạng thái lưu</strong><p class="light" id="dest"></p></div><span id="status" role="status">Chờ nhập</span></div>
 <div id="controls" hidden><button id="retry">Thử lưu lại</button><button id="downloadDraft">Tải bản nháp</button><button id="loadCloud">Mở bản trên GitHub</button></div>
 <div id="alert" role="alert"></div><div id="panel"></div><footer><button id="prev">Phần trước</button><button id="next">Phần tiếp theo</button></footer></article></div></main>
-<dialog id="guide"><h2>Nhập và lưu một ca</h2><p>Chọn <b>Ca mới</b> khi bắt đầu sàng lọc. Giữ mã nghiên cứu để mở lại phiếu những ngày sau. Ghi thời điểm theo số giờ từ liều đầu và giữ bảng nối mã tại bệnh viện.</p><p id="how"></p>
+<dialog id="registry"><h2>Sổ sàng lọc toàn khoa</h2><div id="registerBody"></div><form method="dialog"><button>Đóng</button></form></dialog><dialog id="guide"><h2>Nhập và lưu một ca</h2><p>Chọn <b>Ca mới</b> khi bắt đầu sàng lọc. Giữ mã nghiên cứu để mở lại phiếu những ngày sau. Ghi ngày giờ thực tế theo giờ bệnh viện và giữ bảng nối mã tại bệnh viện.</p><p id="how"></p>
 <p class="local-tip">Để ghi vào repo riêng tư nhatlong12311/2027, mở phần Nhập liệu trong repo. Bạn có thể chạy ứng dụng bằng Codespaces hoặc trên máy tại đơn vị.</p>
 <a class="local-tip" href="https://github.com/nhatlong12311/2027#nhap-lieu">Mở hướng dẫn trong repo</a><p class="local-tip"><a href="/phieu-icu.zip" download>Tải bản dùng trên máy</a></p><form method="dialog"><button>Đóng</button></form></dialog></body></html>
