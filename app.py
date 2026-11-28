@@ -2,6 +2,7 @@
 import argparse
 import base64
 import json
+import math
 import os
 import secrets
 import re
@@ -98,6 +99,39 @@ def validate_values(values):
         if reviewers[0]==reviewers[1]:
             raise ApiError(400,"Cần hai mã bác sĩ thẩm định khác nhau.")
 
+def validate_dictionary(values):
+    """Allow incomplete drafts, but reject measurements outside the dictionary limits."""
+    study_id = values.get("S14")
+    if study_id and not (CASE.fullmatch(study_id) or re.fullmatch(r"VAN-[0-9]{3}", study_id)):
+        raise ApiError(400, "Mã nghiên cứu ở S14 cần có dạng VAN-000.")
+    for group in GROUPS:
+        if group.get("legacy"):
+            continue
+        rows = values.get(group["key"], []) if "key" in group else [values]
+        if len(rows) > group.get("maxRows", len(rows)):
+            raise ApiError(400, "Vượt số dòng theo từ điển ở " + group["key"])
+        for row in rows:
+            for spec in group["fields"]:
+                key = spec["id"]
+                raw = row.get(key)
+                if spec["type"] != "number" or raw in (None, "", "NA", "UNK"):
+                    continue
+                try:
+                    number = float(raw)
+                except ValueError:
+                    number = math.nan
+                if not math.isfinite(number) or (spec.get("dictionaryType") == "int" and not number.is_integer()):
+                    raise ApiError(400, "Cần nhập số hợp lệ ở " + key)
+                bounds = spec.get("bounds")
+                unit = row.get("unit" if key == "value" else key + "unit")
+                if key in ("H01", "value") and unit in ("mgdl", "umol"):
+                    bounds = (10, 2500)
+                if unit == "mgdl" and key in ("E15", "E07", "E17", "H01", "value"):
+                    number *= {"E07": 17.1, "E17": 1/9.008}.get(key, 88.4)
+                if bounds and not bounds[0] <= number <= bounds[1]:
+                    raise ApiError(400, "Ngoài giới hạn của từ điển ở " + key)
+
+
 class Handler(BaseHTTPRequestHandler):
     def __init__(self, *args, repo, public_host=None, session_key=None, **kwargs):
         self.public_host = public_host
@@ -137,7 +171,7 @@ class Handler(BaseHTTPRequestHandler):
             if write and (self.headers.get("Origin") not in origins or self.headers.get("Content-Type","").split(";")[0]!="application/json"):
                 raise ApiError(403,"Yêu cầu lưu phải xuất phát từ biểu mẫu.")
             assets = {"/":("index.html","text/html; charset=utf-8"), "/ui.js":("ui.js","text/javascript"), "/style.css":("style.css","text/css"), "/fields.json":("fields.json","application/json; charset=utf-8")}
-            for asset in ("calculations.js","review.js","crf.json"):
+            for asset in ("calculations.js","review.js","dictionary.js","audit.js","crf.json"):
                 assets["/"+asset]=(asset,"text/javascript" if asset.endswith(".js") else "application/json; charset=utf-8")
             if not write and path in assets:
                 name,ctype = assets[path]
@@ -173,7 +207,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.reply(200,{"exists":False})
                     raise
                 record = json.loads(base64.b64decode(file["content"]).decode())
-                if record.get("version") not in (1,2) or record.get("case")!=case:
+                if record.get("version") not in (1,2,3) or record.get("case")!=case:
                     raise ApiError(409,"Bản ghi có phiên bản hoặc mã khác. Kiểm tra trực tiếp trên GitHub.")
                 validate_values(record.get("values"))
                 return self.reply(200,{"exists":True,"sha":file["sha"],"values":record["values"]})
@@ -183,10 +217,11 @@ class Handler(BaseHTTPRequestHandler):
             req=json.loads(self.rfile.read(size))
             values=req["values"]
             validate_values(values)
+            validate_dictionary(values)
             sha=req["sha"]
             if sha is not None and not (isinstance(sha,str) and re.fullmatch("[0-9a-f]{40}",sha)):
                 raise ApiError(400,"Phiên bản lưu không hợp lệ.")
-            record={"version":2,"case":case,"values":values}
+            record={"version":3,"dictionary_version":"0.1","case":case,"values":values}
             content=(json.dumps(record,ensure_ascii=False,sort_keys=True,indent=2)+"\n").encode()
             body={"message":"Cập nhật phiếu nghiên cứu ICU","content":base64.b64encode(content).decode(),"branch":branch}
             if sha: body["sha"]=sha

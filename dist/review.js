@@ -5,7 +5,7 @@ const BlindReview=(()=>{
     const obj={};
     const put=(label,val)=>{if(val!=null && val!=="")obj[label]=val;};
     put("T24",v.D10);
-    const profiles=(v.I01||[]).map((r,i)=>[i,r.E20||"—",r.E09||"—",r.E05||"—",r.E17?r.E17+" "+(r.E17unit==="mgdl"?"mg/dL":"mmol/L"):"—",r.E08||"—"].join(" · "));
+    const profiles=(v.E?.length>=10?v.E.slice(2):v.I01||[]).map((r,i)=>[i,r.E20||"—",r.E09||"—",r.E05||"—",r.E17?r.E17+" "+(r.E17unit==="mgdl"?"mg/dL":"mmol/L"):"—",r.E08||"—"].join(" · "));
     if(profiles.length)put("Ngày · SOFA · vận mạch · hỗ trợ hô hấp · lactat · HATB",profiles.join("\n"));
     for(const [key,label] of [["I02","Sốc nhiễm khuẩn mới"],["I02at","Giờ sốc"],["I03","Mới thở máy xâm nhập"],["I03at","Giờ đặt ống"],["I04","SOFA tăng ≥2"],["I04day","Ngày SOFA tăng"],["I05","Dấu hiệu ổ nhiễm (mã)"]])put(label,v[key]);
     const pos=(v.I08||[]).filter(r=>r.taken).map(r=>[r.taken,r.result||"—",r.sign||"—"].join(" · "));

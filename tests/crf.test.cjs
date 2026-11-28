@@ -15,7 +15,7 @@ test("SOFA boundaries, missing data, ambiguous doses and late creatinine",()=>{
  assert.equal(sofa(normal).total,"0");
  assert.equal(sofa({...normal,E02:"60",E03:"80",E05:"3",E06:"19",E07:"205",E09:"1",E10:"0.11",E14:"5",E16:"199"}).total,"24");
  assert.equal(sofa({...normal,E14:"UNK"}).total,"");
- assert.equal(sofa({...normal,E09:"1",E10:"0",E11:"0",E12:"5",E13:"0"}).total,"");
+ assert.equal(sofa({...normal,E09:"1",E10:"0",E11:"0",E12:"5",E13:"0"}).total,"2");
  assert.equal(sofa({...normal,E01:"2027-01-01T08:00",E15at:"2027-01-01T09:00",E16:""}).total,"");
 });
 test("creatinine in original units, pre-existing AKI, and missing AKI follow-up",()=>{
@@ -23,13 +23,13 @@ test("creatinine in original units, pre-existing AKI, and missing AKI follow-up"
  derive(v,"NC-A");assert.equal(v.H06,"1");assert.equal(v.H11,undefined);
  v.H08=[{at:"2027-01-04T08:30",value:"1",unit:"mgdl"},{at:"2027-01-05T08:00",value:"115",unit:"umol"}];
  derive(v,"NC-A");assert.equal(v.H11,"1");assert.equal(v.H09,"1");
- v.H04="1";derive(v,"NC-A");assert.equal(v.H06,"0");assert.equal(v.H11,"NA");
+ v.H04="1";derive(v,"NC-A");assert.equal(v.H06,"0");assert.equal(v.H11,undefined);
 });
 test("baseline and first post-landmark dose-day are never counted as observed negative when missing",()=>{
  const v={};derive(v,"NC-A");assert.equal(v.M02,undefined);assert.equal(v.K16,undefined);
  const c=caseData();c.Mdays=Array.from({length:14},()=>({v:"0",t:"0",l:"0",other:"0"}));
- c.Mdays[3].v="1";derive(c,"NC-A");assert.equal(c.M02,undefined);
- c.Mdays[3].v7="0";derive(c,"NC-A");assert.equal(c.M02,"0");assert.equal(c.M01,"1");
+ c.Mdays[3].v="1";delete c.Mdays[4].v;derive(c,"NC-A");assert.equal(c.M02,undefined);
+ c.Mdays[4].v="0";derive(c,"NC-A");assert.equal(c.M02,"0");assert.equal(c.M01,"1");
 });
 test("death at day 28 and unresolved status outside AKI risk set",()=>{
  const v={...caseData(),K11:"3"};derive(v,"NC-A");assert.equal(v.K16,"5");

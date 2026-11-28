@@ -65,22 +65,47 @@ function recompute(){
   for(const section of sections){
     if(section.id!=="0"&&!eligible())continue;
     for(const g of section.groups){
-      if(g.rows && !current.values[g.key])current.values[g.key]=g.rows.map(()=>({}));
+      if(g.rows && !g.legacy && g.key!=="E" && !current.values[g.key])current.values[g.key]=g.rows.map(()=>({}));
     }
   }
   CRFCalc.derive(current.values,current.id);
 }
-const outputs=[];
+const outputs=[], validations=[], conditional=[];
+const depends={
+  s05_icu48:["S03","1","S04","1"],s06_conyl48:["S03","1","S04","1"],s07_lieucuoi_dt:["S06","0"],s07_lydo:["S06","0"],
+  s08_tacnhan:["S06","1"],s09_cdkhac:["S06","1"],s09_khac:["S09","4"],s10_dotdau:["S06","1"],s12_tc_chuadat:["S11","0"],s15_lich_ds:["S13","1"],
+  a08_egfr:["A08","1"],a11_khac:["A11","10"],b04_solan:["B04","1"],b08_dich_dt:["B08","3"],b08_ghichu:["B08","4,7"],
+  c01_sobo:["C01","1"],c01_khac:["C01","10"],c03_gio:["C03","1"],c04_bieumo:["C01","2,3,4,5"],c05_bcdn:["C01","2,3,4,5"],c06_chatluong:["C01","2,3,4,5"],c11_ten:["C11","2"],c13_gramduong:["C11","2"],c13_khac:["C13","5"],c14_vaitro:["C13","1,2,3,4,5"],
+  c16_pp:["C15","1"],c17_lay_dt:["C15","1"],c18_tra_dt:["C15","1"],c19_kq:["C15","1"],
+  f01_khac:["F01","7"],f04_ngay:["F04","1"],f04_thuoc:["F04","1"],g02_dexuat_dt:["G01","1"],g03_dexuat:["G01","1"],g04_chapnhan:["G03","1,2,3"],g05_lydo_tuchoi:["G04","2,3"],g06_yl_dt:["G06","1"],
+  g10_lydo_ngung:["G08","1"],g11_lydo_tieptuc:["G08","0"],g13_ngungsau_dt:["G08","0"],g15_khoilai_dt:["G08","1"],
+  h04_gd:["H04","1"],h11_aki_xn:["H06","1"],h12_aki_dt:["H11confirm","1"],h13_tc:["H11confirm","1"],h14_gd_max:["H11confirm","1"],
+  h16_dt:["H16","1"],h16_pt:["H16","1"],h16_cd:["H16","1"],q03_nguoi2:["D12","1"]
+};
+function applyConditions(){
+  for(const [el,f,r] of conditional){
+    const keys=depends[f.name];
+    // Keep previously recorded values visible if a parent decision is revised.
+    el.hidden=!r[f.id]&&keys.some((k,i)=>i%2===0&&!keys[i+1].split(",").includes(r[k]??current?.values[k]));
+  }
+}
 function refreshOutputs(){
-  for(const [out,obj,k] of outputs)out.textContent=obj[k]==="NA"?"Không áp dụng":obj[k]??"Chờ số liệu";
+  applyConditions();
+  for(const [node,f,r] of validations)node.textContent=Dictionary.numericIssue(f,r)||Dictionary.numericIssue(f,r,true);
+  for(const [out,obj,k] of outputs)out.textContent=obj[k]==="NA"?"Không áp dụng":obj[k]||"Chờ số liệu";
   updateSummary();
+  const audit=el("audit");if(audit&&current){audit.replaceChildren();const messages=Audit.check(schema,current.values);audit.append(element("h3","Đối chiếu trước khi khóa dữ liệu"));for(const m of messages)audit.append(element("p",m));if(!messages.length)audit.append(element("p","Chưa phát hiện điểm cần đối chiếu."));}
 }
 function fieldControl(f,obj,readonly=false){
   const wrap=element("div",null,"field"), label=element("label",f.id+" · "+f.label);
   wrap.append(label);
+  if(f.name)wrap.append(element("small",f.name+(f.required?" · bắt buộc khi áp dụng":""),"fieldHint"));
+  if(f.condition)wrap.append(element("small",f.condition,"fieldHint"));
   if(f.help){
     const hint=element("small",f.help,"fieldHint");wrap.append(hint);
   }
+  wrap.dataset.field=f.name||f.id;
+  if(depends[f.name])conditional.push([wrap,f,obj]);
   if(f.type==="note")return wrap;
   if(f.type==="auto"||readonly){
     const out=element("output",obj[f.id]||"Chờ số liệu");label.append(out);outputs.push([out,obj,f.id]);return wrap;
@@ -91,19 +116,20 @@ function fieldControl(f,obj,readonly=false){
     input.multiple=f.type==="multi";
     if(!input.multiple)input.add(new Option("Chưa nhập",""));
     Object.entries(f.options||{}).forEach(([k,v])=>input.add(new Option(k+" · "+v,k)));
-    if(!Object.values(f.options||{}).some(x=>/không rõ|chưa xác định|không ghi$/.test(x)))input.add(new Option("9 · Thiếu thông tin","UNK"));
-    if(!Object.values(f.options||{}).some(x=>/không áp dụng/.test(x)))input.add(new Option("8 · Không áp dụng","NA"));
+    if(!Object.values(f.options||{}).some(x=>/không rõ|chưa xác định|không ghi$/.test(x)))input.add(new Option(Object.hasOwn(f.options,"9")?"UNK · Thiếu thông tin":"9 · Thiếu thông tin","UNK"));
+    if(!Object.values(f.options||{}).some(x=>/không áp dụng/.test(x)))input.add(new Option(Object.hasOwn(f.options,"8")?"NA · Không áp dụng":"8 · Không áp dụng","NA"));
     if(input.multiple){
       const selected=(obj[f.id]||"").split(",");
       Array.from(input.options).forEach(o=>o.selected=selected.includes(o.value));
     }
   }else{
-    input.type=f.type; if(f.type==="number")input.step="any";
+    input.type=f.type; if(f.type==="number")input.step=f.dictionaryType==="int"?"1":"any";
     input.maxLength=4000;
   }
   input.name=f.id;input.autocomplete="off";
   const missing=["UNK","NA"].includes(obj[f.id]);
   if(!input.multiple)input.value=missing&&!en?"":(obj[f.id]||f.default||"");
+  if(f.type==="date"&&typeof obj[f.id]==="string"&&obj[f.id].includes("T"))input.value=obj[f.id].slice(0,10);
   input.disabled=!current || (missing&&!en);label.append(input);
   function change(value){
     if(!current)return;
@@ -114,10 +140,17 @@ function fieldControl(f,obj,readonly=false){
     recompute();recordChange();refreshOutputs();
     if(["S11","S13"].includes(f.id))draw();
   }
-  input.addEventListener("input",()=>change(input.multiple?Array.from(input.selectedOptions,o=>o.value).join(","):input.value));
+  if(f.type==="number"){
+    const hint=element("small",null,"fieldHint");hint.setAttribute("role","status");wrap.append(hint);
+    validations.push([hint,f,obj]);
+  }
+  input.addEventListener("input",()=>{
+    change(input.multiple?Array.from(input.selectedOptions,o=>o.value).join(","):input.value);
+    if(f.type==="number")input.setCustomValidity(Dictionary.numericIssue(f,obj));
+  });
   if(!en){
     const state=element("select",null,"missing");state.setAttribute("aria-label","Trạng thái "+f.id);
-    [["","Giá trị quan sát"],["UNK","9 · Thiếu thông tin"],["NA","8 · Không áp dụng"]].forEach(([k,v])=>state.add(new Option(v,k)));
+    [["","Giá trị quan sát"],["UNK","UNK · Thiếu thông tin"],["NA","NA · Không áp dụng"]].forEach(([k,v])=>state.add(new Option(v,k)));
     state.value=missing?obj[f.id]:"";state.disabled=!current;
     state.onchange=()=>{input.value="";input.disabled=Boolean(state.value);change(state.value);};wrap.append(state);
   }
@@ -125,10 +158,11 @@ function fieldControl(f,obj,readonly=false){
 }
 function fieldGrid(fields,obj,readonly=false){
   const grid=element("div",null,"grid");
-  for(const f of fields)grid.append(fieldControl(f,obj,readonly));
+  for(const f of fields)if(!f.oldOnly||obj[f.id])grid.append(fieldControl(f,obj,readonly||f.oldOnly));
   return grid;
 }
 function renderGroup(g,box){
+  if(g.legacy)return;
   const vals=current?.values||{};
   if(g.title)box.append(element("h3",g.title));
   if(!g.key){box.append(fieldGrid(g.fields,vals));return;}
@@ -141,7 +175,7 @@ function renderGroup(g,box){
       const t24=vals.E?.[2]||{};
       d.append(element("p","Dữ liệu tại T24 lấy từ Phiếu 5."));
       d.append(fieldGrid(g.fields,t24,true));
-    }else d.append(fieldGrid(g.fields,row));
+    }else d.append(fieldGrid(g.fields.filter(f=>!f.dailyOnly||i>=3),row));
     if(!g.rows){
       const rm=element("button","Xóa dòng");
       rm.onclick=()=>{if(confirm("Xóa dòng "+(i+1)+" của bảng này?")){rows.splice(i,1);recompute();recordChange();draw();}};d.append(rm);
@@ -150,7 +184,7 @@ function renderGroup(g,box){
   });
   if(!g.rows){
     const add=element("button","Thêm dòng · "+g.key);
-    add.disabled=!current;add.onclick=()=>{(vals[g.key]??=[]).push({});recompute();recordChange();draw();};box.append(add);
+    add.disabled=!current||rows.length>=g.maxRows;add.onclick=()=>{(vals[g.key]??=[]).push({});recompute();recordChange();draw();};box.append(add);
   }
 }
 function downloadFile(name,text,type){
@@ -207,7 +241,7 @@ function reviewTools(parent){
   }
 }
 function draw() {
-  const panel=el("panel"),nav=el("sections");panel.replaceChildren();nav.replaceChildren();outputs.length=0;
+  const panel=el("panel"),nav=el("sections");panel.replaceChildren();nav.replaceChildren();outputs.length=0;validations.length=0;conditional.length=0;
   el("caseID").textContent=current?.id||"Chưa mở ca";
   const active=eligibleSections();if(tab>=active.length)tab=0;
   for(const [i,s] of active.entries()){
@@ -216,6 +250,10 @@ function draw() {
   const s=active[tab];panel.append(element("h2","Phiếu "+s.id+" · "+s.title));
   if(s.lead)panel.append(element("p",s.lead,"lead"));
   if(s.id==="11B"&&current)reviewTools(panel);
+  if(s.id==="11A"&&current){
+    const b=element("button","Mở 10 mốc lâm sàng ở Phiếu 5");
+    b.onclick=()=>{tab=active.findIndex(x=>x.id==="5");draw();};panel.append(b);
+  }
   for(const g of s.groups)renderGroup(g,panel);
   if(s.id==="0"&&current){
     const assessment=element("details");
@@ -235,6 +273,7 @@ function draw() {
     const d=element("details");d.append(element("summary","Bảng đối chiếu "+(s.id==="5"?"SOFA":"KDIGO")));
     const table=element("table");for(const row of schema.references[s.id==="5"?"BI":"KDIGO"]){const tr=element("tr");for(const c of row)tr.append(element("td",c));table.append(tr);}d.append(table);panel.append(d);
   }
+  if(s.id==="13"&&current){const audit=element("div");audit.id="audit";panel.append(audit);}
   refreshOutputs();
   el("prev").disabled=tab===0;el("next").disabled=tab===active.length-1;
 }
@@ -254,6 +293,8 @@ function recordChange(){
 }
 function sync(){
   if(!current?.dirty||blocked||inFlight||opening) return inFlight;
+  const issues=Dictionary.errors(schema,current.values);
+  if(issues.length){showStatus("Bản nháp · cần sửa trước khi lưu",true);announce(issues.join(" "));return;}
   const sent=copy(current);
   showStatus(local?"Đang lưu lên GitHub…":"Đang lưu trên trình duyệt…");
   inFlight=(async()=>{
@@ -318,6 +359,7 @@ async function openCase(id, fresh=false, skipDraft=false) {
   finally{opening=false;el("panel").inert=false;if(current?.dirty&&!blocked)timer=setTimeout(sync,1200);}
   return opened;
 }
+el("exportCase").onclick=()=>{if(current)downloadFile(current.id+"-bang-v01.json",JSON.stringify(Dictionary.tables(schema,current.values),null,2),"application/json");};
 el("guideBtn").onclick=()=>el("guide").showModal();
 el("find").onsubmit=e=>{e.preventDefault();openCase(el("lookup").value.trim().toUpperCase());};
 el("new").onclick=()=>openCase("NC-"+token(),true);
@@ -370,6 +412,24 @@ el("register").onclick=async()=>{
           const tr=element("tr"),cell=element("td"),b=element("button",id);b.onclick=()=>{dlg.close();openCase(id);};cell.append(b);tr.append(cell);
           const vals=records[i]||{};for(const f of fields){const val=vals[f.id];tr.append(element("td",f.options?.[val]||val||"—"));}table.append(tr);
         });scroll.append(table);body.append(scroll);
+        if(offset===0&&ids.length){
+          const check=element("button","Đối chiếu mã trùng toàn sổ");
+          check.onclick=async()=>{
+            check.disabled=true;const seen=new Map(),issues=[];
+            try{
+              for(const id of ids){
+                const r=id===current?.id?current.values:local?(await request("/api/cases/"+id)).values:JSON.parse(localStorage.getItem(localKey(id)));
+                for(const [k,value] of [["S01",r?.S01],["S14",r?.S13==="1"&&r.S14]]){
+                  if(!value||["NA","UNK"].includes(value))continue;
+                  const key=k+"/"+(k==="S01"?String(Number(value)):value);
+                  if(seen.has(key))issues.push(key+" · "+seen.get(key)+" và "+id);else seen.set(key,id);
+                }
+              }
+              body.append(element("p",issues.length?"R01 · Mã trùng: "+issues.join(" | "):"Đã đối chiếu "+ids.length+" đợt. Không có mã trùng trong các mã đã nhập."));
+            }catch(e){body.append(element("p","Chưa kiểm tra được toàn sổ. "+e.message));}
+            finally{check.disabled=false;}
+          };body.append(check);
+        }
         for(const [caption,step] of [["Trang trước",-10],["Trang sau",10]]){
           const b=element("button",caption);b.disabled=offset+step<0||offset+step>=ids.length;b.onclick=()=>page(offset+step);body.append(b);
         }

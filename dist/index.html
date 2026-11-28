@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Phiếu vancomycin · Sổ nghiên cứu ICU</title><link rel="stylesheet" href="/style.css"><script defer src="/calculations.js"></script><script defer src="/review.js"></script><script defer src="/ui.js"></script></head>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Phiếu vancomycin · Sổ nghiên cứu ICU</title><link rel="stylesheet" href="/style.css"><script defer src="/calculations.js"></script><script defer src="/dictionary.js"></script><script defer src="/audit.js"></script><script defer src="/review.js"></script><script defer src="/ui.js"></script></head>
 <body>
 <header><div class="wrap top"><span class="brand"><span aria-hidden="true" class="mark">✚</span>Sổ nghiên cứu ICU</span>
 <div class="actions"><a id="launch" hidden class="primary" href="https://github.com/nhatlong12311/2027#nhap-lieu">Nhập ca vào GitHub</a><button id="guideBtn">Hướng dẫn</button></div></div></header>
@@ -11,7 +11,7 @@
 <div class="layout"><aside>
 <div class="sideHead"><h2>Hồ sơ nghiên cứu</h2><button id="new" disabled>+ Ca mới</button></div>
 <label for="lookup">Mở lại bằng mã nghiên cứu</label><form id="find"><input id="lookup" autocomplete="off" placeholder="NC-…" required><button id="open" disabled>Mở</button></form>
-<div id="recent"></div><button id="register" disabled>Sổ sàng lọc toàn khoa</button><nav aria-label="Các phần của phiếu" id="sections"></nav></aside>
+<div id="recent"></div><button id="exportCase">Tải các bảng của ca</button><button id="register" disabled>Sổ sàng lọc toàn khoa</button><nav aria-label="Các phần của phiếu" id="sections"></nav></aside>
 <article><div class="title"><div><strong>Trạng thái lưu</strong><p class="light" id="dest"></p></div><span id="status" role="status">Chờ nhập</span></div>
 <div id="controls" hidden><button id="retry">Thử lưu lại</button><button id="downloadDraft">Tải bản nháp</button><button id="loadCloud">Mở bản trên GitHub</button></div>
 <div id="alert" role="alert"></div><div id="panel"></div><footer><button id="prev">Phần trước</button><button id="next">Phần tiếp theo</button></footer></article></div></main>
