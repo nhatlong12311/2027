@@ -1,0 +1,11 @@
+{
+  "name": "Phiếu vancomycin ICU",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "forwardPorts": [8713],
+  "portsAttributes": {
+    "8713": {
+      "label": "Phiếu vancomycin ICU",
+      "onAutoForward": "silent"
+    }
+  }
+}

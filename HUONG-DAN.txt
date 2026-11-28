@@ -1,0 +1,19 @@
+PHIẾU THU THẬP VANCOMYCIN TẠI ICU
+
+Repo dùng cho nghiên cứu
+https://github.com/nhatlong12311/2027
+
+Nhập liệu bằng trình duyệt qua GitHub Codespaces
+1. Đăng nhập GitHub, mở https://github.com/codespaces/new?repo=1475509804 và chọn Create codespace, hoặc mở lại Codespace của bạn.
+2. Trong Terminal tại thư mục gốc của repo, chạy python app.py
+3. Mở toàn bộ đường dẫn riêng mà Terminal hiển thị, gồm cả phần sau dấu #. Giữ cổng 8713 ở chế độ Private và giữ Terminal chạy khi nhập. Dùng lại đường dẫn mới mỗi lần khởi động lại ứng dụng.
+
+Nhập liệu trên máy tại đơn vị
+Tải bản ZIP, giải nén. Dùng Python 3.9 trở lên và GitHub CLI (gh). Đăng nhập bằng gh auth login với tài khoản có quyền ghi trong repo. Tại thư mục chứa app.py chạy python app.py (hoặc python3 app.py).
+Trình duyệt mở biểu mẫu trên máy. Repo mặc định là nhatlong12311/2027.
+
+Tạo và cập nhật phiếu
+Mỗi phiếu có mã NC- riêng. Lưu bảng nối mã tại bệnh viện. Chỉ nhập các trường đã khử định danh theo quy định của đơn vị. Người có quyền đọc repo có thể xem lịch sử các phiên bản.
+Khi ngừng nhập khoảng 1,4 giây, ứng dụng ghi vào vancomycin-icu/ca/<mã>.json trong nhánh mặc định của repo. Sau khi thấy Đã lưu trên GitHub, bạn có thể dùng mã đó để mở lại trên thiết bị khác.
+Trình duyệt giữ bản nháp đang chờ. Nếu kết nối bị ngắt, giữ cửa sổ mở rồi chọn Thử lưu lại khi kết nối trở lại. Khi có xung đột, tải bản nháp, mở phiên bản trên GitHub và đối chiếu trước khi cập nhật tiếp.
+Ghi thời điểm theo số giờ từ lúc truyền liều đầu. Người có trách nhiệm tại khoa xác nhận điều kiện phân nhóm và kết cục.

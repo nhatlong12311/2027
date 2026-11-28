@@ -1,0 +1,421 @@
+[
+ {
+  "title": "Sàng lọc",
+  "lead": "Mở phiếu cho từng đợt sàng lọc. H0 là lúc bắt đầu truyền liều đầu của đợt kinh nghiệm.",
+  "fields": [
+   [
+    "age",
+    "Tuổi (năm)",
+    "number"
+   ],
+   [
+    "icu",
+    "Đang điều trị tại ICU",
+    [
+     "Có",
+     "Không",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "iv",
+    "Vancomycin đường tĩnh mạch",
+    [
+     "Có",
+     "Không",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "empiric",
+    "Dùng theo kinh nghiệm",
+    [
+     "Có",
+     "Không",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "focus",
+    "Ổ nghi nhiễm",
+    [
+     "Phổi",
+     "Ngoài phổi",
+     "Nhiều ổ",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "episode",
+    "Đợt đầu tiên đủ điều kiện của người bệnh",
+    [
+     "Có",
+     "Không",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "elapsed",
+    "Giờ hiện tại tính từ H0",
+    "number"
+   ],
+   [
+    "h0_source",
+    "Nguồn xác minh H0",
+    [
+     "Phiếu thực hiện thuốc",
+     "Hồ sơ chuyển khoa",
+     "Khác",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "baseline",
+    "Bệnh nền và bệnh thận mạn",
+    "text"
+   ],
+   [
+    "sofa0",
+    "SOFA lúc bắt đầu truyền",
+    "number"
+   ],
+   [
+    "screen",
+    "Trạng thái sàng lọc",
+    [
+     "Đang theo dõi",
+     "Đủ tiêu chí",
+     "Loại",
+     "Chờ thẩm định"
+    ]
+   ],
+   [
+    "why",
+    "Lý do loại hoặc chờ thẩm định",
+    "text"
+   ]
+  ]
+ },
+ {
+  "title": "Đánh giá 48–72 giờ",
+  "lead": "Dùng thông tin sẵn có tại thời điểm rà soát. Nhập T0 khi đã xác nhận đủ bốn tiêu chí.",
+  "fields": [
+   [
+    "order",
+    "Y lệnh còn hiệu lực khi đánh giá",
+    [
+     "Có",
+     "Không",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "micro",
+    "Bệnh phẩm phù hợp và vi sinh cho phép ngừng",
+    [
+     "Đạt",
+     "Chưa đạt",
+     "Thiếu thông tin"
+    ]
+   ],
+   [
+    "site_criteria",
+    "Điều kiện bổ sung theo ổ nhiễm",
+    [
+     "Đạt",
+     "Chưa đạt",
+     "Thiếu thông tin"
+    ]
+   ],
+   [
+    "clinical",
+    "Lâm sàng ổn định hoặc cải thiện",
+    [
+     "Đạt",
+     "Chưa đạt",
+     "Thiếu thông tin"
+    ]
+   ],
+   [
+    "other",
+    "Đã loại trừ chỉ định khác cần duy trì",
+    [
+     "Đạt",
+     "Chưa đạt",
+     "Thiếu thông tin"
+    ]
+   ],
+   [
+    "micro_log",
+    "Bệnh phẩm, chất lượng, giờ lấy và trả kết quả từ H0, kháng sinh trước lấy mẫu, kết quả sơ bộ hoặc cuối cùng",
+    "long"
+   ],
+   [
+    "clinical_log",
+    "Diễn biến lâm sàng và nguồn xác minh theo giờ từ H0",
+    "long"
+   ],
+   [
+    "t0",
+    "T0 đã xác nhận (giờ từ H0)",
+    "number"
+   ],
+   [
+    "sofat0",
+    "SOFA tại T0",
+    "number"
+   ],
+   [
+    "pressor",
+    "Vận mạch tại T0",
+    [
+     "Có",
+     "Không",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "vent",
+    "Thở máy xâm nhập tại T0",
+    [
+     "Có",
+     "Không",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "lactate",
+    "Lactat tại T0 và đơn vị",
+    "text"
+   ],
+   [
+    "cr0",
+    "Creatinin tại T0 và đơn vị",
+    "text"
+   ],
+   [
+    "pip",
+    "Piperacillin–tazobactam tại T0",
+    [
+     "Có",
+     "Không",
+     "Chưa rõ"
+    ]
+   ]
+  ]
+ },
+ {
+  "title": "Quyết định tại T24",
+  "lead": "T24 là 24 giờ sau T0. Đối chiếu y lệnh với ý định điều trị tại mốc.",
+  "fields": [
+   [
+    "alive_t24",
+    "Còn sống và còn nằm viện tại T24",
+    [
+     "Có",
+     "Không",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "stop_hour",
+    "Giờ y lệnh ngừng từ H0",
+    "number"
+   ],
+   [
+    "intent",
+    "Tình trạng điều trị tại T24",
+    [
+     "Đã ngừng trong cửa sổ và vẫn ngừng",
+     "Còn chỉ định tiếp tục",
+     "Tạm giữ liều, vẫn có kế hoạch tiếp tục",
+     "Chưa xác định"
+    ]
+   ],
+   [
+    "group",
+    "Nhóm do nhóm nghiên cứu xác nhận",
+    [
+     "Ngừng sớm",
+     "Tiếp tục",
+     "Chưa phân nhóm được",
+     "Không thuộc tập tại mốc"
+    ]
+   ],
+   [
+    "reason",
+    "Lý do quyết định và nguồn xác minh",
+    "long"
+   ],
+   [
+    "pharmacist",
+    "Dược sĩ rà soát trong cửa sổ",
+    [
+     "Có",
+     "Không",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "advice",
+    "Giờ góp ý, đề xuất và mức chấp nhận",
+    "text"
+   ],
+   [
+    "window_event",
+    "Biến cố trong cửa sổ T0–T24 và giờ xảy ra",
+    "long"
+   ]
+  ]
+ },
+ {
+  "title": "Thuốc và chức năng thận",
+  "lead": "Ghi từng lần đo hoặc thay đổi điều trị trên một dòng, kèm số giờ từ H0.",
+  "fields": [
+   [
+    "last",
+    "Giờ bắt đầu truyền liều cuối đợt kinh nghiệm từ H0",
+    "number"
+   ],
+   [
+    "end_reason",
+    "Lý do kết thúc đợt kinh nghiệm",
+    "text"
+   ],
+   [
+    "med_log",
+    "Diễn biến dùng thuốc, giữ liều, chuyển thuốc, khởi lại và chỉ định",
+    "long"
+   ],
+   [
+    "cr_base",
+    "Creatinin nền và đơn vị",
+    "text"
+   ],
+   [
+    "cr_source",
+    "Nguồn và thời điểm creatinin nền",
+    "text"
+   ],
+   [
+    "aki_t24",
+    "Có AKI tại T24",
+    [
+     "Có",
+     "Không",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "rrt_t24",
+    "Đang điều trị thay thế thận tại T24",
+    [
+     "Có",
+     "Không",
+     "Chưa rõ"
+    ]
+   ],
+   [
+    "cr_log",
+    "Chuỗi creatinin (giờ từ H0, giá trị, đơn vị)",
+    "long"
+   ],
+   [
+    "rrt",
+    "Điều trị thay thế thận sau mốc và giờ bắt đầu",
+    "text"
+   ]
+  ]
+ },
+ {
+  "title": "Theo dõi kết cục",
+  "lead": "Các cửa sổ lâm sàng tính từ T24. Ghi rõ căn cứ và thời điểm của từng biến cố.",
+  "fields": [
+   [
+    "worse7",
+    "Nhiễm trùng ban đầu diễn tiến nặng đến ngày 7",
+    [
+     "Có",
+     "Không",
+     "Chưa xác định",
+     "Chưa đến mốc"
+    ]
+   ],
+   [
+    "aki14",
+    "AKI mới đến ngày 14",
+    [
+     "Có",
+     "Không",
+     "Chưa xác định",
+     "Chưa đến mốc",
+     "Ngoài tập nguy cơ"
+    ]
+   ],
+   [
+    "stage",
+    "Giai đoạn AKI đã thẩm định",
+    [
+     "1",
+     "2",
+     "3",
+     "Chưa xác định",
+     "Không áp dụng"
+    ]
+   ],
+   [
+    "surv28",
+    "Tình trạng ngày 28",
+    [
+     "Còn sống",
+     "Tử vong nội viện",
+     "Xin về hấp hối",
+     "Chưa xác định",
+     "Chưa đến mốc"
+    ]
+   ],
+   [
+    "mrsa30",
+    "Nhiễm MRSA mới xác nhận trong viện đến ngày 30",
+    [
+     "Có",
+     "Không",
+     "Chưa xác định",
+     "Chưa đến mốc"
+    ]
+   ],
+   [
+    "discharge",
+    "Hình thức ra viện",
+    [
+     "Còn nằm viện",
+     "Ra viện cải thiện",
+     "Chuyển viện còn nặng",
+     "Tử vong",
+     "Xin về hấp hối",
+     "Khác"
+    ]
+   ],
+   [
+    "icu_out",
+    "Giờ ra ICU từ H0",
+    "number"
+   ],
+   [
+    "hosp_out",
+    "Giờ kết thúc đợt nằm viện từ H0",
+    "number"
+   ],
+   [
+    "evidence",
+    "Giờ biến cố, nguồn xác minh và kết luận thẩm định",
+    "long"
+   ],
+   [
+    "secondary",
+    "Tái nhập ICU, nhiễm khuẩn mới, C. difficile hoặc vi khuẩn kháng thuốc trong viện",
+    "long"
+   ]
+  ]
+ }
+]
