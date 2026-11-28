@@ -33,6 +33,8 @@ Hồ sơ cũ tiếp tục mở bằng mã NC đã cấp. Dữ liệu ngày 1–7
 
 Ở thư mục repo đã cập nhật dữ liệu từ GitHub bằng `git pull --ff-only`, chạy `node xuat-bang.cjs` (Node.js 18+). Lệnh in đường dẫn thư mục kết quả, tạo từng tệp CSV cho các bảng có dòng và báo mã trùng hoặc thiếu để điều phối viên đối chiếu trước khi xuất. Để chọn đích khác, thêm đường dẫn đến một thư mục mới sau tên lệnh. Mỗi tệp CSV dùng UTF-8 và có tiêu đề là tên biến trong từ điển.
 
+Để tạo bộ phân tích một dòng mỗi ca và đối chiếu H10 ở ngày 2, 3, 7, 14, chạy bộ mã R trên thư mục CSV vừa xuất. [Hướng dẫn và ví dụ H10](phan-tich-r/README.md)
+
 ### Các quy ước chờ nhóm nghiên cứu chốt
 
 Đợt khảo sát khả thi dự kiến 20–30 đợt. Hai phép tính thử đang theo công thức mục 5 của từ điển: số ngày thuốc từ ngày lịch kế tiếp ngày có T24 và creatinin tham chiếu thấp nhất trong 48 giờ có thể gồm mẫu trước T24. Nhóm cần duyệt cả hai trước phân tích chính thức.

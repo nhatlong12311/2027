@@ -1,0 +1,4 @@
+khoa,bien_nhap,bien_r,gia_tri_r,gia_tri_nhap,ghi_chu
+VAN-001,h10_cr_n2,cr_ngay2,110,150,H10 (µmol/L). R lấy lần cuối trong ngày; biểu mẫu GitHub lấy lần gần mốc nhất. Nhóm rà soát.
+VAN-001,h10_cr_n7,cr_ngay7,,150,H10 (µmol/L). R lấy lần cuối trong ngày; biểu mẫu GitHub lấy lần gần mốc nhất. Nhóm rà soát.
+VAN-001,h10_cr_n14,cr_ngay14,,150,H10 (µmol/L). R lấy lần cuối trong ngày; biểu mẫu GitHub lấy lần gần mốc nhất. Nhóm rà soát.
