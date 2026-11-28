@@ -30,10 +30,10 @@ class ApiError(Exception):
     def __init__(self, status, message):
         self.status, self.message = status, message
 
-def github(endpoint, payload=None):
+def github(endpoint, payload=None, method="PUT"):
     args = ["gh", "api", "--hostname", "github.com", endpoint]
     if payload is not None:
-        args += ["--method", "PUT", "--input", "-"]
+        args += ["--method", method, "--input", "-"]
     try:
         p = subprocess.run(args, input=json.dumps(payload) if payload is not None else None,
                            capture_output=True, text=True, encoding="utf-8", timeout=20)
@@ -43,7 +43,7 @@ def github(endpoint, payload=None):
         match = re.search(r"HTTP (\d{3})", p.stderr)
         status = int(match[1]) if match else 503
         if status in (409, 422):
-            raise ApiError(409, "GitHub báo phiên bản xung đột hoặc từ chối thay đổi. Bản nháp vẫn được giữ.")
+            raise ApiError(409, "GitHub báo phiên bản xung đột hoặc từ chối thay đổi. Hãy đối chiếu với phiên bản trên GitHub.")
         raise ApiError(status, f"GitHub chưa hoàn tất yêu cầu ({status}). Kiểm tra kết nối và quyền của repo.")
     return json.loads(p.stdout)
 
@@ -170,7 +170,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ApiError(403,"Mở đường dẫn riêng được in trong Terminal của Codespaces.")
             if write and (self.headers.get("Origin") not in origins or self.headers.get("Content-Type","").split(";")[0]!="application/json"):
                 raise ApiError(403,"Yêu cầu lưu phải xuất phát từ biểu mẫu.")
-            assets = {"/":("index.html","text/html; charset=utf-8"), "/ui.js":("ui.js","text/javascript"), "/style.css":("style.css","text/css"), "/fields.json":("fields.json","application/json; charset=utf-8")}
+            assets = {"/":("index.html","text/html; charset=utf-8"), "/ui.js":("ui.js","text/javascript"), "/style.css":("style.css","text/css"), "/cards.css":("cards.css","text/css"), "/fields.json":("fields.json","application/json; charset=utf-8")}
             for asset in ("calculations.js","review.js","dictionary.js","audit.js","crf.json"):
                 assets["/"+asset]=(asset,"text/javascript" if asset.endswith(".js") else "application/json; charset=utf-8")
             if not write and path in assets:
@@ -195,7 +195,10 @@ class Handler(BaseHTTPRequestHandler):
                         ids.append(match[1])
                 return self.reply(200,{"ids":sorted(ids)})
             case = path.removeprefix("/api/cases/")
-            if path==case or not CASE.fullmatch(case):
+            remove = write and case.endswith("/delete")
+            if remove:
+                case = case.removesuffix("/delete")
+            if not path.startswith("/api/cases/") or not CASE.fullmatch(case):
                 raise ApiError(404,"Đường dẫn không hợp lệ.")
             branch = verify_repo(self.repo)
             endpoint = f"repos/{self.repo}/contents/vancomycin-icu/ca/{case}.json"
@@ -204,7 +207,7 @@ class Handler(BaseHTTPRequestHandler):
                     file = github(endpoint)
                 except ApiError as err:
                     if err.status==404:
-                        return self.reply(200,{"exists":False})
+                        raise ApiError(404, "Không tìm thấy ca trên GitHub.")
                     raise
                 record = json.loads(base64.b64decode(file["content"]).decode())
                 if record.get("version") not in (1,2,3) or record.get("case")!=case:
@@ -215,12 +218,18 @@ class Handler(BaseHTTPRequestHandler):
             if not 0<size<=MAX_BYTES:
                 raise ApiError(400,"Kích thước phiếu không hợp lệ.")
             req=json.loads(self.rfile.read(size))
-            values=req["values"]
-            validate_values(values)
-            validate_dictionary(values)
             sha=req["sha"]
             if sha is not None and not (isinstance(sha,str) and re.fullmatch("[0-9a-f]{40}",sha)):
                 raise ApiError(400,"Phiên bản lưu không hợp lệ.")
+            if remove:
+                if not sha:
+                    raise ApiError(400,"Cần phiên bản đã lưu để xóa.")
+                github(endpoint, {"message":"Xóa hồ sơ khỏi sổ nghiên cứu ICU",
+                                  "branch":branch,"sha":sha}, method="DELETE")
+                return self.reply(200,{"removed":True})
+            values=req["values"]
+            validate_values(values)
+            validate_dictionary(values)
             record={"version":3,"dictionary_version":"0.1","case":case,"values":values}
             content=(json.dumps(record,ensure_ascii=False,sort_keys=True,indent=2)+"\n").encode()
             body={"message":"Cập nhật phiếu nghiên cứu ICU","content":base64.b64encode(content).decode(),"branch":branch}
@@ -233,7 +242,10 @@ class Handler(BaseHTTPRequestHandler):
                 latest=github(endpoint)
                 if base64.b64decode(latest["content"])!=content: raise err
                 return self.reply(200,{"sha":latest["sha"]})
-            return self.reply(200,{"sha":result["content"]["sha"]})
+            confirmed=github(endpoint)
+            if confirmed["sha"] != result["content"]["sha"] or base64.b64decode(confirmed["content"]) != content:
+                raise ApiError(409,"Phiên bản đọc lại khác với bản vừa lưu. Hãy mở lại ca để đối chiếu.")
+            return self.reply(200,{"sha":confirmed["sha"]})
         except ApiError as err:
             self.reply(err.status,{"error":err.message})
         except (ValueError, TypeError, KeyError):

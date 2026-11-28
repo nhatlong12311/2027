@@ -15,7 +15,7 @@ Biểu mẫu tiến cứu cho nghiên cứu ngừng sớm vancomycin theo kinh n
 
 3. Mở toàn bộ đường dẫn riêng mà Terminal hiển thị, gồm cả phần sau dấu `#`. Giữ cổng **8713** ở chế độ **Private**. Chọn **Ca mới** khi bắt đầu một đợt sàng lọc, hoặc nhập mã NC- để mở lại ca đã ghi.
 
-Sau khi bạn ngừng nhập khoảng 1,4 giây, ứng dụng lưu phiếu vào nhánh mặc định của repo. Khi thấy **Đã lưu trên GitHub**, dữ liệu đã được GitHub xác nhận. Mỗi mã ca có một tệp JSON tại `vancomycin-icu/ca/`. Khi hai người cùng sửa, ứng dụng giữ bản nháp để đối chiếu nếu phiên bản trên GitHub đã thay đổi.
+Bấm **Lưu lên GitHub** ở đầu hoặc cuối phiếu, rồi chờ **Đã lưu trên GitHub**. Mỗi ca có một tệp JSON tại `vancomycin-icu/ca/`. Chọn **Ca mới** cho mỗi đợt tiếp theo. 15 loại phiếu được dùng lại cho mỗi ca. Nếu một người khác vừa sửa cùng ca, mở lại phiên bản mới trước khi cập nhật.
 
 ## Nhập theo từ điển dữ liệu v0.1
 
@@ -24,7 +24,7 @@ Tại Phiếu 0, điền số thứ tự sàng lọc S01. Khi ca vào đoàn h�
 - **Phiếu 5** có 10 dòng theo thời gian. Ba dòng đầu lần lượt là liều đầu, T0 và T24. Bảy dòng tiếp theo ghi từng ngày sau T24 đến khi kết thúc theo dõi. Tổng SOFA chờ đủ sáu thành phần.
 - **Phiếu 3** ghi cả giờ lấy mẫu và giờ labo bắt đầu nuôi cấy. C10 dùng giờ bắt đầu của labo nếu có, nếu thiếu thì tính từ giờ lấy mẫu đến T0.
 - **Phiếu 10** giữ kết quả creatinin và đơn vị gốc ở từng lần đo. `h11_aki_td` do phần mềm tính, còn `h11_aki_xn` do người thu thập đối chiếu và ghi.
-- **Phiếu 13** hiển thị các điểm cần đối chiếu theo R01–R32. Có thể tự lưu ca đang theo dõi và bổ sung dữ liệu sau. Với K11 đã xác nhận không rõ, K16 xếp mức 5. Khi K11 chưa nhập, K16 để trống.
+- **Phiếu 13** hiển thị các điểm cần đối chiếu theo R01–R32. Có thể lưu ca đang theo dõi và bổ sung dữ liệu sau. Với K11 đã xác nhận không rõ, K16 xếp mức 5. Khi K11 chưa nhập, K16 để trống.
 - **Tải các bảng của ca** xuất JSON dùng tên biến trong từ điển. Mỗi mốc lâm sàng, lần đo và người thẩm định là một dòng. Các bảng liên kết bằng `study_id`. Tệp này dành cho điều phối viên. Dùng hai phiếu riêng tại 11B khi gửi cho bác sĩ thẩm định.
 
 Hồ sơ cũ tiếp tục mở bằng mã NC đã cấp. Dữ liệu ngày 1–7 ở I01 được đưa sang Phiếu 5 khi mở. Mở một ca để đọc không tạo commit. Các lần chỉnh sửa tiếp theo lưu theo phiên bản hồ sơ 3.

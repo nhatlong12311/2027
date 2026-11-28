@@ -14,8 +14,8 @@ Trình duyệt mở biểu mẫu trên máy. Repo mặc định là nhatlong1231
 
 Tạo và cập nhật phiếu
 Mỗi phiếu có mã NC- riêng. Lưu bảng nối mã tại bệnh viện. Chỉ nhập các trường đã khử định danh theo quy định của đơn vị. Người có quyền đọc repo có thể xem lịch sử các phiên bản.
-Khi ngừng nhập khoảng 1,4 giây, ứng dụng ghi vào vancomycin-icu/ca/<mã>.json trong nhánh mặc định của repo. Sau khi thấy Đã lưu trên GitHub, bạn có thể dùng mã đó để mở lại trên thiết bị khác.
-Trình duyệt giữ bản nháp đang chờ. Nếu kết nối bị ngắt, giữ cửa sổ mở rồi chọn Thử lưu lại khi kết nối trở lại. Khi có xung đột, tải bản nháp, mở phiên bản trên GitHub và đối chiếu trước khi cập nhật tiếp.
+Bấm Lưu lên GitHub ở đầu hoặc cuối phiếu. Khi trạng thái Đã lưu trên GitHub xuất hiện, ứng dụng đã đọc lại tệp ở vancomycin-icu/ca/<mã>.json. Dùng mã NC để mở lại trên máy khác.
+Nếu chưa thấy xác nhận, giữ trang mở và thử lưu khi kết nối trở lại. Chọn Ca mới cho mỗi đợt. Cả 15 loại phiếu được dùng lại cho từng ca.
 Ghi thời điểm theo số giờ từ lúc truyền liều đầu. Người có trách nhiệm tại khoa xác nhận điều kiện phân nhóm và kết cục.
 
 BỘ PHIẾU THEO BẢN WORD 0.1 (28/11/2026)
@@ -29,5 +29,5 @@ Phiếu 9 vẫn có 14 ngày lịch. Bản thử đếm 7 ngày lịch bắt đ�
 
 THẨM ĐỊNH ĐỘC LẬP
 Tại Phiếu 11B, điều phối viên bổ sung tóm tắt đã che thông tin điều trị và xem trước gói bằng chứng. Gói bằng chứng được cố định khi tải phiếu đầu tiên để hai bác sĩ nhận cùng thông tin. Tải hai phiếu HTML và gửi từng tệp cho đúng bác sĩ theo kênh được đơn vị cho phép. Các tệp chứa dữ liệu nghiên cứu. Người thẩm định có thể làm việc ngoại tuyến, không cần quyền repo.
-Mỗi bác sĩ mở tệp riêng trong trình duyệt, nhập J01–J09 và tải kết quả JSON. Bản nháp được giữ cục bộ nếu trình duyệt cho phép. Điều phối viên nhập hai tệp JSON vào đúng vị trí trong Phiếu 11B, đối chiếu, ghi J10–J13 và kiểm tra J14. Chờ thông báo Đã lưu trên GitHub. Phân biệt tệp HTML gửi đi và tệp JSON nhận về.
+Mỗi bác sĩ mở tệp riêng trong trình duyệt, nhập J01–J09 và tải kết quả JSON. Điều phối viên nhập hai tệp JSON vào đúng vị trí trong Phiếu 11B, đối chiếu, ghi J10–J13 và kiểm tra J14. Chờ thông báo Đã lưu trên GitHub. Phân biệt tệp HTML gửi đi và tệp JSON nhận về.
 Các hồ sơ từ giao diện trước vẫn mở được. Tại Phiếu 0, mở Dữ liệu đã nhập ở phiên bản trước để đối chiếu và nhập các trường có mã tương ứng. Các mốc cũ tính theo giờ từ liều đầu cần được đối chiếu với ngày giờ nguồn.

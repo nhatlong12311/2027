@@ -13,15 +13,14 @@ const BlindReview=(()=>{
     return obj;
   }
   function pageRuntime(packet) {
-    const by=id=>document.getElementById(id), storeKey="icu-11b:"+packet.case+":"+packet.slot+":"+packet.packet;
+    const by=id=>document.getElementById(id);
     const say=s=>by("msg").textContent=s;
     by("head").textContent=packet.case+" · Phiếu riêng "+packet.slot;
     const context=by("context");
     for(const [k,v] of Object.entries(packet.evidence)){
       const h=document.createElement("dt"),b=document.createElement("dd");h.textContent=k;b.textContent=v;context.append(h,b);
     }
-    let values={};
-    try{values=JSON.parse(localStorage.getItem(storeKey)||"{}");}catch{say("Trình duyệt hạn chế lưu nháp. Dùng nút tải kết quả để giữ bản nhập.");}
+    const values={};
     for(const f of packet.fields){
       const label=document.createElement("label");label.textContent=f.id+" · "+f.label;
       const input=document.createElement(f.options?"select":f.type==="text"?"textarea":"input");
@@ -32,7 +31,7 @@ const BlindReview=(()=>{
         input.add(new Option("8 · Không áp dụng","NA"));
       }else input.type=f.type;
       input.name=f.id; input.value=values[f.id]||"";
-      input.oninput=()=>{values[f.id]=input.value;try{localStorage.setItem(storeKey,JSON.stringify(values));say("Đã lưu nháp trên thiết bị.");}catch{say("Chưa lưu được trên thiết bị. Tải kết quả để giữ bản nhập.");}};
+      input.oninput=()=>{values[f.id]=input.value;say("Tải kết quả khi hoàn tất phiếu.");};
       label.append(input);by("form").append(label);
     }
     by("export").onclick=()=>{
