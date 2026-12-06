@@ -1,0 +1,7 @@
+runtime/
+.preview-data/
+dist/
+.wrangler/
+node_modules/
+.env
+*.log

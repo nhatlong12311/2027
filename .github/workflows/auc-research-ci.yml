@@ -1,0 +1,29 @@
+name: AUC research checks
+on:
+  push:
+    paths:
+      - 'auc-research/**'
+      - '.github/workflows/auc-research-ci.yml'
+  pull_request:
+    paths:
+      - 'auc-research/**'
+      - '.github/workflows/auc-research-ci.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Scientific, persistence and export tests
+        working-directory: auc-research
+        run: npm test
+      - name: Build self-contained Worker
+        working-directory: auc-research
+        run: npm run build
+      - name: Check worker syntax
+        working-directory: auc-research
+        run: node --check dist/server/index.js

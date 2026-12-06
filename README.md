@@ -1,5 +1,13 @@
 # Sổ nghiên cứu vancomycin tại ICU
 
+## Phân hệ mới: nghiên cứu AUC ICU 2027
+
+**[Mở biểu mẫu AUC và trang kết quả riêng tư](https://vancomycin-auc-icu-2027-nhatlong.bountifulhornbill2.chatgpt.site)** · **[Hướng dẫn nhập liệu, phân tích và xuất bản thảo](auc-research/README.md)**
+
+Phân hệ AUC bám đề cương ICU Đồng Nai: nhập từng ca hoặc ba bảng CSV, kiểm tra dữ liệu, tính AUC, so sánh các phương trình CL, theo dõi tiến độ và xuất Word/CSV/JSON. Mã nguồn tại `auc-research/`. Hồ sơ được lưu trên trang riêng tư; dữ liệu minh họa tách khỏi nghiên cứu thật. Đây là phân hệ độc lập với nghiên cứu ngừng sớm vancomycin bên dưới.
+
+---
+
 Biểu mẫu tiến cứu cho nghiên cứu ngừng sớm vancomycin theo kinh nghiệm. Mỗi ca có một mã nghiên cứu để sàng lọc, ghi quyết định tại T24 và bổ sung kết cục trong quá trình theo dõi.
 
 <a id="nhap-lieu"></a>
@@ -57,3 +65,4 @@ Tải mã nguồn hoặc gói ứng dụng từ bản thử. Trên máy có Pyth
 - [Bản dùng thử với dữ liệu giả lập](https://phieu-vancomycin-icu-nhatlong.bountifulhornbill2.chatgpt.site)
 
 Giữ bảng nối mã tại bệnh viện. Chỉ lưu dữ liệu nghiên cứu vào repo theo phạm vi đơn vị cho phép. Quyền đọc repo bao gồm quyền xem các phiên bản phiếu trong lịch sử Git.
+

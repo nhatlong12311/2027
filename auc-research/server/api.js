@@ -1,0 +1,104 @@
+import { DEFAULT_SETTINGS } from '../public/engine.js';
+
+export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
+export const RECORD_ID = /^AUC-[A-Za-z0-9-]{1,32}$/;
+const MAX_BYTES = 8 * 1024 * 1024;
+const FLAGS = new Set(['yes','no','unknown','']);
+const forbiddenKeys = new Set(['__proto__', 'constructor', 'prototype']);
+const numberFields = new Set(['age','weightKg','heightCm','mic','maintenanceDoseMg','intervalH','sequence','amountMg','value','doseSequence','peakMgL','troughMgL','lloq','uloq','hospitalAuc','bayesianAuc']);
+
+function inspect(value, depth = 0, key = '') {
+  if (depth > 8) throw new HttpError(400, 'Cấu trúc dữ liệu quá sâu.');
+  if (typeof value === 'string' && value.length > 12000) throw new HttpError(400, 'Một trường văn bản vượt quá giới hạn.');
+  if (typeof value === 'number' && !Number.isFinite(value)) throw new HttpError(400, 'Dữ liệu có số không hợp lệ.');
+  if (numberFields.has(key) && value !== '' && value !== null && value !== undefined && (typeof value === 'boolean' || !Number.isFinite(Number(value)))) throw new HttpError(400, `Cần số hợp lệ ở ${key}.`);
+  if (Array.isArray(value)) { if(value.length > 1000) throw new HttpError(400, 'Quá nhiều dòng trong một bảng.'); value.forEach(v => inspect(v, depth + 1)); }
+  else if (value && typeof value === 'object') for (const [k,v] of Object.entries(value)) { if(forbiddenKeys.has(k)) throw new HttpError(400, 'Tên trường không hợp lệ.'); inspect(v, depth+1, k); }
+}
+
+export function validateRecord(record) {
+  if (!record || Array.isArray(record) || typeof record !== 'object' || !RECORD_ID.test(record.id || '')) throw new HttpError(400, 'Mã ca phải có dạng AUC-001, tối đa 32 ký tự sau AUC-.');
+  if (record.isDemo || record.id.startsWith('AUC-DEMO-')) throw new HttpError(400, 'Dữ liệu minh họa không được lưu vào nghiên cứu thật.');
+  if (record.schemaVersion !== 1) throw new HttpError(400, 'Phiên bản biểu mẫu chưa được hỗ trợ.');
+  for(const k of ['patient','eligibility','regimen','tdm']) if(!record[k] || typeof record[k] !== 'object' || Array.isArray(record[k])) throw new HttpError(400, `Thiếu phần ${k}.`);
+  for(const k of ['doses','creatinines']) if(!Array.isArray(record[k]) || record[k].length > 500) throw new HttpError(400, `Bảng ${k} không hợp lệ hoặc có quá 500 dòng.`);
+  for (const [k,v] of Object.entries(record.eligibility)) if (!FLAGS.has(v)) throw new HttpError(400, `Câu trả lời sàng lọc ${k} không hợp lệ.`);
+  if (!['draft','reviewed','archived'].includes(record.status)) throw new HttpError(400, 'Trạng thái ca không hợp lệ.');
+  if (record.status === 'reviewed' && !String(record.reviewedBy || '').trim()) throw new HttpError(400, 'Nhập mã người đối chiếu khi xác nhận đã rà soát.');
+  if(record.patient.sex && !['male','female'].includes(record.patient.sex)) throw new HttpError(400, 'Giá trị giới tính không hợp lệ.');
+  for (const row of record.creatinines) if (row.unit && !['mg/dL','umol/L'].includes(row.unit)) throw new HttpError(400, 'Đơn vị creatinin không hợp lệ.');
+  inspect(record);
+  if (JSON.stringify(record).length > 350000) throw new HttpError(413, 'Phiếu vượt kích thước cho phép.');
+  return structuredClone(record);
+}
+
+const METHOD_KEYS = ['studyStart','studyEnd','models','bootstrapReplicates','seed','protocolVersion','analysisVersion','targetN'];
+export function validateSettings(settings, previous) {
+  if(!settings || typeof settings !== 'object' || Array.isArray(settings)) throw new HttpError(400, 'Cấu hình không hợp lệ.');
+  inspect(settings);
+  if(settings.bootstrapReplicates !== undefined && (!Number.isInteger(Number(settings.bootstrapReplicates)) || +settings.bootstrapReplicates < 200 || +settings.bootstrapReplicates > 10000)) throw new HttpError(400, 'Số lần bootstrap phải từ 200 đến 10.000.');
+  if(settings.targetN !== undefined && (!Number.isInteger(Number(settings.targetN)) || +settings.targetN < 1 || +settings.targetN > 100000)) throw new HttpError(400, 'Cỡ mẫu mục tiêu không hợp lệ.');
+  if(previous?.lockedAt) {
+    const changed = METHOD_KEYS.some(k => JSON.stringify(previous[k]) !== JSON.stringify(settings[k]));
+    if((changed || !settings.lockedAt) && (settings.protocolVersion === previous.protocolVersion || !String(settings.amendmentReason || settings.changeReason || '').trim())) throw new HttpError(409, 'Kế hoạch đã khóa. Cần phiên bản mới và lý do sửa đổi để thay đổi phương pháp.');
+  }
+  if(previous?.dataLockedAt && !settings.dataLockedAt && !String(settings.amendmentReason || settings.changeReason || '').trim()) throw new HttpError(409, 'Cần ghi lý do mở lại bộ dữ liệu đã khóa.');
+  if(settings.models !== undefined && (!Array.isArray(settings.models)||settings.models.length===0||settings.models.some(m=>!['rodvold','llopis','goti'].includes(m)))) throw new HttpError(400,'Danh sách phương trình không hợp lệ.');
+  if(settings.sourcesVerified !== undefined && typeof settings.sourcesVerified !== 'boolean') throw new HttpError(400,'Trạng thái xác minh nguồn cần là đúng hoặc sai.');
+  return {...DEFAULT_SETTINGS, ...structuredClone(settings)};
+}
+
+export function json(data, status = 200, extra = {}) {
+  return new Response(JSON.stringify(data), {status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...extra}});
+}
+
+async function body(request) {
+  if(!request.headers.get('content-type')?.startsWith('application/json')) throw new HttpError(415, 'Yêu cầu cần có nội dung JSON.');
+  if(+(request.headers.get('content-length') || 0) > MAX_BYTES) throw new HttpError(413, 'Tệp quá lớn.');
+  const reader=request.body?.getReader(); if(!reader) throw new HttpError(400,'Thiếu nội dung yêu cầu.');
+  const chunks=[];let size=0;
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>MAX_BYTES){await reader.cancel();throw new HttpError(413,'Tệp quá lớn.');}chunks.push(value);}
+  const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+  try{return JSON.parse(new TextDecoder().decode(bytes));}catch{throw new HttpError(400,'JSON không hợp lệ.');}
+}
+
+function revision(value) { if(!Number.isInteger(value) || value < 0) throw new HttpError(400, 'Thiếu số phiên bản lưu hợp lệ.'); return value; }
+
+export async function handleApi(request, store, actor) {
+  try {
+    if(!actor) throw new HttpError(401, 'Cần đăng nhập để mở dữ liệu nghiên cứu.');
+    const url = new URL(request.url), path=url.pathname;
+    if(request.method !== 'GET') {
+      const origin = request.headers.get('Origin');
+      if(origin !== url.origin) throw new HttpError(403, 'Yêu cầu ghi phải xuất phát từ biểu mẫu này.');
+    }
+    if(request.method === 'GET' && (path === '/api/state' || path === '/api/backup')) {
+      const state=await store.state(actor);
+      state.settings = {...DEFAULT_SETTINGS,...state.settings};
+      if(path==='/api/backup') return json({schemaVersion:1,exportedAt:new Date().toISOString(),...state},200,{'Content-Disposition':'attachment; filename="vancomycin-auc-backup.json"'});
+      return json(state);
+    }
+    if(request.method === 'PUT' && path === '/api/settings') {
+      const b=await body(request), old=await store.state(actor);
+      const settings=validateSettings(b.settings,old.settings);
+      return json(await store.saveSettings(actor,settings,revision(b.expectedRevision)));
+    }
+    if(request.method === 'PUT' && path.startsWith('/api/records/')) {
+      if((await store.state(actor)).settings?.dataLockedAt) throw new HttpError(409,'Bộ dữ liệu đã khóa. Ghi lý do và mở khóa trong cấu hình trước khi sửa hồ sơ.');
+      const id=decodeURIComponent(path.slice('/api/records/'.length)), b=await body(request),record=validateRecord(b.record);
+      if(id !== record.id) throw new HttpError(400, 'Mã ca không khớp địa chỉ lưu.');
+      return json(await store.saveRecord(actor,record,revision(b.expectedRevision)));
+    }
+    if(request.method === 'POST' && path === '/api/import') {
+      if((await store.state(actor)).settings?.dataLockedAt) throw new HttpError(409,'Bộ dữ liệu đã khóa. Mở khóa có lý do trước khi nhập thêm.');
+      const b=await body(request);
+      if(b.mode !== 'merge' || !Array.isArray(b.records) || b.records.length>1000) throw new HttpError(400, 'Chỉ hỗ trợ nhập gộp tối đa 1.000 ca mỗi lượt.');
+      const records=b.records.map(validateRecord), ids=new Set();
+      for(const r of records){if(ids.has(r.id))throw new HttpError(400,'Tệp có mã ca trùng: '+r.id);ids.add(r.id);}
+      return json(await store.importRecords(actor,records));
+    }
+    throw new HttpError(404, 'Không tìm thấy chức năng.');
+  } catch(error) {
+    return json({error:error.status?error.message:'Chưa hoàn tất yêu cầu lưu. Dữ liệu trên máy vẫn được giữ để thử lại.'},error.status || 500);
+  }
+}
