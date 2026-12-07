@@ -1,4 +1,4 @@
-# AUC research application contract v1
+# AUC research application contract v1.1.0
 
 Independent module for the attached ICU AUC protocol. Existing root study is preserved.
 ES modules, no browser/CDN dependencies. All display prose Vietnamese. Research only.
@@ -11,7 +11,7 @@ Yes/no flags use `'yes'|'no'|'unknown'|''`, including historyComplete, loadingDo
 
 ## Settings
 
-`{title,site:'Bệnh viện Đa khoa Đồng Nai',year:2027,principalInvestigator:'',studyStart:'',studyEnd:'',ethicsNumber:'',ethicsDate:'',targetN:97,bootstrapReplicates:2000,seed:2027,lockedAt:'',protocolVersion:'1.0',analysisVersion:'1.0',sourcesVerified:false,models:['rodvold','llopis','goti'],notes:''}`. UI freezes method settings after lock; edits require explicit new protocol version and record reason. Settings metadata may remain incomplete; report checklist shows pending items. Models use standardized CG actual weight main analysis, adapted research equations. Original-rule sensitivity needs verified sources and height; never falsely call Bayesian.
+`{title,site:'Bệnh viện Đa khoa Đồng Nai',year:2027,principalInvestigator:'',studyStart:'',studyEnd:'',ethicsNumber:'',ethicsDate:'',targetN:97,bootstrapReplicates:2000,seed:2027,lockedAt:'',protocolVersion:'1.0',analysisVersion:'1.1.0',sourcesVerified:false,models:['rodvold','llopis','goti'],notes:''}`. UI freezes method settings after lock; edits require explicit new protocol version and record reason. Settings metadata may remain incomplete; report checklist shows pending items. Models use standardized CG actual weight main analysis, adapted research equations. Original-rule sensitivity needs verified sources and height; never falsely call Bayesian.
 
 ## Engine interface (engine.js)
 
@@ -40,3 +40,14 @@ Hosted uses Sites owner-private access + identity per request + D1 durable recor
 engine agent: public/engine.js, tests/engine.test.mjs, statistical docs as needed.
 frontend agent: public/index.html, public/app.js, public/styles.css, optional public/icons.svg. Do not edit engine/reports/server.
 root: reports.js, server, build/deploy, persistence tests, integration, documentation.
+
+
+## Version 1.1.0 additions
+
+- Record: `patient.microbiology`, `patient.micMethod`, `creatinines[].assay`, `renalFollowup:{creatinineAssay,treatmentEnd,observedThrough,complete}`, `quality:{collector,independentReviewer,independentReviewedAt,discrepancyDetected,discrepancyFields,discrepancyResolution,resolutionCompleted}`. Old records remain readable; no missing confirmation is inferred.
+- Settings: hospital protocol metadata and lab defaults, verified screening denominators/source, reproducible `auditSelection` plus history, and `pilotRecordIds`, `pilotDeclaredAt`, `pilotSelectionReason`, `pilotPower`. Pilot choices are part of the method lock. Audit selection/screening counts are protected by the data lock.
+- LoA confidence: `blandAltman.ciLow/ciHigh` are Carkeet exact parametric pair intervals, 95% confidence/95% content, calculated on log ratios and back-transformed once. `blandAltman.individual` provides supplemental individual-LoA intervals. Bootstrap is used for error metrics, not LoA. Subgroup/sensitivity models carry the same complete methods.
+- Analysis: adds `earlyExposure`, `akiSummary`, `selectionComparison`, `screening`, `sampleSizePlanning`, `sourceRuleSensitivity`; unknown follow-up is not absence of AKI. Lu planning uses explicitly declared 10–20 pilot IDs and approximate BA confidence intervals; never substitutes for final Carkeet uncertainty.
+- `analysis-worker.js` performs analysis in a Web Worker so the page stays responsive; stale snapshots cannot overwrite a newer analysis.
+- `reports.js`: `buildDocx(analysis, settings, {rasterizeSvg})`, `exportDataset(records, settings, cachedAnalysis)`. Intentional demo exports require `settings.isDemo=true` and carry synthetic labels. Real exports reject demo caches. Cache reuse also requires identical derived records, normalized settings and actual bootstrap count. Complete report has six protocol chapters, result table families 4.1–4.11, all supporting tables, charts and bibliography with source access status.
+- `public/pk-crosscheck.xlsx` is a blank independent formula workbook for one patient, up to 500 actual infusions. It does not auto-populate from the study database. Binary assets are decoded separately by the Worker build.

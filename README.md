@@ -4,7 +4,7 @@
 
 **[Mở biểu mẫu AUC và trang kết quả riêng tư](https://vancomycin-auc-icu-2027-nhatlong.bountifulhornbill2.chatgpt.site)** · **[Hướng dẫn nhập liệu, phân tích và xuất bản thảo](auc-research/README.md)**
 
-Phân hệ AUC bám đề cương ICU Đồng Nai: nhập từng ca hoặc ba bảng CSV, kiểm tra dữ liệu, tính AUC, so sánh các phương trình CL, theo dõi tiến độ và xuất Word/CSV/JSON. Mã nguồn tại `auc-research/`. Hồ sơ được lưu trên trang riêng tư; dữ liệu minh họa tách khỏi nghiên cứu thật. Đây là phân hệ độc lập với nghiên cứu ngừng sớm vancomycin bên dưới.
+Phân hệ AUC bám đề cương ICU Đồng Nai: nhập từng ca hoặc ba bảng CSV, kiểm tra dữ liệu, tính AUC, so sánh các phương trình CL, theo dõi tiến độ và xuất Word/CSV/JSON. **Phiên bản 1.1.0** bổ sung KTC chính xác Carkeet cho giới hạn đồng thuận, phân nhóm/độ nhạy đầy đủ, kiểm tra cỡ mẫu Lu từ thí điểm, bảng tính Excel đối chiếu PK, kiểm tra độc lập 10% hồ sơ và bản thảo sáu chương kèm bảng/hình/bàn luận. Mã nguồn tại `auc-research/`. Hồ sơ được lưu trên trang riêng tư; dữ liệu minh họa tách khỏi nghiên cứu thật. Đây là phân hệ độc lập với nghiên cứu ngừng sớm vancomycin bên dưới.
 
 ---
 

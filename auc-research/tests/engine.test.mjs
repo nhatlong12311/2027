@@ -1,9 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-// The repository also retains its older CommonJS study; isolate the ESM engine.
-const code=fs.readFileSync(new URL('../public/engine.js',import.meta.url),'utf8');
-const m=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const m=await import('../public/engine.js');
 const {number,parseTime,category,createEmptyRecord,createDemoRecords,derivePatient,analyzeStudy,modelMetrics,statUtils}=m;
 const approx=(actual,expected,tol=1e-9)=>assert.ok(Math.abs(actual-expected)<=tol,`${actual} vs ${expected}`);
 const realFixture=()=>{const r=createDemoRecords()[1];r.id='AUC-REAL-001';delete r.isDemo;return r;};

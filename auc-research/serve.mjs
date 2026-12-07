@@ -8,7 +8,7 @@ import { LocalStore } from './server/local-store.js';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const port=Number(process.env.AUC_PORT || 8714);
 const store=new LocalStore(join(root,'runtime','research-data.json'));
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json; charset=utf-8'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','.json':'application/json; charset=utf-8'};
 const server=createServer(async(req,res)=>{
   try {
     const allowed=new Set([`127.0.0.1:${port}`,`localhost:${port}`]);

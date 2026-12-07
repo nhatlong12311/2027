@@ -27,22 +27,33 @@ export function validateRecord(record) {
   if (record.status === 'reviewed' && !String(record.reviewedBy || '').trim()) throw new HttpError(400, 'Nhập mã người đối chiếu khi xác nhận đã rà soát.');
   if(record.patient.sex && !['male','female'].includes(record.patient.sex)) throw new HttpError(400, 'Giá trị giới tính không hợp lệ.');
   for (const row of record.creatinines) if (row.unit && !['mg/dL','umol/L'].includes(row.unit)) throw new HttpError(400, 'Đơn vị creatinin không hợp lệ.');
+  for (const k of ['renalFollowup','quality']) if(record[k]!==undefined && (!record[k]||typeof record[k]!=='object'||Array.isArray(record[k]))) throw new HttpError(400, `Phần ${k} không hợp lệ.`);
+  for (const v of [record.renalFollowup?.complete,record.quality?.discrepancyDetected,record.quality?.resolutionCompleted]) if(v!==undefined&&!FLAGS.has(v)) throw new HttpError(400,'Trạng thái theo dõi hoặc đối chiếu độc lập không hợp lệ.');
   inspect(record);
   if (JSON.stringify(record).length > 350000) throw new HttpError(413, 'Phiếu vượt kích thước cho phép.');
   return structuredClone(record);
 }
 
-const METHOD_KEYS = ['studyStart','studyEnd','models','bootstrapReplicates','seed','protocolVersion','analysisVersion','targetN'];
+const METHOD_KEYS = ['studyStart','studyEnd','models','bootstrapReplicates','seed','protocolVersion','analysisVersion','targetN','pilotRecordIds','pilotDeclaredAt','pilotSelectionReason','pilotPower'];
+const DATA_SETTING_KEYS=['screeningTotalIcuVancomycin','screeningWithTdmPair','screeningSource','screeningVerifiedBy','screeningDate','auditSelection','auditSelectionHistory'];
 export function validateSettings(settings, previous) {
   if(!settings || typeof settings !== 'object' || Array.isArray(settings)) throw new HttpError(400, 'Cấu hình không hợp lệ.');
   inspect(settings);
   if(settings.bootstrapReplicates !== undefined && (!Number.isInteger(Number(settings.bootstrapReplicates)) || +settings.bootstrapReplicates < 200 || +settings.bootstrapReplicates > 10000)) throw new HttpError(400, 'Số lần bootstrap phải từ 200 đến 10.000.');
   if(settings.targetN !== undefined && (!Number.isInteger(Number(settings.targetN)) || +settings.targetN < 1 || +settings.targetN > 100000)) throw new HttpError(400, 'Cỡ mẫu mục tiêu không hợp lệ.');
+  if(settings.pilotPower !== undefined && (!(Number(settings.pilotPower)>0&&Number(settings.pilotPower)<1)))throw new HttpError(400,'Lực thống kê thí điểm phải nằm giữa 0 và 1.');
+  if(settings.pilotRecordIds && String(settings.pilotRecordIds).split(/[\s,;]+/).filter(Boolean).some(id=>!RECORD_ID.test(id)))throw new HttpError(400,'Danh sách thí điểm cần các mã ca AUC-, cách nhau bằng dấu phẩy hoặc xuống dòng.');
   if(previous?.lockedAt) {
     const changed = METHOD_KEYS.some(k => JSON.stringify(previous[k]) !== JSON.stringify(settings[k]));
     if((changed || !settings.lockedAt) && (settings.protocolVersion === previous.protocolVersion || !String(settings.amendmentReason || settings.changeReason || '').trim())) throw new HttpError(409, 'Kế hoạch đã khóa. Cần phiên bản mới và lý do sửa đổi để thay đổi phương pháp.');
   }
   if(previous?.dataLockedAt && !settings.dataLockedAt && !String(settings.amendmentReason || settings.changeReason || '').trim()) throw new HttpError(409, 'Cần ghi lý do mở lại bộ dữ liệu đã khóa.');
+  if(previous?.dataLockedAt && settings.dataLockedAt && DATA_SETTING_KEYS.some(k=>JSON.stringify(previous[k])!==JSON.stringify(settings[k]))) throw new HttpError(409,'Mẫu số sàng lọc và danh sách đối chiếu thuộc bộ dữ liệu đã khóa. Cần mở khóa có lý do trước khi sửa.');
+  for (const k of ['screeningTotalIcuVancomycin','screeningWithTdmPair']) if(settings[k]!==undefined&&settings[k]!==''&&settings[k]!==null&&(!Number.isInteger(Number(settings[k]))||Number(settings[k])<0)) throw new HttpError(400,'Mẫu số sàng lọc phải là số nguyên không âm hoặc để trống.');
+  const total=settings.screeningTotalIcuVancomycin,pair=settings.screeningWithTdmPair;
+  if(total!==undefined&&total!==''&&total!==null&&pair!==undefined&&pair!==''&&pair!==null&&Number(pair)>Number(total)) throw new HttpError(400,'Số có cặp TDM không thể lớn hơn tổng số bệnh nhân dùng vancomycin.');
+  for(const k of ['defaultLloq','defaultUloq'])if(settings[k]!==undefined&&settings[k]!==''&&settings[k]!==null&&(!Number.isFinite(Number(settings[k]))||Number(settings[k])<0))throw new HttpError(400,'Giới hạn định lượng phải không âm hoặc để trống.');
+  if(settings.auditSelection){const a=settings.auditSelection;if(!Array.isArray(a.ids)||!Array.isArray(a.universeIds)||a.ids.some(id=>!RECORD_ID.test(id)||!a.universeIds.includes(id))||new Set(a.ids).size!==a.ids.length||new Set(a.universeIds).size!==a.universeIds.length)throw new HttpError(400,'Danh sách đối chiếu ngẫu nhiên không hợp lệ.');}
   if(settings.models !== undefined && (!Array.isArray(settings.models)||settings.models.length===0||settings.models.some(m=>!['rodvold','llopis','goti'].includes(m)))) throw new HttpError(400,'Danh sách phương trình không hợp lệ.');
   if(settings.sourcesVerified !== undefined && typeof settings.sourcesVerified !== 'boolean') throw new HttpError(400,'Trạng thái xác minh nguồn cần là đúng hoặc sai.');
   return {...DEFAULT_SETTINGS, ...structuredClone(settings)};

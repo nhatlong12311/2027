@@ -8,7 +8,7 @@ import {LocalStore} from './server/local-store.js';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const args=process.argv.slice(2), port=Number(process.env.PORT || (args.includes('--port')?args[args.indexOf('--port')+1]:5173));
 const store=new LocalStore(join(root,'.preview-data','synthetic-only.json'));
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml'};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 createServer(async(req,res)=>{try{
   const forwarded=req.headers['x-forwarded-proto']||'http',base=`${forwarded}://${req.headers.host}`,url=new URL(req.url,base);let response;
   if(url.pathname.startsWith('/api/')){const init={method:req.method,headers:req.headers};if(!['GET','HEAD'].includes(req.method)){init.body=req;init.duplex='half';}response=await handleApi(new Request(url,init),store,'preview-user');}

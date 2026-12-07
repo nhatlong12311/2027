@@ -1,0 +1,59 @@
+{
+  "source": "Independent SciPy solve_ivp with infusion discontinuities, rtol=1e-12",
+  "rows": [
+    {
+      "key": "A",
+      "scenario": "Loading dose",
+      "cl": 4,
+      "vd": 50,
+      "load": 1500,
+      "maintenance": 1000,
+      "tau": 12,
+      "sampleSeq": 3,
+      "loadDurationH": 2,
+      "peakTimeH": 26,
+      "troughTimeH": 35.5,
+      "peak": 28.601251801250378,
+      "trough": 13.37584523790359,
+      "cmax": 30.98336619560917,
+      "cmin": 12.851370844313744,
+      "aucSs": 500.0
+    },
+    {
+      "key": "B",
+      "scenario": "Before steady state",
+      "cl": 2.5,
+      "vd": 70,
+      "load": 1200,
+      "maintenance": 750,
+      "tau": 24,
+      "sampleSeq": 3,
+      "loadDurationH": 2,
+      "peakTimeH": 50,
+      "troughTimeH": 71.5,
+      "peak": 17.445473763226214,
+      "trough": 8.094809784467822,
+      "cmax": 18.07978598029444,
+      "cmin": 7.951542588178122,
+      "aucSs": 300.0
+    },
+    {
+      "key": "C",
+      "scenario": "Long constant regimen, near equilibrium",
+      "cl": 4,
+      "vd": 50,
+      "load": 800,
+      "maintenance": 800,
+      "tau": 8,
+      "sampleSeq": 25,
+      "loadDurationH": 1,
+      "peakTimeH": 194,
+      "troughTimeH": 199.5,
+      "peak": 30.02809899538702,
+      "trough": 19.339189408921055,
+      "cmax": 32.52905130856567,
+      "cmin": 18.58088894585792,
+      "aucSs": 600.0
+    }
+  ]
+}
