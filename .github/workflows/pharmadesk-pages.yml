@@ -1,0 +1,51 @@
+name: PharmaDesk GitHub Pages (synthetic preview)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'auc-research/public/**'
+      - 'auc-research/scripts/build-pages.mjs'
+      - 'auc-research/tests/pages-preview.test.mjs'
+      - 'auc-research/package.json'
+      - '.github/workflows/pharmadesk-pages.yml'
+permissions:
+  contents: read
+concurrency:
+  group: pharmadesk-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate static preview and research regressions
+        working-directory: auc-research
+        run: npm test
+      - name: Build allowlisted synthetic-only Pages assets
+        working-directory: auc-research
+        run: npm run build:pages
+      - name: Upload Pages artifact
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.repository.has_pages == true }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: auc-research/dist/pages
+  deploy:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.repository.has_pages == true) }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

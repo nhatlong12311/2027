@@ -119,3 +119,7 @@ Bản tích hợp dùng bảng màu và cấu trúc điều hướng từ `nhatl
 
 ### Giao diện theo ảnh tham chiếu Bayesian (11/12/2026)
 Trang tổng quan được chỉnh theo ảnh cung cấp: logo PharmaDesk, menu viên thuốc 5 mục ở giữa, bốn thẻ (đợt, người duy nhất, mẫu nồng độ, bản ghi nháp trên máy chủ), dải tiến độ, hướng dẫn bắt đầu, nơi lưu dữ liệu và đợt cập nhật gần đây. Nháp trình duyệt hiển thị riêng; trạng thái kết nối/lưu và các số đếm lấy từ dữ liệu thật hoặc phiên minh họa. Mục Tiến độ & kết quả chứa hai nghiên cứu độc lập; các route AUC cũ vẫn truy cập được. Thiết lập qua nút bánh răng, giờ UTC+07:00. Tái dựng từ ảnh tổng quan; các trang khác kế thừa giao diện, chưa có ảnh tham chiếu riêng. Không thay thuật toán, dữ liệu hoặc API. Kiểm thử DOM giả lập kiểm tra render và route, không phải kiểm tra ảnh chụp trình duyệt.
+
+
+## GitHub Pages (bản xem thử)
+Xem [cách bật GitHub Pages](docs/GITHUB-PAGES.md). Workflow chỉ phát hành giao diện và ca giả lập ở chế độ chỉ đọc, không chứa hoặc lưu hồ sơ thật; bản máy chủ riêng tư giữ nguyên.
