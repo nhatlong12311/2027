@@ -123,3 +123,7 @@ Trang tổng quan được chỉnh theo ảnh cung cấp: logo PharmaDesk, menu 
 
 ## GitHub Pages (bản xem thử)
 Xem [cách bật GitHub Pages](docs/GITHUB-PAGES.md). Workflow chỉ phát hành giao diện và ca giả lập ở chế độ chỉ đọc, không chứa hoặc lưu hồ sơ thật; bản máy chủ riêng tư giữ nguyên.
+
+
+## Supabase lưu trữ riêng
+Xem [kích hoạt tài khoản và lưu trữ](docs/SUPABASE-LIVE.md). Bản Pages dùng đăng nhập để mở kho, không lưu hồ sơ bệnh nhân trên GitHub.

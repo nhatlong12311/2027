@@ -1,4 +1,4 @@
-name: PharmaDesk GitHub Pages (synthetic preview)
+name: PharmaDesk GitHub Pages (authenticated research)
 on:
   workflow_dispatch:
   push:
@@ -6,6 +6,9 @@ on:
     paths:
       - 'auc-research/public/**'
       - 'auc-research/scripts/build-pages.mjs'
+      - 'auc-research/scripts/build-live.mjs'
+      - 'auc-research/server/supabase-*.js'
+      - 'auc-research/tests/supabase-*.test.mjs'
       - 'auc-research/tests/pages-preview.test.mjs'
       - 'auc-research/package.json'
       - '.github/workflows/pharmadesk-pages.yml'
@@ -25,9 +28,9 @@ jobs:
       - name: Validate static preview and research regressions
         working-directory: auc-research
         run: npm test
-      - name: Build allowlisted synthetic-only Pages assets
+      - name: Build authenticated Pages assets
         working-directory: auc-research
-        run: npm run build:pages
+        run: npm run build:live
       - name: Upload Pages artifact
         if: ${{ github.event_name == 'workflow_dispatch' || github.event.repository.has_pages == true }}
         uses: actions/upload-pages-artifact@v3
