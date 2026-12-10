@@ -1,3 +1,4 @@
+import {MODEL_IDS,MODEL_NAMES,GOTI,THOMSON,candidateTypical,candidateFit} from './candidate-models.js';
 // Research-only browser reconstruction from original starter v0.2, 04 Dec 2026.
 const BAE_ID="bae2019_table2_nonrrt_reconstruction_v0.1",BAE_SOURCE="https://www.mdpi.com/1999-4923/11/5/224",OMEGA=[0.6851472664069169,0.2167745119743332],SIGMA=0.253,HOUR=3600000;
 const SPLIT=Object.freeze({"start":"2024-12-01T00:00:00+07:00","cut":"2025-12-01T00:00:00+07:00","end":"2026-12-01T00:00:00+07:00"});
@@ -195,7 +196,7 @@ function reviewedContext(r){
  return {reasons,origin,horizon,baselineAvailable,initialAvailable,weightTime,scr,doses:origin===null?[]:doses.map(d=>({start:(d.start-origin)/HOUR,end:(d.end-origin)/HOUR,amount:d.amount})),patient:p};
 }
 
-function tasksForRecord(r,cohort){
+function tasksForRecord(r,cohort,{modelIds=[BAE_ID]}={}){
  const ctx=reviewedContext(r),samples=sampleRows(r);
  const failures=[...ctx.reasons],rows=[];
  if(failures.length)return {rows,failures,sampleCount:samples.length};
@@ -217,13 +218,25 @@ function tasksForRecord(r,cohort){
   const fitSamples=knownBefore.filter(x=>x.available<=t0).map(x=>({...x,time:(x.time-origin)/HOUR}));
   const trough=fitSamples.filter(x=>x.type==="trough").sort((a,b)=>a.time-b.time)[0];
   const pairPeak=fitSamples.find(x=>x.firstPair&&x.type==="peak"),pairTrough=fitSamples.find(x=>x.firstPair&&x.type==="trough");
-  const pairValid=pairPeak&&pairTrough&&r.sharedResearch?.firstPairReviewed==="yes";
+  const pairValid=pairPeak&&pairTrough&&pairPeak.time<pairTrough.time&&r.sharedResearch?.firstPairReviewed==="yes";
   const definitions=[["prior",[]],...(trough?[["first_trough",[trough]]]:[]),...(fitSamples.length?[["all_available",fitSamples]]:[]),...(pairValid?[["paired_trough",[pairTrough]],["peak_trough",[pairPeak,pairTrough]]]:[])];
-  for(const [scenario,fit] of definitions){
-   const inputIds=fit.map(x=>x.id);
-   const base={episodeId:r.id,patientCode:person(r),cohort,scenario,targetId:target.id,targetTime:iso(target.time),targetResultAvailable:iso(target.available),t0:iso(t0),fitIds:inputIds,observedMgL:target.value,modelId:BAE_ID,analysisMode:"conditional_pk_prediction",covariateCrCl:crcl,covariateAvailable:iso(scr0.available),extrapolation:!(nval(p.age)>=21&&nval(p.age)<=98&&wt>=30&&wt<=126.7&&crcl>=4.57&&crcl<=279),recordRevision:r.revision??null};
+  for(const modelId of modelIds)for(const [scenario,fit] of definitions){
+   const inputIds=fit.map(x=>x.id),rv=r.sharedResearch?.baeReview||{},height=nval(p.heightCm),ht=clock(rv.heightTime),ha=clock(rv.heightAvailableTime),bmi=height>0?wt/(height/100)**2:null;
+   const bae=modelId===BAE_ID,relative=(target.time-origin)/HOUR;
+   const extrapolation=bae?!(nval(p.age)>=21&&nval(p.age)<=98&&wt>=30&&wt<=126.7&&crcl>=4.57&&crcl<=279):!(wt>=20.4&&wt<=173.8&&mgdl>=.05&&mgdl<=25.3);
+   const base={episodeId:r.id,patientCode:person(r),scope:populationScope(r),cohort,scenario,targetId:target.id,targetTime:iso(target.time),targetResultAvailable:iso(target.available),t0:iso(t0),fitIds:inputIds,observedMgL:target.value,modelId,analysisMode:"conditional_pk_prediction",covariateCrCl:crcl,modelCrCl:bae?crcl:Math.min(crcl,150),covariateAvailable:iso(scr0.available),bmi:!bae&&ha!==null&&ha<=t0?bmi:null,extrapolation,recordRevision:r.revision??null};
+   const nearInfusion=x=>doses.some(d=>x>=d.start&&x<=d.end+.25);
+   const completeDoseCount=new Set((r.doses||[]).filter(d=>clock(d.end)!==null&&clock(d.end)<target.time).map((d,i)=>d.doseEventId||d.sequence||i)).size;
+   let reason="";
+   if(!bae){
+    if(!(bmi!==null&&bmi>0&&bmi<40&&ht!==null&&ha!==null&&ht<=origin&&ha>=ht&&ha<=t0))reason="Cần BMI <40 và chiều cao nền đã có trước t0.";
+    else if(completeDoseCount<2)reason="Chưa đủ hai liều hoàn tất trước mẫu đích theo giới hạn địa phương.";
+    else if(nearInfusion(relative)||fit.some(x=>nearInfusion(x.time)))reason="Mẫu trong truyền hoặc trong 15 phút sau kết thúc truyền.";
+    else if(modelId===THOMSON&&1+.0154*(Math.min(crcl,150)-66)<=0)reason="CrCl ngoài miền CL dương của Thomson.";
+   }
+   if(reason){rows.push({...base,status:"ineligible",reason});continue;}
    try{
-    const typical=baeTypical(wt,crcl),posterior=fitBae(typical,doses,fit),pred=twoCompartmentConcentration(posterior.parameters,doses,(target.time-origin)/HOUR);
+    const typical=bae?baeTypical(wt,crcl):candidateTypical(modelId,wt,crcl),posterior=bae?fitBae(typical,doses,fit):candidateFit(modelId,typical,doses,fit,twoCompartmentConcentration),pred=twoCompartmentConcentration(posterior.parameters,doses,relative);
     if(!(pred>0&&Number.isFinite(pred)))throw Error("Invalid predicted concentration");
     rows.push({...base,status:"success",predictedMgL:pred,pe:100*(pred-target.value)/target.value,eta:posterior.eta,parameters:posterior.parameters,objective:posterior.objective});
    }catch(e){rows.push({...base,status:"failed",reason:String(e.message||e)});}
@@ -255,33 +268,54 @@ function summarizePredictions(attempts,bootstrap=2000,seed=2027){
   for(let i=0;i<rep;i++){const sample=Array.from({length:clusters.length},()=>clusters[Math.floor(rnd()*clusters.length)]);const m=performance(sample.flat()),w=sample.map(performance);for(const k of metrics){values[k].push(m[k]);bv[k].push(median(w.map(x=>x[k])));}}
   for(const k of metrics){ci[k]=[percentile(values[k],.025),percentile(values[k],.975)];balancedCI[k]=[percentile(bv[k],.025),percentile(bv[k],.975)];}
  }
- return {...summary,patients:clusters.length,attempted:attempts.length,failed:attempts.filter(x=>x.status==="failed").length,extrapolation:attempts.filter(x=>x.extrapolation).length,ci,patientBalanced:balanced,patientBalancedCI:balancedCI,bootstrapReplicates:rep,method:"Patient-cluster percentile bootstrap; median of within-patient metrics for patient-balanced analysis"};
+ return {...summary,patients:clusters.length,attempted:attempts.length,failed:attempts.filter(x=>x.status==="failed").length,ineligible:attempts.filter(x=>x.status==="ineligible").length,extrapolation:attempts.filter(x=>x.status==="success"&&x.extrapolation).length,ci,patientBalanced:balanced,patientBalancedCI:balancedCI,bootstrapReplicates:rep,method:"Patient-cluster percentile bootstrap; median of within-patient metrics for patient-balanced analysis"};
 }
 
+function matchedDelta(left,right,bootstrap=2000,seed=2027){
+ const key=x=>[x.patientCode,x.episodeId,x.targetId,x.t0].join("|"),ok=x=>x.status==="success"&&!x.extrapolation&&Number.isFinite(x.pe);
+ const by=new Map(right.filter(ok).map(x=>[key(x),x])),pairs=left.filter(ok).filter(x=>by.has(key(x))).map(x=>({patient:x.patientCode,a:Math.abs(x.pe),b:Math.abs(by.get(key(x)).pe)})),clusters=new Map();
+ for(const p of pairs){if(!clusters.has(p.patient))clusters.set(p.patient,[]);clusters.get(p.patient).push(p);}
+ const groups=[...clusters.values()],d=x=>median(x.map(p=>p.b))-median(x.map(p=>p.a)),effect=pairs.length?d(pairs):null,values=[];
+ let rng=seed>>>0;const rand=()=>{rng=(Math.imul(1664525,rng)+1013904223)>>>0;return rng/4294967296;};
+ if(groups.length>=2)for(let i=0;i<Math.min(10000,Math.max(0,bootstrap));i++)values.push(d(Array.from({length:groups.length},()=>groups[Math.floor(rand()*groups.length)]).flat()));
+ return {n:pairs.length,patients:groups.length,medianApeA:pairs.length?median(pairs.map(x=>x.a)):null,medianApeB:pairs.length?median(pairs.map(x=>x.b)):null,deltaMedianApe:effect,deltaCI:values.length?[percentile(values,.025),percentile(values,.975)]:null,note:"B minus A, percentage points; matched target and patient cluster bootstrap"};
+}
 function analyzeBayesian(records,{includeDemo=false,bootstrap=2000,lockedPlan=null,allowTest=false}={}){
- const testUnlocked=includeDemo||allowTest||validBayesianPlan(lockedPlan);
+ const locked=validBayesianPlan(lockedPlan),testUnlocked=includeDemo||allowTest||locked;
+ const testModels=includeDemo?MODEL_IDS:locked?[lockedPlan.modelId]:allowTest?[BAE_ID]:[];
  const plan=cohortPlan(records,{includeDemo}),byId=new Map(activeRecords(records,includeDemo).map(r=>[r.id,r])),predictions=[],quality=[];
  for(const c of plan.rows){
   if(!["development","temporal_test"].includes(c.status)){quality.push({...c,reasons:[c.scope==="deferred_rrt_ecmo"?"RRT/ECMO ngoài phạm vi nghiên cứu hiện tại.":"Chưa vào giai đoạn phân tích độc lập: "+c.status]});continue;}
-  if(c.status==='temporal_test'&&!testUnlocked){quality.push({...c,reasons:['Tập kiểm định đang che; cần khóa kế hoạch Bayesian trước khi mở.']});continue;}
-  const out=tasksForRecord(byId.get(c.episodeId),c.status);predictions.push(...out.rows);quality.push({...c,reasons:out.failures,attempted:out.rows.length,successful:out.rows.filter(x=>x.status==="success").length});
+  if(c.status==="temporal_test"&&!testUnlocked){quality.push({...c,reasons:["Tập kiểm định đang che; cần khóa kế hoạch Bayesian trước khi mở."]});continue;}
+  const out=tasksForRecord(byId.get(c.episodeId),c.status,{modelIds:c.status==="development"?MODEL_IDS:testModels});predictions.push(...out.rows);quality.push({...c,reasons:out.failures,attempted:out.rows.length,successful:out.rows.filter(x=>x.status==="success").length,ineligible:out.rows.filter(x=>x.status==="ineligible").length});
  }
- const groups=[];
- for(const cohort of ["development","temporal_test"])for(const scenario of ["prior","first_trough","all_available","paired_trough","peak_trough"]){
-  const a=predictions.filter(r=>r.cohort===cohort&&r.scenario===scenario);
-  groups.push({cohort,scenario,...summarizePredictions(a,bootstrap)});
- }
- // Comparison on matched target within patient, same t0 and model.
- const comparisons=[];
+ const groups=[],comparisons=[],modelComparisons=[],scenarioComparisons=[],subgroups=[];
  for(const cohort of ["development","temporal_test"]){
-  const key=x=>[x.patientCode,x.episodeId,x.targetId,x.t0].join("|"),a=predictions.filter(x=>x.cohort===cohort&&x.scenario==="paired_trough"&&x.status==="success"&&!x.extrapolation),b=new Map(predictions.filter(x=>x.cohort===cohort&&x.scenario==="peak_trough"&&x.status==="success"&&!x.extrapolation).map(x=>[key(x),x])),matched=a.filter(x=>b.has(key(x)));
-  comparisons.push({cohort,n:matched.length,patients:new Set(matched.map(x=>x.patientCode)).size,trough:summarizePredictions(matched,bootstrap),pair:summarizePredictions(matched.map(x=>b.get(key(x))),bootstrap),note:"Same held-out target, same model, same t0; descriptive matched comparison."});
+  const ids=cohort==="development"?MODEL_IDS:testModels;
+  for(const modelId of ids){
+   const select=scenario=>predictions.filter(x=>x.cohort===cohort&&x.modelId===modelId&&x.scenario===scenario);
+   for(const scenario of ["prior","first_trough","all_available","paired_trough","peak_trough"])groups.push({cohort,modelId,scenario,...summarizePredictions(select(scenario),bootstrap)});
+   for(const scope of ["icu","non_icu","unknown_ward","unknown_support"])for(const scenario of ["prior","first_trough","all_available","peak_trough"])subgroups.push({cohort,modelId,scope,scenario,...summarizePredictions(select(scenario).filter(x=>x.scope===scope),bootstrap)});
+   const key=x=>[x.patientCode,x.episodeId,x.targetId,x.t0].join("|"),a=select("paired_trough").filter(x=>x.status==="success"&&!x.extrapolation),b=new Map(select("peak_trough").filter(x=>x.status==="success"&&!x.extrapolation).map(x=>[key(x),x])),matched=a.filter(x=>b.has(key(x))),paired=matched.map(x=>b.get(key(x)));
+   comparisons.push({cohort,modelId,trough:summarizePredictions(matched,bootstrap),pair:summarizePredictions(paired,bootstrap),...matchedDelta(matched,paired,bootstrap)});
+   scenarioComparisons.push({cohort,modelId,a:"prior",b:"all_available",...matchedDelta(select("prior"),select("all_available"),bootstrap)});
+  }
+  if(cohort==="development"||includeDemo)for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+   const select=id=>predictions.filter(x=>x.cohort===cohort&&x.modelId===id&&x.scenario==="all_available");
+   modelComparisons.push({cohort,a:ids[i],b:ids[j],scenario:"all_available",...matchedDelta(select(ids[i]),select(ids[j]),bootstrap)});
+  }
  }
- return {schema:"bayesian-validation-preview-1",modelId:BAE_ID,source:BAE_SOURCE,clinicalStatus:"not_validated",analysisMode:"conditional_pk_prediction",protocol:testUnlocked?(includeDemo?"v0.3; synthetic verification":validBayesianPlan(lockedPlan)?"v0.3; locked Bae candidate analysis; "+lockedPlan.version:"v0.3; explicit test-only override"):"v0.3; development preview; test blinded",testUnlocked,lockedPlan:validBayesianPlan(lockedPlan)?lockedPlan:null,isDemo:includeDemo,generatedAt:new Date().toISOString(),plan,quality,predictions,groups,comparisons,feasibility:feasibilityInventory(records,{includeDemo}),warnings:["Research candidate Bae Table 2 (non-RRT/ECMO, constant PK), not author-code reproduction. Diagonal covariance and actual-weight CG are explicit reconstruction assumptions.","Only quantified final systemic samples with verified sampling/result times are fitted; censored samples are retained and counted, not replaced by zero. Censored likelihood not implemented in browser port.","A posteriori uses only available results strictly before target draw; later actual infusions are used for conditional PK prediction, not prospective forecasting.","No automatic model selection, prediction interval, dosing recommendation, or independent AUC truth claim. Source review and hospital approval required; test blinded unless locked or explicitly synthetic/test."]};
+ return {schema:"bayesian-validation-preview-2",modelId:locked?lockedPlan.modelId:BAE_ID,modelIds:MODEL_IDS,modelNames:MODEL_NAMES,source:BAE_SOURCE,clinicalStatus:"not_validated",analysisMode:"conditional_pk_prediction",protocol:includeDemo?"v0.3; synthetic verification":locked?"v0.3; locked candidate: "+MODEL_NAMES[lockedPlan.modelId]:allowTest?"v0.3; explicit test-only override":"v0.3; development comparison; test blinded",testUnlocked,lockedPlan:locked?lockedPlan:null,isDemo:includeDemo,generatedAt:new Date().toISOString(),scope:"adult_non_rrt_non_ecmo",plan,quality,predictions,groups,comparisons,modelComparisons,scenarioComparisons,subgroups,feasibility:feasibilityInventory(records,{includeDemo}),warnings:["Current scope: adults without RRT/ECMO; these groups are deferred.","Research-only static two-compartment candidates. Bae Table 2 reconstruction; Tong 2026 modified Goti and capped Thomson secondary control-stream reconstructions, not author-code verified.","Modified Goti no elderly SCr floor; capped Thomson uses actual-weight CG as explicit local adapter. Both cap CrCl at 150 and require verified BMI <40. Application ranges are not original development domains.","Only quantified final systemic samples with verified sampling/result times are fitted. Censored samples retained, not replaced by zero.","A posteriori uses only results available before target draw; subsequent actual infusions used for conditional PK, not prospective forecasts.","All candidates compared on development; one model locked before temporal test. Matched deltas descriptive, not multiplicity-adjusted tests.","No prediction interval, dose recommendation or independent AUC truth claim. Audit and hospital approval required."]};
 }
-function validBayesianPlan(p){return !!p&&typeof p==='object'&&p.version==='bae-preview-1'&&p.modelId===BAE_ID&&p.windowStart===SPLIT.start&&p.cutoff===SPLIT.cut&&p.windowEnd===SPLIT.end&&p.bootstrap===2000&&p.lockedAt&&clock(p.lockedAt)!==null&&typeof p.investigator==='string'&&p.investigator.trim().length>0&&typeof p.approvalRef==='string'&&p.approvalRef.trim().length>0&&typeof p.auditRef==='string'&&p.auditRef.trim().length>=5&&p.declaredBeforeTest===true;}
-function makeBayesianPlan({investigator,approvalRef,auditRef,declaredBeforeTest,lockedAt=new Date().toISOString()}){const p={version:'bae-preview-1',modelId:BAE_ID,windowStart:SPLIT.start,cutoff:SPLIT.cut,windowEnd:SPLIT.end,bootstrap:2000,lockedAt,investigator,approvalRef,auditRef,declaredBeforeTest};if(!validBayesianPlan(p))throw Error('Kế hoạch cần người phụ trách, mã phê duyệt, tham chiếu audit và xác nhận chốt trước khi mở tập kiểm định.');return p;}
-export {populationScope,feasibilityInventory,validBayesianPlan,makeBayesianPlan,BAE_ID,BAE_SOURCE,baeTypical,baeIndividual,twoCompartmentConcentration,twoCompartmentAuc,fitBae,sampleRows,cohortPlan,reviewedContext,tasksForRecord,summarizePredictions,analyzeBayesian};
+function validBayesianPlan(p){
+ const versionOK=p&&(p.version==="bae-preview-1"&&p.modelId===BAE_ID||p.version==="candidate-preview-2"&&MODEL_IDS.includes(p.modelId)&&typeof p.selectionRationale==="string"&&p.selectionRationale.trim().length>=10);
+ return !!versionOK&&p.windowStart===SPLIT.start&&p.cutoff===SPLIT.cut&&p.windowEnd===SPLIT.end&&p.bootstrap===2000&&p.lockedAt&&clock(p.lockedAt)!==null&&typeof p.investigator==="string"&&p.investigator.trim().length>0&&typeof p.approvalRef==="string"&&p.approvalRef.trim().length>0&&typeof p.auditRef==="string"&&p.auditRef.trim().length>=5&&p.declaredBeforeTest===true;
+}
+function makeBayesianPlan({investigator,approvalRef,auditRef,declaredBeforeTest,modelId,selectionRationale,lockedAt=new Date().toISOString()}){
+ const p={version:modelId?"candidate-preview-2":"bae-preview-1",modelId:modelId||BAE_ID,windowStart:SPLIT.start,cutoff:SPLIT.cut,windowEnd:SPLIT.end,bootstrap:2000,lockedAt,investigator,approvalRef,auditRef,declaredBeforeTest,...(modelId?{selectionRationale}:{})};
+ if(!validBayesianPlan(p))throw Error("Kế hoạch cần chọn ứng viên, lý do, người phụ trách, phê duyệt và audit.");return p;
+}
+export {matchedDelta,populationScope,feasibilityInventory,validBayesianPlan,makeBayesianPlan,BAE_ID,BAE_SOURCE,baeTypical,baeIndividual,twoCompartmentConcentration,twoCompartmentAuc,fitBae,sampleRows,cohortPlan,reviewedContext,tasksForRecord,summarizePredictions,analyzeBayesian};
 
 export function createBayesianDemoRecords(){
  const results=[];
@@ -291,7 +325,7 @@ export function createBayesianDemoRecords(){
   const d=[{start:0,end:1.5,amount:600},{start:12,end:13.5,amount:600},{start:24,end:25.5,amount:600}],typical=baeTypical(60,72),actual=baeIndividual(typical,[.14+i*.11,.04-i*.06]);
   const values=i===0?[8.323048662374521,3.2999927220214578,7.54805646091814]:[3,11.5,35.5].map((h,j)=>twoCompartmentConcentration(actual,d,h)*(1+[.03,-.02,.06][j]));
   const m=h=>({availableTime:t(h),qualifier:'quantified',timingQuality:'actual',drawSite:'peripheral',resultStatus:'final',rrtPhase:'no_RRT'});
-  const r={id,isDemo:true,schemaVersion:1,status:'reviewed',reviewedBy:'DEMO',reviewedAt:t(39),patient:p,eligibility:{adultIcu:i===0||i===2?'yes':'no',icuAtTdm:i===0||i===2?'yes':'no',firstEpisode:'yes',intermittent:'yes',priorVancomycin7d:'no',dialysis:'no',crrt:i===3?'yes':'no',ecmo:'no'},regimen:{maintenanceDoseMg:600,intervalH:12,historyComplete:'yes',historyCompleteThrough:t(40)},doses:d.map((x,j)=>({sequence:j+1,amountMg:x.amount,start:t(x.start+1),end:t(x.end+1),timeSource:'actual',note:'SYNTHETIC ONLY'})),creatinines:[{time:t(0),availableTime:t(.5),value:85*60/(72*72),unit:'mg/dL',timingQuality:'actual'}],renalFollowup:{},quality:{},tdm:{peakTime:t(4),peakMgL:values[0],troughTime:t(12.5),troughMgL:values[1],assay:'Giả lập',lloq:.1,uloq:100},notes:'DỮ LIỆU GIẢ LẬP; không phải hồ sơ bệnh nhân.',sharedResearch:{aucScope:'bayesian_only',bayesianUse:'yes',patientCode:'DEMO-B-'+(i+1),initialWard:i===0||i===2?'ICU':'Ngoài ICU',episodeStartReviewed:'yes',shiftedDates:'no',rrtDuringEpisode:i===3?'yes':'no',ecmoDuringEpisode:'no',rrtAtStart:i===3?'yes':'no',ecmoAtStart:'no',firstPairReviewed:'yes',peakMeta:m(4.5),troughMeta:m(13),baeReview:{constantPk:'yes',drugFree:'yes',initialBasis:'Ca giả lập độc lập bắt đầu drug-free',initialAvailableTime:t(.5),weightTime:t(0),baselineAvailableTime:t(.5),crclWeightRule:'actual'},concentrations:[{sampleId:id+'-holdout',time:t(36.5),valueMgL:values[2],type:'trough',...m(37)}],rrtEvents:[],ecmoEvents:[],wardEvents:[],covariates:[]}};
+  const r={id,isDemo:true,schemaVersion:1,status:'reviewed',reviewedBy:'DEMO',reviewedAt:t(39),patient:p,eligibility:{adultIcu:i===0||i===2?'yes':'no',icuAtTdm:i===0||i===2?'yes':'no',firstEpisode:'yes',intermittent:'yes',priorVancomycin7d:'no',dialysis:'no',crrt:i===3?'yes':'no',ecmo:'no'},regimen:{maintenanceDoseMg:600,intervalH:12,historyComplete:'yes',historyCompleteThrough:t(40)},doses:d.map((x,j)=>({sequence:j+1,amountMg:x.amount,start:t(x.start+1),end:t(x.end+1),timeSource:'actual',note:'SYNTHETIC ONLY'})),creatinines:[{time:t(0),availableTime:t(.5),value:85*60/(72*72),unit:'mg/dL',timingQuality:'actual'}],renalFollowup:{},quality:{},tdm:{peakTime:t(4),peakMgL:values[0],troughTime:t(12.5),troughMgL:values[1],assay:'Giả lập',lloq:.1,uloq:100},notes:'DỮ LIỆU GIẢ LẬP; không phải hồ sơ bệnh nhân.',sharedResearch:{aucScope:'bayesian_only',bayesianUse:'yes',patientCode:'DEMO-B-'+(i+1),initialWard:i===0||i===2?'ICU':'Ngoài ICU',episodeStartReviewed:'yes',shiftedDates:'no',rrtDuringEpisode:i===3?'yes':'no',ecmoDuringEpisode:'no',rrtAtStart:i===3?'yes':'no',ecmoAtStart:'no',firstPairReviewed:'yes',peakMeta:m(4.5),troughMeta:m(13),baeReview:{constantPk:'yes',drugFree:'yes',initialBasis:'Ca giả lập độc lập bắt đầu drug-free',initialAvailableTime:t(.5),weightTime:t(0),baselineAvailableTime:t(.5),heightTime:t(0),heightAvailableTime:t(.5),crclWeightRule:'actual'},concentrations:[{sampleId:id+'-holdout',time:t(36.5),valueMgL:values[2],type:'trough',...m(37)}],rrtEvents:[],ecmoEvents:[],wardEvents:[],covariates:[]}};
   if(i===1){r.tdm.peakTime='';r.tdm.peakMgL='';r.sharedResearch.peakMeta={};r.sharedResearch.firstPairReviewed='no';}
   if(i===3){r.sharedResearch.rrtEvents=[{modality:'CVVHD',start:t(1),end:t(40),supportSessionId:'DEMO-RRT',timingQuality:'actual',settingsBasis:'delivered_measured',effluentMlH:2000,effluentBasis:'measured'}];}
   results.push(r);

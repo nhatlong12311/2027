@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS } from '../public/engine.js';
+import {validBayesianPlan} from '../public/bayesian-validation.js';
 
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 export const RECORD_ID = /^AUC-[A-Za-z0-9-]{1,32}$/;
@@ -152,5 +153,5 @@ function validateSharedResearch(s){
 function validateBayesianLock(next,previous){
  if(previous&&JSON.stringify(next)!==JSON.stringify(previous))throw new HttpError(409,'Kế hoạch Bayesian đã khóa. Giữ nguyên để không chọn mô hình sau khi mở tập kiểm định; sửa đổi cần phiên bản nghiên cứu mới.');
  if(next===undefined)return;
- if(!next||typeof next!=='object'||next.version!=='bae-preview-1'||next.modelId!=='bae2019_table2_nonrrt_reconstruction_v0.1'||next.windowStart!=='2024-12-01T00:00:00+07:00'||next.cutoff!=='2025-12-01T00:00:00+07:00'||next.windowEnd!=='2026-12-01T00:00:00+07:00'||next.bootstrap!==2000||!Number.isFinite(Date.parse(next.lockedAt))||next.declaredBeforeTest!==true||typeof next.investigator!=='string'||!next.investigator.trim()||typeof next.approvalRef!=='string'||!next.approvalRef.trim()||typeof next.auditRef!=='string'||next.auditRef.trim().length<5)throw new HttpError(400,'Kế hoạch Bayesian chưa đủ xác nhận và tham chiếu nguồn.');
+ if(!validBayesianPlan(next))throw new HttpError(400,'Kế hoạch Bayesian chưa đủ xác nhận và tham chiếu nguồn.');
 }
