@@ -315,7 +315,7 @@ function makeBayesianPlan({investigator,approvalRef,auditRef,declaredBeforeTest,
  const p={version:modelId?"candidate-preview-2":"bae-preview-1",modelId:modelId||BAE_ID,windowStart:SPLIT.start,cutoff:SPLIT.cut,windowEnd:SPLIT.end,bootstrap:2000,lockedAt,investigator,approvalRef,auditRef,declaredBeforeTest,...(modelId?{selectionRationale}:{})};
  if(!validBayesianPlan(p))throw Error("Kế hoạch cần chọn ứng viên, lý do, người phụ trách, phê duyệt và audit.");return p;
 }
-export {matchedDelta,populationScope,feasibilityInventory,validBayesianPlan,makeBayesianPlan,BAE_ID,BAE_SOURCE,baeTypical,baeIndividual,twoCompartmentConcentration,twoCompartmentAuc,fitBae,sampleRows,cohortPlan,reviewedContext,tasksForRecord,summarizePredictions,analyzeBayesian};
+export {clock,SPLIT,matchedDelta,populationScope,feasibilityInventory,validBayesianPlan,makeBayesianPlan,BAE_ID,BAE_SOURCE,baeTypical,baeIndividual,twoCompartmentConcentration,twoCompartmentAuc,fitBae,sampleRows,cohortPlan,reviewedContext,tasksForRecord,summarizePredictions,analyzeBayesian};
 
 export function createBayesianDemoRecords(){
  const results=[];

@@ -1,6 +1,6 @@
-# Nghiên cứu vancomycin AUC ICU — 2027
+# PharmaDesk · Vancomycin Research 2027
 
-Biểu mẫu nhập liệu, kiểm tra chất lượng, phân tích dược động học, so sánh phương trình độ thanh thải và xuất bản thảo nghiên cứu theo đề cương ICU Bệnh viện Đa khoa Đồng Nai.
+Một lần nhập liệu cho hai nghiên cứu độc lập: kiểm định Pop-PK/Bayesian và AUC ICU. Giao diện chính theo phong cách PharmaDesk gốc, thanh phân hệ ngang, bảng tiến độ chung và sổ đợt điều trị. Các bộ phân tích và cơ chế lưu giữ nguyên.
 
 **[Mở trang nghiên cứu riêng tư](https://vancomycin-auc-icu-2027-nhatlong.bountifulhornbill2.chatgpt.site)**
 
@@ -111,3 +111,7 @@ npm run build
 
 ## Cập nhật phạm vi 11/12/2026
 Theo xác nhận người nghiên cứu: hiện chỉ thu thập người lớn ICU và ngoài ICU, không lọc máu (IHD/CRRT/SLED/PD), không ECMO. Các trường vẫn được giữ để tương thích dữ liệu/mở rộng sau; không mặc định cờ chưa biết thành Không. Đợt có RRT/ECMO được đưa vào outside_scope của Bayesian, không vào hiệu năng. Suy thận chưa lọc máu không tự loại. AUC giữ nguyên đề cương gốc. Bổ sung dashboard tính khả thi theo nhóm, tháng bắt đầu đã xác minh, người/đợt, TDM, giờ kết quả, mẫu kiểm duyệt, cặp có mẫu về sau và lịch liều; chỉ là số đếm dữ liệu lưu, không thay mẫu số HIS. Ghi nhận sửa đổi phạm vi trong hồ sơ phê duyệt trước khi khóa. Không xem các prior dành riêng RRT/ECMO là điều kiện hoàn thành giai đoạn hiện tại.
+
+
+## Giao diện PharmaDesk
+Bản tích hợp dùng bảng màu và cấu trúc điều hướng từ `nhatlong12311/pharmadesk-goc/ui/assets/theme.css` và `workspace.css`, cùng các phân hệ nhập liệu theo nghiên cứu Bayesian. Site Bayesian riêng tư cũ không truy cập được để kiểm tra từng điểm ảnh; đây là giao diện tái dựng, không phải bản sao nguyên trạng. Không tải font từ dịch vụ ngoài, không sao chép tệp font; dùng Mulish nếu đã có trên thiết bị và font hệ thống dự phòng. `#records` là sổ tất cả đợt, `#bayesian` là tính khả thi và kiểm định, `#results` là AUC (có các tab tiến độ/sàng lọc/so sánh/bản thảo), `#exports` là dữ liệu và báo cáo. Trong hồ sơ, bước 4 có các tab Nồng độ, Creatinin & theo dõi, Mở rộng RRT/ECMO. Không thay số bước trong nháp cũ. Không đổi mã đợt, cơ sở dữ liệu, API, phương trình PK hoặc tiêu chuẩn phân tích. Không dùng GitHub Pages công khai để lưu dữ liệu bệnh nhân. Bản build worker kiểm tra cả tài nguyên giao diện và API khóa prior. Cần deploy vào máy chủ riêng tư đã được phê duyệt mới nhập dữ liệu thật.
