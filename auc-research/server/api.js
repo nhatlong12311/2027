@@ -133,7 +133,7 @@ function validateSharedResearch(s){
    if(m.timingQuality!==undefined&&!['','actual','estimated','unknown'].includes(m.timingQuality))throw new HttpError(400,'Chất lượng giờ lấy mẫu không hợp lệ.');
    if(m.qualifier!==undefined&&!['','quantified','below_lloq','above_uloq','unknown'].includes(m.qualifier))throw new HttpError(400,'Trạng thái định lượng không hợp lệ.');
  }
- for(const k of ['concentrations','rrtEvents','ecmoEvents','covariates','omittedDoses','wardEvents']){
+ for(const k of ['concentrations','rrtEvents','ecmoEvents','covariates','omittedDoses','wardEvents','unknownDoseEvents','otherObservations']){
   if(s[k]===undefined)continue;
   if(!Array.isArray(s[k])||s[k].length>500||s[k].some(x=>!x||typeof x!=='object'||Array.isArray(x)))throw new HttpError(400,'Bảng bổ sung '+k+' không hợp lệ hoặc quá 500 dòng.');
   for(const row of s[k]){

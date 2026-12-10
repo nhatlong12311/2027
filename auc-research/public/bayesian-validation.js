@@ -154,6 +154,7 @@ function reviewedContext(r){
  if(!doses.length||doses.some(d=>d.start===null||d.end===null||d.end<=d.start||!(d.amount>0)||d.quality!=="actual"))reasons.push("Có đoạn truyền thiếu lượng/giờ thực.");
  const sorted=[...doses].sort((a,b)=>(a.start??Infinity)-(b.start??Infinity));
  if(sorted.some((d,i)=>i>0&&d.start<sorted[i-1].end))reasons.push("Đoạn truyền chồng lấn, cần xác minh trước khi dùng Bae.");
+ if((s.unknownDoseEvents||[]).length)reasons.push('Có sự kiện liều chưa xác nhận thực truyền.');
  if((s.omittedDoses||[]).some(d=>clock(d.scheduledTime)===null))reasons.push("Liều bỏ/không dùng chưa xác định giờ dự kiến.");
  const scr=(r.creatinines||[]).map(x=>({time:clock(x.time),available:clock(x.availableTime),value:nval(x.value),unit:x.unit,quality:x.timingQuality||"unknown"})).filter(x=>x.time!==null&&x.available!==null&&x.available>=x.time&&x.value>0&&["mg/dL","umol/L"].includes(x.unit)&&x.quality==="actual"&&origin!==null&&x.time<=origin&&x.time>=origin-24*HOUR).sort((a,b)=>b.time-a.time);
  if(!scr.length)reasons.push("Chưa có SCr nền 24 giờ trước liều đầu với giờ trả kết quả xác minh.");

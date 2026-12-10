@@ -116,6 +116,8 @@ export function derivePatient(record={},settings={}) {
   for(const [field,val,label] of [['peakTime',peakTime,'giờ mẫu đỉnh'],['troughTime',troughTime,'giờ mẫu đáy'],['nextDoseStart',nextTime,'giờ bắt đầu liều kế tiếp'],['peakMgL',peak,'nồng độ đỉnh'],['troughMgL',trough,'nồng độ đáy'],['doseSequence',seq,'thứ tự liều lấy mẫu']])if(val===null)missing('tdm.'+field,'Thiếu hoặc không hợp lệ: '+label+'.');
   if(seq!==null&&(!Number.isInteger(seq)||seq<1))hardIssue('tdm.doseSequence','Thứ tự liều phải là số nguyên dương.');
   let invalidHistory=false;
+  if((record.sharedResearch?.unknownDoseEvents||[]).length){invalidHistory=true;hardIssue('doses','Có sự kiện liều chưa xác nhận thực truyền.');}
+  const deliveredIds=(record.doses||[]).map(d=>d?.doseEventId).filter(Boolean);if(new Set(deliveredIds).size!==deliveredIds.length){invalidHistory=true;hardIssue('doses','Có liều nhiều đoạn truyền; phương trình AUC hiện tại yêu cầu một khoảng truyền đã xác nhận cho mỗi liều.');}
   const doses=(Array.isArray(record.doses)?record.doses:[]).map((d,i)=>{
     d=d&&typeof d==='object'?d:{};
     const a={sequence:number(d.sequence),amountMg:positive(d.amountMg),start:parseTime(d.start),end:parseTime(d.end),timeSource:d.timeSource};
