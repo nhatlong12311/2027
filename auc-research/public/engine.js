@@ -104,7 +104,15 @@ export function derivePatient(record={},settings={}) {
   if(interval&&(interval<2||interval>168))hardIssue('regimen.intervalH','Khoảng cách liều cần nằm trong 2–168 giờ.');
   const dailyDoseMg=dose&&interval?dose*24/interval:null;
   const peakTime=parseTime(t.peakTime),troughTime=parseTime(t.troughTime),nextTime=parseTime(t.nextDoseStart);
-  const peak=positive(t.peakMgL),trough=positive(t.troughMgL),seq=number(t.doseSequence);
+  const verifiedTdmValue=(type)=>{
+    const m=record.sharedResearch?.[type+'Meta']||{},value=positive(t[type+'MgL']);
+    if((m.qualifier&&m.qualifier!=='quantified')||(m.resultStatus&&m.resultStatus!=='final')||(m.timingQuality&&m.timingQuality!=='actual')||(m.drawSite&&['ECMO_drainage','ECMO_return','pre_RRT_filter','post_RRT_filter'].includes(m.drawSite))){
+      hardIssue('tdm.'+type+'MgL','Mẫu '+(type==='peak'?'đỉnh':'đáy')+' có trạng thái, vị trí hoặc giờ lấy mẫu không phù hợp; không dùng như định lượng hệ thống hợp lệ.');return null;
+    }
+    const lo=number(m.lloq),hi=number(m.uloq);if(value!==null&&((lo!==null&&value<lo)||(hi!==null&&value>hi))){hardIssue('tdm.'+type+'MgL','Mẫu nằm ngoài giới hạn định lượng riêng.');return null;}
+    return value;
+  };
+  const peak=verifiedTdmValue('peak'),trough=verifiedTdmValue('trough'),seq=number(t.doseSequence);
   for(const [field,val,label] of [['peakTime',peakTime,'giờ mẫu đỉnh'],['troughTime',troughTime,'giờ mẫu đáy'],['nextDoseStart',nextTime,'giờ bắt đầu liều kế tiếp'],['peakMgL',peak,'nồng độ đỉnh'],['troughMgL',trough,'nồng độ đáy'],['doseSequence',seq,'thứ tự liều lấy mẫu']])if(val===null)missing('tdm.'+field,'Thiếu hoặc không hợp lệ: '+label+'.');
   if(seq!==null&&(!Number.isInteger(seq)||seq<1))hardIssue('tdm.doseSequence','Thứ tự liều phải là số nguyên dương.');
   let invalidHistory=false;

@@ -40,6 +40,7 @@ const DATA_SETTING_KEYS=['screeningTotalIcuVancomycin','screeningWithTdmPair','s
 export function validateSettings(settings, previous) {
   if(!settings || typeof settings !== 'object' || Array.isArray(settings)) throw new HttpError(400, 'Cấu hình không hợp lệ.');
   inspect(settings);
+  validateBayesianLock(settings.bayesianPlan,previous?.bayesianPlan);
   if(settings.bootstrapReplicates !== undefined && (!Number.isInteger(Number(settings.bootstrapReplicates)) || +settings.bootstrapReplicates < 200 || +settings.bootstrapReplicates > 10000)) throw new HttpError(400, 'Số lần bootstrap phải từ 200 đến 10.000.');
   if(settings.targetN !== undefined && (!Number.isInteger(Number(settings.targetN)) || +settings.targetN < 1 || +settings.targetN > 100000)) throw new HttpError(400, 'Cỡ mẫu mục tiêu không hợp lệ.');
   if(settings.pilotPower !== undefined && (!(Number(settings.pilotPower)>0&&Number(settings.pilotPower)<1)))throw new HttpError(400,'Lực thống kê thí điểm phải nằm giữa 0 và 1.');
@@ -120,9 +121,18 @@ function validateSharedResearch(s){
  if(s===undefined)return;
  if(!s||typeof s!=='object'||Array.isArray(s))throw new HttpError(400,'Dữ liệu nghiên cứu chung không hợp lệ.');
  if(s.patientCode!==undefined&&s.patientCode!==''&&(typeof s.patientCode!=='string'||!/^[A-Za-z0-9][A-Za-z0-9-]{0,47}$/.test(s.patientCode)))throw new HttpError(400,'Mã người bệnh dùng chung chỉ gồm chữ, số và gạch ngang, tối đa 48 ký tự.');
- if(s.aucScope!==undefined&&!['','candidate','bayesian_only'].includes(s.aucScope))throw new HttpError(400,'Phân luồng AUC không hợp lệ.');
+ if(s.aucScope!==undefined&&!['','candidate','bayesian_only','pending'].includes(s.aucScope))throw new HttpError(400,'Phân luồng AUC không hợp lệ.');
  if(s.otherAdministration!==undefined&&!['','continuous','other'].includes(s.otherAdministration))throw new HttpError(400,'Kiểu truyền bổ sung không hợp lệ.');
  for(const k of ['bayesianUse','rrtDuringEpisode','ecmoDuringEpisode','rrtAtStart','ecmoAtStart','episodeStartReviewed','shiftedDates','firstPairReviewed'])if(s[k]!==undefined&&!FLAGS.has(s[k]))throw new HttpError(400,'Cờ nghiên cứu chung không hợp lệ: '+k);
+ for(const k of ['peakMeta','troughMeta','baeReview']){
+  if(s[k]!==undefined&&(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k])))throw new HttpError(400,'Thông tin bổ sung '+k+' không hợp lệ.');
+ }
+ if(s.baeReview){for(const k of ['drugFree','constantPk'])if(s.baeReview[k]!==undefined&&!FLAGS.has(s.baeReview[k]))throw new HttpError(400,'Xác nhận mô hình không hợp lệ.');}
+ for(const m of [s.peakMeta,s.troughMeta,...(Array.isArray(s.concentrations)?s.concentrations:[])].filter(Boolean)){
+   if(m.resultStatus!==undefined&&!['','final','corrected','cancelled','unknown'].includes(m.resultStatus))throw new HttpError(400,'Trạng thái kết quả không hợp lệ.');
+   if(m.timingQuality!==undefined&&!['','actual','estimated','unknown'].includes(m.timingQuality))throw new HttpError(400,'Chất lượng giờ lấy mẫu không hợp lệ.');
+   if(m.qualifier!==undefined&&!['','quantified','below_lloq','above_uloq','unknown'].includes(m.qualifier))throw new HttpError(400,'Trạng thái định lượng không hợp lệ.');
+ }
  for(const k of ['concentrations','rrtEvents','ecmoEvents','covariates','omittedDoses','wardEvents']){
   if(s[k]===undefined)continue;
   if(!Array.isArray(s[k])||s[k].length>500||s[k].some(x=>!x||typeof x!=='object'||Array.isArray(x)))throw new HttpError(400,'Bảng bổ sung '+k+' không hợp lệ hoặc quá 500 dòng.');
@@ -136,4 +146,10 @@ function validateSharedResearch(s){
    if(row.type!==undefined&&!['','peak','trough','random','steady','unknown'].includes(row.type))throw new HttpError(400,'Loại mẫu nồng độ không hợp lệ.');
   }
  }
+}
+
+function validateBayesianLock(next,previous){
+ if(previous&&JSON.stringify(next)!==JSON.stringify(previous))throw new HttpError(409,'Kế hoạch Bayesian đã khóa. Giữ nguyên để không chọn mô hình sau khi mở tập kiểm định; sửa đổi cần phiên bản nghiên cứu mới.');
+ if(next===undefined)return;
+ if(!next||typeof next!=='object'||next.version!=='bae-preview-1'||next.modelId!=='bae2019_table2_nonrrt_reconstruction_v0.1'||next.windowStart!=='2024-12-01T00:00:00+07:00'||next.cutoff!=='2025-12-01T00:00:00+07:00'||next.windowEnd!=='2026-12-01T00:00:00+07:00'||next.bootstrap!==2000||!Number.isFinite(Date.parse(next.lockedAt))||next.declaredBeforeTest!==true||typeof next.investigator!=='string'||!next.investigator.trim()||typeof next.approvalRef!=='string'||!next.approvalRef.trim()||typeof next.auditRef!=='string'||next.auditRef.trim().length<5)throw new HttpError(400,'Kế hoạch Bayesian chưa đủ xác nhận và tham chiếu nguồn.');
 }

@@ -26,3 +26,7 @@ Model registry có Bae đã port nhưng chưa thẩm định lâm sàng; Goti/To
 Các dữ liệu thiếu hoặc không có xác nhận phải để thiếu. Thu thập thật chỉ sau phê duyệt khoa học/đạo đức và hạ tầng bệnh viện. Không dùng kết quả nghiên cứu thay điều trị.
 
 Nguồn Bae: https://doi.org/10.3390/pharmaceutics11050224 . Thông số và giới hạn nguồn lấy từ MODEL_NOTES/model_registry trong starter đã khôi phục; chưa xác minh lại toàn văn tác giả trong lần cập nhật này.
+
+
+## Chốt kế hoạch và bảo vệ hai đề tài
+Mặc định hồ sơ mới có phạm vi AUC chờ xác nhận; hồ sơ cũ giữ phạm vi cũ. Chỉ khi xác nhận thuộc khung sàng lọc AUC thì mới vào mẫu số. Cặp TDM có metadata dưới/vượt ngưỡng, hủy/sửa hoặc lấy ở vị trí lọc được chặn khỏi tính AUC. Nhánh Bayesian che hiệu năng tập kiểm định cho đến khi người phụ trách lưu khóa phiên bản `bae-preview-1`, tham chiếu phê duyệt và audit, xác nhận đã chốt trước khi xem tập kiểm định. Đây là khóa riêng nhánh đánh giá ứng viên, không thay thế kế hoạch nhiều prior hoàn chỉnh hoặc chứng nhận nghiên cứu. Khóa không sửa qua giao diện; sửa đổi khoa học cần lập phiên bản mới. Mã nguồn nghiên cứu không phải hệ thống quản lý bí mật tập test độc lập; dữ liệu thô vẫn truy cập được bởi người thu thập có quyền. Bản kiểm tra tổng hợp dùng `allowTest` chỉ trong fixture, UI không truyền cờ này.

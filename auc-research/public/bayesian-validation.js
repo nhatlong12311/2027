@@ -104,7 +104,7 @@ function sampleRows(r){
  for(const type of ["peak","trough"]){
   if(!t[type+"Time"]&&(t[type+"MgL"]===null||t[type+"MgL"]===undefined||t[type+"MgL"]===""))continue;
   const meta=s[type+"Meta"]||{};
-  raw.push({...meta,id:r.id+"-first-"+type,type,time:t[type+"Time"],valueMgL:t[type+"MgL"],assay:t.assay,lloq:t.lloq,uloq:t.uloq,firstPair:true});
+  raw.push({...meta,id:meta.sampleId||r.id+"-first-"+type,type,time:t[type+"Time"],valueMgL:t[type+"MgL"],assay:meta.assay||t.assay,lloq:meta.lloq??t.lloq,uloq:meta.uloq??t.uloq,firstPair:true});
  }
  for(const [i,x] of (s.concentrations||[]).entries())if(x&&(x.time||x.valueMgL!==""&&x.valueMgL!==null&&x.valueMgL!==undefined))raw.push({...x,id:x.sampleId||r.id+"-extra-"+(i+1),firstPair:false});
  const rows=raw.map(x=>({
@@ -223,10 +223,12 @@ function summarizePredictions(attempts,bootstrap=2000,seed=2027){
  return {...summary,patients:clusters.length,attempted:attempts.length,failed:attempts.filter(x=>x.status==="failed").length,extrapolation:attempts.filter(x=>x.extrapolation).length,ci,patientBalanced:balanced,patientBalancedCI:balancedCI,bootstrapReplicates:rep,method:"Patient-cluster percentile bootstrap; median of within-patient metrics for patient-balanced analysis"};
 }
 
-function analyzeBayesian(records,{includeDemo=false,bootstrap=2000}={}){
+function analyzeBayesian(records,{includeDemo=false,bootstrap=2000,lockedPlan=null,allowTest=false}={}){
+ const testUnlocked=includeDemo||allowTest||validBayesianPlan(lockedPlan);
  const plan=cohortPlan(records,{includeDemo}),byId=new Map(activeRecords(records,includeDemo).map(r=>[r.id,r])),predictions=[],quality=[];
  for(const c of plan.rows){
   if(!["development","temporal_test"].includes(c.status)){quality.push({...c,reasons:["Chưa vào giai đoạn phân tích độc lập: "+c.status]});continue;}
+  if(c.status==='temporal_test'&&!testUnlocked){quality.push({...c,reasons:['Tập kiểm định đang che; cần khóa kế hoạch Bayesian trước khi mở.']});continue;}
   const out=tasksForRecord(byId.get(c.episodeId),c.status);predictions.push(...out.rows);quality.push({...c,reasons:out.failures,attempted:out.rows.length,successful:out.rows.filter(x=>x.status==="success").length});
  }
  const groups=[];
@@ -240,6 +242,8 @@ function analyzeBayesian(records,{includeDemo=false,bootstrap=2000}={}){
   const key=x=>[x.patientCode,x.episodeId,x.targetId,x.t0].join("|"),a=predictions.filter(x=>x.cohort===cohort&&x.scenario==="paired_trough"&&x.status==="success"&&!x.extrapolation),b=new Map(predictions.filter(x=>x.cohort===cohort&&x.scenario==="peak_trough"&&x.status==="success"&&!x.extrapolation).map(x=>[key(x),x])),matched=a.filter(x=>b.has(key(x)));
   comparisons.push({cohort,n:matched.length,patients:new Set(matched.map(x=>x.patientCode)).size,trough:summarizePredictions(matched,bootstrap),pair:summarizePredictions(matched.map(x=>b.get(key(x))),bootstrap),note:"Same held-out target, same model, same t0; descriptive matched comparison."});
  }
- return {schema:"bayesian-validation-preview-1",modelId:BAE_ID,source:BAE_SOURCE,clinicalStatus:"not_validated",analysisMode:"conditional_pk_prediction",protocol:"v0.3; proposed time split; not locked",isDemo:includeDemo,generatedAt:new Date().toISOString(),plan,quality,predictions,groups,comparisons,warnings:["Research candidate Bae Table 2 (non-RRT/ECMO, constant PK), not author-code reproduction. Diagonal covariance and actual-weight CG are explicit reconstruction assumptions.","Only quantified final systemic samples with verified sampling/result times are fitted; censored samples are retained and counted, not replaced by zero. Censored likelihood not implemented in browser port.","A posteriori uses only available results strictly before target draw; later actual infusions are used for conditional PK prediction, not prospective forecasting.","No automatic model selection, prediction interval, dosing recommendation, or independent AUC truth claim. Temporal split provisional; source review and hospital approval required."]};
+ return {schema:"bayesian-validation-preview-1",modelId:BAE_ID,source:BAE_SOURCE,clinicalStatus:"not_validated",analysisMode:"conditional_pk_prediction",protocol:testUnlocked?(includeDemo?"v0.3; synthetic verification":validBayesianPlan(lockedPlan)?"v0.3; locked Bae candidate analysis; "+lockedPlan.version:"v0.3; explicit test-only override"):"v0.3; development preview; test blinded",testUnlocked,lockedPlan:validBayesianPlan(lockedPlan)?lockedPlan:null,isDemo:includeDemo,generatedAt:new Date().toISOString(),plan,quality,predictions,groups,comparisons,warnings:["Research candidate Bae Table 2 (non-RRT/ECMO, constant PK), not author-code reproduction. Diagonal covariance and actual-weight CG are explicit reconstruction assumptions.","Only quantified final systemic samples with verified sampling/result times are fitted; censored samples are retained and counted, not replaced by zero. Censored likelihood not implemented in browser port.","A posteriori uses only available results strictly before target draw; later actual infusions are used for conditional PK prediction, not prospective forecasting.","No automatic model selection, prediction interval, dosing recommendation, or independent AUC truth claim. Source review and hospital approval required; test blinded unless locked or explicitly synthetic/test."]};
 }
-export {BAE_ID,BAE_SOURCE,baeTypical,baeIndividual,twoCompartmentConcentration,twoCompartmentAuc,fitBae,sampleRows,cohortPlan,reviewedContext,tasksForRecord,summarizePredictions,analyzeBayesian};
+function validBayesianPlan(p){return !!p&&typeof p==='object'&&p.version==='bae-preview-1'&&p.modelId===BAE_ID&&p.windowStart===SPLIT.start&&p.cutoff===SPLIT.cut&&p.windowEnd===SPLIT.end&&p.bootstrap===2000&&p.lockedAt&&clock(p.lockedAt)!==null&&typeof p.investigator==='string'&&p.investigator.trim().length>0&&typeof p.approvalRef==='string'&&p.approvalRef.trim().length>0&&typeof p.auditRef==='string'&&p.auditRef.trim().length>=5&&p.declaredBeforeTest===true;}
+function makeBayesianPlan({investigator,approvalRef,auditRef,declaredBeforeTest,lockedAt=new Date().toISOString()}){const p={version:'bae-preview-1',modelId:BAE_ID,windowStart:SPLIT.start,cutoff:SPLIT.cut,windowEnd:SPLIT.end,bootstrap:2000,lockedAt,investigator,approvalRef,auditRef,declaredBeforeTest};if(!validBayesianPlan(p))throw Error('Kế hoạch cần người phụ trách, mã phê duyệt, tham chiếu audit và xác nhận chốt trước khi mở tập kiểm định.');return p;}
+export {validBayesianPlan,makeBayesianPlan,BAE_ID,BAE_SOURCE,baeTypical,baeIndividual,twoCompartmentConcentration,twoCompartmentAuc,fitBae,sampleRows,cohortPlan,reviewedContext,tasksForRecord,summarizePredictions,analyzeBayesian};

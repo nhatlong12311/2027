@@ -16,7 +16,7 @@ function validTime(v){const t=timeMs(v);return t===null?null:new Date(t).toISOSt
 
 function codedPatient(r){return String(r.sharedResearch?.patientCode||'').trim().toUpperCase();}
 
-function aucScreeningRecords(records){return (Array.isArray(records)?records:[]).filter(r=>r&&typeof r==='object'&&r.sharedResearch?.aucScope!=='bayesian_only');}
+function aucScreeningRecords(records){return (Array.isArray(records)?records:[]).filter(r=>r&&typeof r==='object'&&!['bayesian_only','pending'].includes(r.sharedResearch?.aucScope));}
 
 function duplicateAucPatients(records){
   const groups=new Map();
@@ -46,7 +46,7 @@ function collectSamples(record){
     if(!has(row.time)&&!has(row.valueMgL))return;
     const value=numeric(row.valueMgL),lloq=numeric(row.lloq),uloq=numeric(row.uloq),timeUtc=validTime(row.time);
     let qualifier=row.qualifier||'unknown';
-    if(source==='first_tdm'){
+    if(source==='first_tdm'&&!row.qualifier){
       qualifier=value===null?'unknown':lloq!==null&&value<lloq?'below_lloq':uloq!==null&&value>uloq?'above_uloq':'quantified';
     }
     const normalized={source,sourceTime:row.time||'',timeUtc,type:row.type||'unknown',valueMgL:value,qualifier,assay:row.assay||'',lloq,uloq};
@@ -64,7 +64,7 @@ function collectSamples(record){
     if(timeUtc&&!byTime.has(timeUtc))byTime.set(timeUtc,normalized);
     rows.push(normalized);
   };
-  for(const type of ['peak','trough'])add({type,time:t[type+'Time'],valueMgL:t[type+'MgL'],assay:t.assay,lloq:t.lloq,uloq:t.uloq},'first_tdm');
+  for(const type of ['peak','trough'])add({...(s[type+'Meta']||{}),type,time:t[type+'Time'],valueMgL:t[type+'MgL'],assay:t.assay,lloq:t.lloq,uloq:t.uloq},'first_tdm');
   for(const row of Array.isArray(s.concentrations)?s.concentrations:[])add(row||{},'additional');
   rows.sort((a,b)=>(a.timeUtc||'9999').localeCompare(b.timeUtc||'9999'));
   return {rows,issues:[...new Set(issues)]};
@@ -101,7 +101,7 @@ function sharedCaseStatus(record){
   }
   if((e.crrt==='yes'||e.dialysis==='yes')&&s.rrtDuringEpisode==='no')reasons.push('Thông tin RRT toàn đợt mâu thuẫn với cờ sàng lọc AUC.');
   if(e.ecmo==='yes'&&s.ecmoDuringEpisode==='no')reasons.push('Thông tin ECMO toàn đợt mâu thuẫn với cờ sàng lọc AUC.');
-  return {id:record.id,patientCode:codedPatient(record),group,candidate,bayesianUse:s.bayesianUse||'unknown',aucScope:s.aucScope==='bayesian_only'?'bayesian_only':'candidate',sampleCount:sample.rows.length,quantifiedCount:observed.length,doseCount:doses.length,coreReady:candidate&&!reasons.length,reasons:[...new Set(reasons)],sampleWarnings:sample.issues};
+  return {id:record.id,patientCode:codedPatient(record),group,candidate,bayesianUse:s.bayesianUse||'unknown',aucScope:['bayesian_only','pending'].includes(s.aucScope)?s.aucScope:'candidate',sampleCount:sample.rows.length,quantifiedCount:observed.length,doseCount:doses.length,coreReady:candidate&&!reasons.length,reasons:[...new Set(reasons)],sampleWarnings:sample.issues};
 }
 
 function buildBayesianDataset(input,{includeDemo=false}={}){
