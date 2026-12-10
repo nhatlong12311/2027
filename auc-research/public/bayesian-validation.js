@@ -120,23 +120,57 @@ function therapyStart(r){
  return times.length?Math.min(...times):null;
 }
 
+// Scope amendment 2026-12-11: RRT/ECMO deferred, never silently coded as absent.
+function populationScope(r){
+ const s=r.sharedResearch||{},e=r.eligibility||{},flags=[s.rrtDuringEpisode,s.ecmoDuringEpisode,s.rrtAtStart,s.ecmoAtStart];
+ if(flags.includes("yes")||(s.rrtEvents||[]).length||(s.ecmoEvents||[]).length||["crrt","dialysis","ecmo"].some(k=>e[k]==="yes"))return "deferred_rrt_ecmo";
+ const age=nval(r.patient?.age);
+ if(age!==null&&age<18)return "outside_adult";
+ if(flags.some(x=>x!=="no"))return "unknown_support";
+ if(e.adultIcu==="yes")return "icu";
+ if(e.adultIcu==="no"&&age>=18)return "non_icu";
+ return "unknown_ward";
+}
+function feasibilityInventory(records,{includeDemo=false}={}){
+ const all=activeRecords(records,includeDemo),plan=cohortPlan(records,{includeDemo}),byId=new Map(plan.rows.map(x=>[x.episodeId,x]));
+ const totals=[],months=[];
+ const count=(label,rs)=>{
+  const ss=rs.map(r=>({r,s:sampleRows(r)})),scope=rs.map(populationScope),selected=rs.filter(r=>r.sharedResearch?.bayesianUse==="yes");
+  return {label,episodes:rs.length,patients:new Set(rs.map(person).filter(Boolean)).size,missingPatientCode:rs.filter(r=>!person(r)).length,selectedEpisodes:selected.length,withTdm:ss.filter(x=>x.s.length>0).length,withoutRecordedTdm:ss.filter(x=>!x.s.length).length,samples:ss.reduce((a,x)=>a+x.s.length,0),quantified:ss.reduce((a,x)=>a+x.s.filter(y=>y.usable).length,0),censored:ss.reduce((a,x)=>a+x.s.filter(y=>["less_than","greater_than"].includes(y.quantifier)).length,0),missingResultTime:ss.reduce((a,x)=>a+x.s.filter(y=>y.available===null).length,0),peakTroughLater:ss.filter(({r,s})=>{const p=s.find(x=>x.firstPair&&x.type==="peak"&&x.usable),t=s.find(x=>x.firstPair&&x.type==="trough"&&x.usable);return p&&t&&p.time<t.time&&r.sharedResearch?.firstPairReviewed==="yes"&&s.some(x=>x.usable&&x.time>Math.max(p.time,t.time,p.available,t.available));}).length,completeHistory:rs.filter(r=>r.regimen?.historyComplete==="yes"&&clock(r.regimen?.historyCompleteThrough)!==null).length,icu:scope.filter(x=>x==="icu").length,nonIcu:scope.filter(x=>x==="non_icu").length,deferred:scope.filter(x=>x==="deferred_rrt_ecmo").length,unknownScope:scope.filter(x=>x.startsWith("unknown")).length};
+ };
+ totals.push(count("Tất cả hồ sơ lưu",all));
+ totals.push(count("ICU",all.filter(r=>populationScope(r)==="icu")));
+ totals.push(count("Ngoài ICU",all.filter(r=>populationScope(r)==="non_icu")));
+ totals.push(count("Ngoài phạm vi: RRT/ECMO",all.filter(r=>populationScope(r)==="deferred_rrt_ecmo")));
+ totals.push(count("Chưa xác nhận phạm vi",all.filter(r=>populationScope(r).startsWith("unknown"))));
+ const buckets=new Map();
+ for(const r of all){
+  const p=byId.get(r.id),t=p?.start,verified=r.sharedResearch?.episodeStartReviewed==="yes"&&r.sharedResearch?.shiftedDates==="no"&&Number.isFinite(t)&&(!r.sharedResearch?.sourceTherapyStart||clock(r.sharedResearch.sourceTherapyStart)===t);
+  const key=verified?new Date(t+7*HOUR).toISOString().slice(0,7):"Chưa xác minh tháng";
+  if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(r);
+ }
+ for(const [k,rs] of [...buckets.entries()].sort((a,b)=>a[0].localeCompare(b[0])))months.push(count(k,rs));
+ return {scope:"adult_non_rrt_non_ecmo",totals,months,cohortCounts:plan.counts,notes:["Số đếm trên hồ sơ đã nhập, không thay mẫu số HIS toàn viện.","Số người giữa tháng hoặc phân nhóm có thể giao nhau; không cộng để suy tổng số người.","Cặp có mẫu về sau chỉ là cờ khả thi; chưa xác nhận mô hình hoặc cỡ mẫu."]};
+}
+
 function cohortPlan(records,{includeDemo=false}={}){
  const start=clock(SPLIT.start),cut=clock(SPLIT.cut),end=clock(SPLIT.end),all=activeRecords(records,includeDemo);
  const rows=all.map(r=>{
   const s=r.sharedResearch||{},t=therapyStart(r),code=person(r),age=nval(r.patient?.age);
-  let status="unresolved";
-  if(s.bayesianUse==="no")status="not_selected";
+  const scope=populationScope(r);let status="unresolved";
+  if(scope==="deferred_rrt_ecmo"||scope==="outside_adult")status="outside_scope";
+  else if(s.bayesianUse==="no")status="not_selected";
   else if(s.bayesianUse!=="yes"||!code||!(age>=18)||s.episodeStartReviewed!=="yes"||s.shiftedDates!=="no"||t===null||(s.sourceTherapyStart&&clock(s.sourceTherapyStart)!==t))status="unresolved";
   else if(t<start||t>=end)status="out_of_window";
   else status=t<cut?"development":"temporal_test";
-  return {episodeId:r.id,patientCode:code,start:t,status,tdmSamples:sampleRows(r).length,usableSamples:sampleRows(r).filter(x=>x.usable).length,firstWard:s.initialWard||"",rrtAtStart:s.rrtAtStart||"unknown",ecmoAtStart:s.ecmoAtStart||"unknown"};
+  return {episodeId:r.id,patientCode:code,start:t,status,scope,tdmSamples:sampleRows(r).length,usableSamples:sampleRows(r).filter(x=>x.usable).length,firstWard:s.initialWard||"",rrtAtStart:s.rrtAtStart||"unknown",ecmoAtStart:s.ecmoAtStart||"unknown"};
  });
  // All observed early episodes, including pending ones with a known person/date, block that person from independent late validation.
  const early=new Set(rows.filter(x=>x.patientCode&&x.start!==null&&x.start>=start&&x.start<cut).map(x=>x.patientCode));
  // Unknown-date / shifted or otherwise unresolved episodes may hide a developmental overlap.
  const uncertain=new Set(rows.filter(x=>x.patientCode&&x.status==="unresolved").map(x=>x.patientCode));
  for(const x of rows)if(x.status==="temporal_test"){if(early.has(x.patientCode))x.status="overlap_excluded";else if(uncertain.has(x.patientCode))x.status="unresolved_person_history";}
- return {provisional:true,window:SPLIT,rows,counts:Object.fromEntries(["development","temporal_test","overlap_excluded","unresolved_person_history","unresolved","out_of_window","not_selected"].map(k=>[k,rows.filter(x=>x.status===k).length]))};
+ return {provisional:true,window:SPLIT,rows,counts:Object.fromEntries(["development","temporal_test","overlap_excluded","unresolved_person_history","unresolved","out_of_window","not_selected","outside_scope"].map(k=>[k,rows.filter(x=>x.status===k).length]))};
 }
 
 function reviewedContext(r){
@@ -228,7 +262,7 @@ function analyzeBayesian(records,{includeDemo=false,bootstrap=2000,lockedPlan=nu
  const testUnlocked=includeDemo||allowTest||validBayesianPlan(lockedPlan);
  const plan=cohortPlan(records,{includeDemo}),byId=new Map(activeRecords(records,includeDemo).map(r=>[r.id,r])),predictions=[],quality=[];
  for(const c of plan.rows){
-  if(!["development","temporal_test"].includes(c.status)){quality.push({...c,reasons:["Chưa vào giai đoạn phân tích độc lập: "+c.status]});continue;}
+  if(!["development","temporal_test"].includes(c.status)){quality.push({...c,reasons:[c.scope==="deferred_rrt_ecmo"?"RRT/ECMO ngoài phạm vi nghiên cứu hiện tại.":"Chưa vào giai đoạn phân tích độc lập: "+c.status]});continue;}
   if(c.status==='temporal_test'&&!testUnlocked){quality.push({...c,reasons:['Tập kiểm định đang che; cần khóa kế hoạch Bayesian trước khi mở.']});continue;}
   const out=tasksForRecord(byId.get(c.episodeId),c.status);predictions.push(...out.rows);quality.push({...c,reasons:out.failures,attempted:out.rows.length,successful:out.rows.filter(x=>x.status==="success").length});
  }
@@ -243,11 +277,11 @@ function analyzeBayesian(records,{includeDemo=false,bootstrap=2000,lockedPlan=nu
   const key=x=>[x.patientCode,x.episodeId,x.targetId,x.t0].join("|"),a=predictions.filter(x=>x.cohort===cohort&&x.scenario==="paired_trough"&&x.status==="success"&&!x.extrapolation),b=new Map(predictions.filter(x=>x.cohort===cohort&&x.scenario==="peak_trough"&&x.status==="success"&&!x.extrapolation).map(x=>[key(x),x])),matched=a.filter(x=>b.has(key(x)));
   comparisons.push({cohort,n:matched.length,patients:new Set(matched.map(x=>x.patientCode)).size,trough:summarizePredictions(matched,bootstrap),pair:summarizePredictions(matched.map(x=>b.get(key(x))),bootstrap),note:"Same held-out target, same model, same t0; descriptive matched comparison."});
  }
- return {schema:"bayesian-validation-preview-1",modelId:BAE_ID,source:BAE_SOURCE,clinicalStatus:"not_validated",analysisMode:"conditional_pk_prediction",protocol:testUnlocked?(includeDemo?"v0.3; synthetic verification":validBayesianPlan(lockedPlan)?"v0.3; locked Bae candidate analysis; "+lockedPlan.version:"v0.3; explicit test-only override"):"v0.3; development preview; test blinded",testUnlocked,lockedPlan:validBayesianPlan(lockedPlan)?lockedPlan:null,isDemo:includeDemo,generatedAt:new Date().toISOString(),plan,quality,predictions,groups,comparisons,warnings:["Research candidate Bae Table 2 (non-RRT/ECMO, constant PK), not author-code reproduction. Diagonal covariance and actual-weight CG are explicit reconstruction assumptions.","Only quantified final systemic samples with verified sampling/result times are fitted; censored samples are retained and counted, not replaced by zero. Censored likelihood not implemented in browser port.","A posteriori uses only available results strictly before target draw; later actual infusions are used for conditional PK prediction, not prospective forecasting.","No automatic model selection, prediction interval, dosing recommendation, or independent AUC truth claim. Source review and hospital approval required; test blinded unless locked or explicitly synthetic/test."]};
+ return {schema:"bayesian-validation-preview-1",modelId:BAE_ID,source:BAE_SOURCE,clinicalStatus:"not_validated",analysisMode:"conditional_pk_prediction",protocol:testUnlocked?(includeDemo?"v0.3; synthetic verification":validBayesianPlan(lockedPlan)?"v0.3; locked Bae candidate analysis; "+lockedPlan.version:"v0.3; explicit test-only override"):"v0.3; development preview; test blinded",testUnlocked,lockedPlan:validBayesianPlan(lockedPlan)?lockedPlan:null,isDemo:includeDemo,generatedAt:new Date().toISOString(),plan,quality,predictions,groups,comparisons,feasibility:feasibilityInventory(records,{includeDemo}),warnings:["Research candidate Bae Table 2 (non-RRT/ECMO, constant PK), not author-code reproduction. Diagonal covariance and actual-weight CG are explicit reconstruction assumptions.","Only quantified final systemic samples with verified sampling/result times are fitted; censored samples are retained and counted, not replaced by zero. Censored likelihood not implemented in browser port.","A posteriori uses only available results strictly before target draw; later actual infusions are used for conditional PK prediction, not prospective forecasting.","No automatic model selection, prediction interval, dosing recommendation, or independent AUC truth claim. Source review and hospital approval required; test blinded unless locked or explicitly synthetic/test."]};
 }
 function validBayesianPlan(p){return !!p&&typeof p==='object'&&p.version==='bae-preview-1'&&p.modelId===BAE_ID&&p.windowStart===SPLIT.start&&p.cutoff===SPLIT.cut&&p.windowEnd===SPLIT.end&&p.bootstrap===2000&&p.lockedAt&&clock(p.lockedAt)!==null&&typeof p.investigator==='string'&&p.investigator.trim().length>0&&typeof p.approvalRef==='string'&&p.approvalRef.trim().length>0&&typeof p.auditRef==='string'&&p.auditRef.trim().length>=5&&p.declaredBeforeTest===true;}
 function makeBayesianPlan({investigator,approvalRef,auditRef,declaredBeforeTest,lockedAt=new Date().toISOString()}){const p={version:'bae-preview-1',modelId:BAE_ID,windowStart:SPLIT.start,cutoff:SPLIT.cut,windowEnd:SPLIT.end,bootstrap:2000,lockedAt,investigator,approvalRef,auditRef,declaredBeforeTest};if(!validBayesianPlan(p))throw Error('Kế hoạch cần người phụ trách, mã phê duyệt, tham chiếu audit và xác nhận chốt trước khi mở tập kiểm định.');return p;}
-export {validBayesianPlan,makeBayesianPlan,BAE_ID,BAE_SOURCE,baeTypical,baeIndividual,twoCompartmentConcentration,twoCompartmentAuc,fitBae,sampleRows,cohortPlan,reviewedContext,tasksForRecord,summarizePredictions,analyzeBayesian};
+export {populationScope,feasibilityInventory,validBayesianPlan,makeBayesianPlan,BAE_ID,BAE_SOURCE,baeTypical,baeIndividual,twoCompartmentConcentration,twoCompartmentAuc,fitBae,sampleRows,cohortPlan,reviewedContext,tasksForRecord,summarizePredictions,analyzeBayesian};
 
 export function createBayesianDemoRecords(){
  const results=[];

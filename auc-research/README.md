@@ -106,3 +106,8 @@ npm run build
 `npm test` kiểm tra PK, thống kê, Carkeet, Lu, chất lượng dữ liệu, lưu/nhập và xuất báo cáo. Có tham chiếu độc lập bằng tích phân ODE, SciPy và NumPy/QR cho những phép tính quan trọng; Carkeet được kiểm tra từ n=2 đến n=10.001 và ví dụ PEFR trong bài gốc. Tất cả dữ liệu kiểm thử là giả lập. Kiểm thử không thay thế thẩm định lâm sàng.
 
 `npm run build` tạo Worker ESM độc lập cùng migration D1. Chỉ bản phát hành với danh tính Sites mới cho phép lưu trực tuyến. `npm run dev` là môi trường phát triển dùng dữ liệu cục bộ riêng, không dùng cho triển khai công khai.
+
+
+
+## Cập nhật phạm vi 11/12/2026
+Theo xác nhận người nghiên cứu: hiện chỉ thu thập người lớn ICU và ngoài ICU, không lọc máu (IHD/CRRT/SLED/PD), không ECMO. Các trường vẫn được giữ để tương thích dữ liệu/mở rộng sau; không mặc định cờ chưa biết thành Không. Đợt có RRT/ECMO được đưa vào outside_scope của Bayesian, không vào hiệu năng. Suy thận chưa lọc máu không tự loại. AUC giữ nguyên đề cương gốc. Bổ sung dashboard tính khả thi theo nhóm, tháng bắt đầu đã xác minh, người/đợt, TDM, giờ kết quả, mẫu kiểm duyệt, cặp có mẫu về sau và lịch liều; chỉ là số đếm dữ liệu lưu, không thay mẫu số HIS. Ghi nhận sửa đổi phạm vi trong hồ sơ phê duyệt trước khi khóa. Không xem các prior dành riêng RRT/ECMO là điều kiện hoàn thành giai đoạn hiện tại.
