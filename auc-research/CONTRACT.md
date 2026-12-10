@@ -51,3 +51,7 @@ root: reports.js, server, build/deploy, persistence tests, integration, document
 - `analysis-worker.js` performs analysis in a Web Worker so the page stays responsive; stale snapshots cannot overwrite a newer analysis.
 - `reports.js`: `buildDocx(analysis, settings, {rasterizeSvg})`, `exportDataset(records, settings, cachedAnalysis)`. Intentional demo exports require `settings.isDemo=true` and carry synthetic labels. Real exports reject demo caches. Cache reuse also requires identical derived records, normalized settings and actual bootstrap count. Complete report has six protocol chapters, result table families 4.1–4.11, all supporting tables, charts and bibliography with source access status.
 - `public/pk-crosscheck.xlsx` is a blank independent formula workbook for one patient, up to 500 actual infusions. It does not auto-populate from the study database. Binary assets are decoded separately by the Worker build.
+
+## Shared research extension (phase 1)
+
+Optional `sharedResearch` extends schemaVersion 1 without changing old records. The AUC screening scope excludes only explicitly Bayesian-only episodes; flagged duplicate first episodes for one coded person are blocked from both main and sensitivity cohorts. `sharedResearch.patientCode` is a stable pseudonymous person key, not an episode identifier. AUC scientific calculations and Carkeet remain unchanged. Bayesian data collection and research exchange exports are not a model-fitting or clinical dosing engine. See docs/TICH-HOP-HAI-NGHIEN-CUU.md.

@@ -6,6 +6,10 @@ Biểu mẫu nhập liệu, kiểm tra chất lượng, phân tích dược đ�
 
 Phân hệ này độc lập với bộ phiếu nghiên cứu ngừng sớm vancomycin đã có ở thư mục gốc của repo. Mỗi bệnh nhân được nhập bằng mã nghiên cứu, không dùng họ tên hoặc mã bệnh án.
 
+## Hai nghiên cứu, một lần nhập dữ liệu
+
+Mục **Bayesian · dữ liệu chung** bổ sung sổ đợt dùng chung, phân luồng AUC/Bayesian, nồng độ bổ sung, nhật ký RRT/CRRT/ECMO và xuất JSON/CSV chuẩn hóa. Xem [hướng dẫn và phạm vi tích hợp](docs/TICH-HOP-HAI-NGHIEN-CUU.md). Hồ sơ chỉ Bayesian không vào mẫu số AUC. Bộ phân tích Bayesian chưa được thẩm định/tích hợp; chưa tương thích tự động với định dạng site PharmaDesk cũ. Không đẩy dữ liệu bệnh nhân lên GitHub.
+
 ## Bắt đầu sử dụng
 
 1. Mở trang, vào **Thiết lập đề cương**. Kiểm tra tên đề tài, chủ nhiệm, thông tin phê duyệt, thời gian hồ sơ và cỡ mẫu mục tiêu. Thời gian mặc định giữ nguyên đề cương: **01/01/2025–30/11/2026**; năm báo cáo **2027**. Phương pháp cần được nhóm nghiên cứu chốt trước phân tích chính thức.

@@ -1,3 +1,4 @@
+import {aucScreeningRecords,duplicateAucPatients,markAucDuplicate} from './shared-research.js';
 import { carkeetLimits, carkeetFactors } from './statistics-exact.js';
 import {pilotSampleSizePlanning} from './sample-size.js';
 /**
@@ -389,9 +390,10 @@ function breakdowns(records){
 
 export function analyzeStudy(inputRecords=[],settings={},options={}) {
   settings={...DEFAULT_SETTINGS,...settings};
-  const includeDemo=options.includeDemo===true,all=Array.isArray(inputRecords)?inputRecords.filter(r=>r&&typeof r==='object'):[],isDemoRecord=r=>r.isDemo===true||/^AUC-DEMO(?:-|$)/i.test(r.id||''),included=all.filter(r=>includeDemo||!isDemoRecord(r));
+  const includeDemo=options.includeDemo===true,all=Array.isArray(inputRecords)?inputRecords.filter(r=>r&&typeof r==='object'):[],isDemoRecord=r=>r.isDemo===true||/^AUC-DEMO(?:-|$)/i.test(r.id||''),included=aucScreeningRecords(all).filter(r=>includeDemo||!isDemoRecord(r));
   const rows=included.map(r=>derivePatient(r,settings)),ids=new Map();for(const row of rows)ids.set(row.id,(ids.get(row.id)||0)+1);
   for(const row of rows)if(ids.get(row.id)>1){row.eligibleMain=false;row.eligibleSensitivity=false;row.hardExclusionReasons.push('Trùng mã nghiên cứu trong bộ dữ liệu');row.exclusionReasons.push('Trùng mã nghiên cứu trong bộ dữ liệu');row.issues.push({severity:'error',field:'id',message:'Trùng mã nghiên cứu trong bộ dữ liệu; không đếm hai lần.',blocking:true});}
+  const sharedConflicts=duplicateAucPatients(included);for(const row of rows)markAucDuplicate(row,sharedConflicts);
   const main=rows.filter(r=>r.eligibleMain),extended=rows.filter(r=>r.eligibleSensitivity),onlySensitivity=extended.filter(r=>!r.eligibleMain),excluded=rows.filter(r=>!r.eligibleSensitivity),modelIds=(Array.isArray(settings.models)?settings.models:DEFAULT_SETTINGS.models).filter((id,i,a)=>MODEL_LABELS[id]&&a.indexOf(id)===i);
   const repsInput=number(options.bootstrap??settings.bootstrapReplicates),reps=repsInput===null?2000:Math.min(10000,Math.max(0,Math.floor(repsInput))),seed=number(settings.seed)??2027;
   const summaryCache=new Map();

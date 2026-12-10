@@ -29,6 +29,7 @@ export function validateRecord(record) {
   for (const row of record.creatinines) if (row.unit && !['mg/dL','umol/L'].includes(row.unit)) throw new HttpError(400, 'Đơn vị creatinin không hợp lệ.');
   for (const k of ['renalFollowup','quality']) if(record[k]!==undefined && (!record[k]||typeof record[k]!=='object'||Array.isArray(record[k]))) throw new HttpError(400, `Phần ${k} không hợp lệ.`);
   for (const v of [record.renalFollowup?.complete,record.quality?.discrepancyDetected,record.quality?.resolutionCompleted]) if(v!==undefined&&!FLAGS.has(v)) throw new HttpError(400,'Trạng thái theo dõi hoặc đối chiếu độc lập không hợp lệ.');
+  validateSharedResearch(record.sharedResearch);
   inspect(record);
   if (JSON.stringify(record).length > 350000) throw new HttpError(413, 'Phiếu vượt kích thước cho phép.');
   return structuredClone(record);
@@ -112,4 +113,27 @@ export async function handleApi(request, store, actor) {
   } catch(error) {
     return json({error:error.status?error.message:'Chưa hoàn tất yêu cầu lưu. Dữ liệu trên máy vẫn được giữ để thử lại.'},error.status || 500);
   }
+}
+
+
+function validateSharedResearch(s){
+ if(s===undefined)return;
+ if(!s||typeof s!=='object'||Array.isArray(s))throw new HttpError(400,'Dữ liệu nghiên cứu chung không hợp lệ.');
+ if(s.patientCode!==undefined&&s.patientCode!==''&&(typeof s.patientCode!=='string'||!/^[A-Za-z0-9][A-Za-z0-9-]{0,47}$/.test(s.patientCode)))throw new HttpError(400,'Mã người bệnh dùng chung chỉ gồm chữ, số và gạch ngang, tối đa 48 ký tự.');
+ if(s.aucScope!==undefined&&!['','candidate','bayesian_only'].includes(s.aucScope))throw new HttpError(400,'Phân luồng AUC không hợp lệ.');
+ if(s.otherAdministration!==undefined&&!['','continuous','other'].includes(s.otherAdministration))throw new HttpError(400,'Kiểu truyền bổ sung không hợp lệ.');
+ for(const k of ['bayesianUse','rrtDuringEpisode','ecmoDuringEpisode'])if(s[k]!==undefined&&!FLAGS.has(s[k]))throw new HttpError(400,'Cờ nghiên cứu chung không hợp lệ: '+k);
+ for(const k of ['concentrations','rrtEvents','ecmoEvents','covariates']){
+  if(s[k]===undefined)continue;
+  if(!Array.isArray(s[k])||s[k].length>500||s[k].some(x=>!x||typeof x!=='object'||Array.isArray(x)))throw new HttpError(400,'Bảng bổ sung '+k+' không hợp lệ hoặc quá 500 dòng.');
+  for(const row of s[k]){
+   for(const key of ['valueMgL','lloq','uloq','bloodFlowMlMin','dialysateMlH','replacementMlH','netUltrafiltrationMlH','effluentMlH','flowLMin','weightKg','albuminGL','urineMl24h','fluidBalanceMl24h']){
+    const v=row[key];if(v===undefined||v===null||v==='')continue;
+    if(typeof v==='boolean'||String(v).trim()===''||!Number.isFinite(Number(v))||(key!=='fluidBalanceMl24h'&&Number(v)<0))throw new HttpError(400,'Giá trị bổ sung không hợp lệ: '+key);
+   }
+   for(const flag of ['ongoing','ventilation','vasopressors'])if(row[flag]!==undefined&&!FLAGS.has(row[flag]))throw new HttpError(400,'Cờ theo dõi không hợp lệ: '+flag);
+   if(row.qualifier!==undefined&&!['','quantified','below_lloq','above_uloq','unknown'].includes(row.qualifier))throw new HttpError(400,'Trạng thái mẫu nồng độ không hợp lệ.');
+   if(row.type!==undefined&&!['','peak','trough','random','steady','unknown'].includes(row.type))throw new HttpError(400,'Loại mẫu nồng độ không hợp lệ.');
+  }
+ }
 }
