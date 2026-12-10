@@ -29,7 +29,7 @@ function previewApp(s){
 }
 
 function pagesAllowedAction(action){
- return typeof action==='string'&&(['new','demo','exit-demo','navigate-records','reload','templates','excel','export-data','report-docx','report-html','backup','bayes-run','bayes-report','bayes-json','bayes-csv','bayes-template-json','bayes-feasibility','shared-export'].includes(action)||action.startsWith('lab-pane:')||action.startsWith('shared-csv:')||action.startsWith('bayes-template-csv:'));
+ return typeof action==='string'&&(['new','demo','exit-demo','navigate-records','reload','templates','excel','export-data','report-docx','report-html','backup','bayes-run','bayes-report','bayes-json','bayes-csv','bayes-template-json','bayes-feasibility','shared-export','refresh-results'].includes(action)||action.startsWith('lab-pane:')||action.startsWith('shared-csv:')||action.startsWith('bayes-template-csv:'));
 }
 
 function protectPagesControls(){

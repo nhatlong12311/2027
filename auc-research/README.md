@@ -127,3 +127,7 @@ Xem [cách bật GitHub Pages](docs/GITHUB-PAGES.md). Workflow chỉ phát hành
 
 ## Supabase lưu trữ riêng
 Xem [kích hoạt tài khoản và lưu trữ](docs/SUPABASE-LIVE.md). Bản Pages dùng đăng nhập để mở kho, không lưu hồ sơ bệnh nhân trên GitHub.
+
+
+## Tiến độ tự cập nhật
+Xem [cơ chế cập nhật kết quả](docs/PROGRESSIVE-RESULTS.md). Kết quả và bản thảo tính từ hồ sơ đã lưu khi mở phân hệ, giữ riêng hai nghiên cứu.
