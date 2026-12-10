@@ -1,10 +1,14 @@
-# Nghiên cứu vancomycin AUC ICU — 2027
+# PharmaDesk · Vancomycin Research 2027
 
-Biểu mẫu nhập liệu, kiểm tra chất lượng, phân tích dược động học, so sánh phương trình độ thanh thải và xuất bản thảo nghiên cứu theo đề cương ICU Bệnh viện Đa khoa Đồng Nai.
+Một lần nhập liệu cho hai nghiên cứu độc lập: kiểm định Pop-PK/Bayesian và AUC ICU. Giao diện chính theo phong cách PharmaDesk gốc, thanh phân hệ ngang, bảng tiến độ chung và sổ đợt điều trị. Các bộ phân tích và cơ chế lưu giữ nguyên.
 
 **[Mở trang nghiên cứu riêng tư](https://vancomycin-auc-icu-2027-nhatlong.bountifulhornbill2.chatgpt.site)**
 
 Phân hệ này độc lập với bộ phiếu nghiên cứu ngừng sớm vancomycin đã có ở thư mục gốc của repo. Mỗi bệnh nhân được nhập bằng mã nghiên cứu, không dùng họ tên hoặc mã bệnh án.
+
+## Hai nghiên cứu, một lần nhập dữ liệu
+
+Mục **Bayesian · dữ liệu chung** bổ sung sổ đợt dùng chung, phân luồng AUC/Bayesian, nồng độ bổ sung, nhật ký RRT/CRRT/ECMO và xuất JSON/CSV chuẩn hóa. Xem [hướng dẫn và phạm vi tích hợp](docs/TICH-HOP-HAI-NGHIEN-CUU.md). Hồ sơ chỉ Bayesian không vào mẫu số AUC. Đã nối bộ tính ứng viên Bae 2019 (hai ngăn, không RRT/ECMO) và kiểm định mẫu giữ lại xem trước theo đề cương v0.3; chưa thẩm định lâm sàng hoặc tích hợp trực tiếp site PharmaDesk cũ. Xem [hướng dẫn Bayesian v0.3](docs/BAYESIAN-V03.md). Không đẩy dữ liệu bệnh nhân lên GitHub.
 
 ## Bắt đầu sử dụng
 
@@ -102,3 +106,16 @@ npm run build
 `npm test` kiểm tra PK, thống kê, Carkeet, Lu, chất lượng dữ liệu, lưu/nhập và xuất báo cáo. Có tham chiếu độc lập bằng tích phân ODE, SciPy và NumPy/QR cho những phép tính quan trọng; Carkeet được kiểm tra từ n=2 đến n=10.001 và ví dụ PEFR trong bài gốc. Tất cả dữ liệu kiểm thử là giả lập. Kiểm thử không thay thế thẩm định lâm sàng.
 
 `npm run build` tạo Worker ESM độc lập cùng migration D1. Chỉ bản phát hành với danh tính Sites mới cho phép lưu trực tuyến. `npm run dev` là môi trường phát triển dùng dữ liệu cục bộ riêng, không dùng cho triển khai công khai.
+
+
+
+## Cập nhật phạm vi 11/12/2026
+Theo xác nhận người nghiên cứu: hiện chỉ thu thập người lớn ICU và ngoài ICU, không lọc máu (IHD/CRRT/SLED/PD), không ECMO. Các trường vẫn được giữ để tương thích dữ liệu/mở rộng sau; không mặc định cờ chưa biết thành Không. Đợt có RRT/ECMO được đưa vào outside_scope của Bayesian, không vào hiệu năng. Suy thận chưa lọc máu không tự loại. AUC giữ nguyên đề cương gốc. Bổ sung dashboard tính khả thi theo nhóm, tháng bắt đầu đã xác minh, người/đợt, TDM, giờ kết quả, mẫu kiểm duyệt, cặp có mẫu về sau và lịch liều; chỉ là số đếm dữ liệu lưu, không thay mẫu số HIS. Ghi nhận sửa đổi phạm vi trong hồ sơ phê duyệt trước khi khóa. Không xem các prior dành riêng RRT/ECMO là điều kiện hoàn thành giai đoạn hiện tại.
+
+
+## Giao diện PharmaDesk
+Bản tích hợp dùng bảng màu và cấu trúc điều hướng từ `nhatlong12311/pharmadesk-goc/ui/assets/theme.css` và `workspace.css`, cùng các phân hệ nhập liệu theo nghiên cứu Bayesian. Site Bayesian riêng tư cũ không truy cập được để kiểm tra từng điểm ảnh; đây là giao diện tái dựng, không phải bản sao nguyên trạng. Không tải font từ dịch vụ ngoài, không sao chép tệp font; dùng Mulish nếu đã có trên thiết bị và font hệ thống dự phòng. `#records` là sổ tất cả đợt, `#bayesian` là tính khả thi và kiểm định, `#results` là AUC (có các tab tiến độ/sàng lọc/so sánh/bản thảo), `#exports` là dữ liệu và báo cáo. Trong hồ sơ, bước 4 có các tab Nồng độ, Creatinin & theo dõi, Mở rộng RRT/ECMO. Không thay số bước trong nháp cũ. Không đổi mã đợt, cơ sở dữ liệu, API, phương trình PK hoặc tiêu chuẩn phân tích. Không dùng GitHub Pages công khai để lưu dữ liệu bệnh nhân. Bản build worker kiểm tra cả tài nguyên giao diện và API khóa prior. Cần deploy vào máy chủ riêng tư đã được phê duyệt mới nhập dữ liệu thật.
+
+
+### Giao diện theo ảnh tham chiếu Bayesian (11/12/2026)
+Trang tổng quan được chỉnh theo ảnh cung cấp: logo PharmaDesk, menu viên thuốc 5 mục ở giữa, bốn thẻ (đợt, người duy nhất, mẫu nồng độ, bản ghi nháp trên máy chủ), dải tiến độ, hướng dẫn bắt đầu, nơi lưu dữ liệu và đợt cập nhật gần đây. Nháp trình duyệt hiển thị riêng; trạng thái kết nối/lưu và các số đếm lấy từ dữ liệu thật hoặc phiên minh họa. Mục Tiến độ & kết quả chứa hai nghiên cứu độc lập; các route AUC cũ vẫn truy cập được. Thiết lập qua nút bánh răng, giờ UTC+07:00. Tái dựng từ ảnh tổng quan; các trang khác kế thừa giao diện, chưa có ảnh tham chiếu riêng. Không thay thuật toán, dữ liệu hoặc API. Kiểm thử DOM giả lập kiểm tra render và route, không phải kiểm tra ảnh chụp trình duyệt.

@@ -1,3 +1,4 @@
+import {aucScreeningRecords,duplicateAucPatients,markAucDuplicate} from './shared-research.js';
 import { carkeetLimits, carkeetFactors } from './statistics-exact.js';
 import {pilotSampleSizePlanning} from './sample-size.js';
 /**
@@ -103,10 +104,20 @@ export function derivePatient(record={},settings={}) {
   if(interval&&(interval<2||interval>168))hardIssue('regimen.intervalH','Khoảng cách liều cần nằm trong 2–168 giờ.');
   const dailyDoseMg=dose&&interval?dose*24/interval:null;
   const peakTime=parseTime(t.peakTime),troughTime=parseTime(t.troughTime),nextTime=parseTime(t.nextDoseStart);
-  const peak=positive(t.peakMgL),trough=positive(t.troughMgL),seq=number(t.doseSequence);
+  const verifiedTdmValue=(type)=>{
+    const m=record.sharedResearch?.[type+'Meta']||{},value=positive(t[type+'MgL']);
+    if((m.qualifier&&m.qualifier!=='quantified')||(m.resultStatus&&m.resultStatus!=='final')||(m.timingQuality&&m.timingQuality!=='actual')||(m.drawSite&&['ECMO_drainage','ECMO_return','pre_RRT_filter','post_RRT_filter'].includes(m.drawSite))){
+      hardIssue('tdm.'+type+'MgL','Mẫu '+(type==='peak'?'đỉnh':'đáy')+' có trạng thái, vị trí hoặc giờ lấy mẫu không phù hợp; không dùng như định lượng hệ thống hợp lệ.');return null;
+    }
+    const lo=number(m.lloq),hi=number(m.uloq);if(value!==null&&((lo!==null&&value<lo)||(hi!==null&&value>hi))){hardIssue('tdm.'+type+'MgL','Mẫu nằm ngoài giới hạn định lượng riêng.');return null;}
+    return value;
+  };
+  const peak=verifiedTdmValue('peak'),trough=verifiedTdmValue('trough'),seq=number(t.doseSequence);
   for(const [field,val,label] of [['peakTime',peakTime,'giờ mẫu đỉnh'],['troughTime',troughTime,'giờ mẫu đáy'],['nextDoseStart',nextTime,'giờ bắt đầu liều kế tiếp'],['peakMgL',peak,'nồng độ đỉnh'],['troughMgL',trough,'nồng độ đáy'],['doseSequence',seq,'thứ tự liều lấy mẫu']])if(val===null)missing('tdm.'+field,'Thiếu hoặc không hợp lệ: '+label+'.');
   if(seq!==null&&(!Number.isInteger(seq)||seq<1))hardIssue('tdm.doseSequence','Thứ tự liều phải là số nguyên dương.');
   let invalidHistory=false;
+  if((record.sharedResearch?.unknownDoseEvents||[]).length){invalidHistory=true;hardIssue('doses','Có sự kiện liều chưa xác nhận thực truyền.');}
+  const deliveredIds=(record.doses||[]).map(d=>d?.doseEventId).filter(Boolean);if(new Set(deliveredIds).size!==deliveredIds.length){invalidHistory=true;hardIssue('doses','Có liều nhiều đoạn truyền; phương trình AUC hiện tại yêu cầu một khoảng truyền đã xác nhận cho mỗi liều.');}
   const doses=(Array.isArray(record.doses)?record.doses:[]).map((d,i)=>{
     d=d&&typeof d==='object'?d:{};
     const a={sequence:number(d.sequence),amountMg:positive(d.amountMg),start:parseTime(d.start),end:parseTime(d.end),timeSource:d.timeSource};
@@ -389,9 +400,10 @@ function breakdowns(records){
 
 export function analyzeStudy(inputRecords=[],settings={},options={}) {
   settings={...DEFAULT_SETTINGS,...settings};
-  const includeDemo=options.includeDemo===true,all=Array.isArray(inputRecords)?inputRecords.filter(r=>r&&typeof r==='object'):[],isDemoRecord=r=>r.isDemo===true||/^AUC-DEMO(?:-|$)/i.test(r.id||''),included=all.filter(r=>includeDemo||!isDemoRecord(r));
+  const includeDemo=options.includeDemo===true,all=Array.isArray(inputRecords)?inputRecords.filter(r=>r&&typeof r==='object'):[],isDemoRecord=r=>r.isDemo===true||/^AUC-DEMO(?:-|$)/i.test(r.id||''),included=aucScreeningRecords(all).filter(r=>includeDemo||!isDemoRecord(r));
   const rows=included.map(r=>derivePatient(r,settings)),ids=new Map();for(const row of rows)ids.set(row.id,(ids.get(row.id)||0)+1);
   for(const row of rows)if(ids.get(row.id)>1){row.eligibleMain=false;row.eligibleSensitivity=false;row.hardExclusionReasons.push('Trùng mã nghiên cứu trong bộ dữ liệu');row.exclusionReasons.push('Trùng mã nghiên cứu trong bộ dữ liệu');row.issues.push({severity:'error',field:'id',message:'Trùng mã nghiên cứu trong bộ dữ liệu; không đếm hai lần.',blocking:true});}
+  const sharedConflicts=duplicateAucPatients(included);for(const row of rows)markAucDuplicate(row,sharedConflicts);
   const main=rows.filter(r=>r.eligibleMain),extended=rows.filter(r=>r.eligibleSensitivity),onlySensitivity=extended.filter(r=>!r.eligibleMain),excluded=rows.filter(r=>!r.eligibleSensitivity),modelIds=(Array.isArray(settings.models)?settings.models:DEFAULT_SETTINGS.models).filter((id,i,a)=>MODEL_LABELS[id]&&a.indexOf(id)===i);
   const repsInput=number(options.bootstrap??settings.bootstrapReplicates),reps=repsInput===null?2000:Math.min(10000,Math.max(0,Math.floor(repsInput))),seed=number(settings.seed)??2027;
   const summaryCache=new Map();

@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS } from '../public/engine.js';
+import {validBayesianPlan} from '../public/bayesian-validation.js';
 
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 export const RECORD_ID = /^AUC-[A-Za-z0-9-]{1,32}$/;
@@ -29,6 +30,7 @@ export function validateRecord(record) {
   for (const row of record.creatinines) if (row.unit && !['mg/dL','umol/L'].includes(row.unit)) throw new HttpError(400, 'Đơn vị creatinin không hợp lệ.');
   for (const k of ['renalFollowup','quality']) if(record[k]!==undefined && (!record[k]||typeof record[k]!=='object'||Array.isArray(record[k]))) throw new HttpError(400, `Phần ${k} không hợp lệ.`);
   for (const v of [record.renalFollowup?.complete,record.quality?.discrepancyDetected,record.quality?.resolutionCompleted]) if(v!==undefined&&!FLAGS.has(v)) throw new HttpError(400,'Trạng thái theo dõi hoặc đối chiếu độc lập không hợp lệ.');
+  validateSharedResearch(record.sharedResearch);
   inspect(record);
   if (JSON.stringify(record).length > 350000) throw new HttpError(413, 'Phiếu vượt kích thước cho phép.');
   return structuredClone(record);
@@ -39,6 +41,7 @@ const DATA_SETTING_KEYS=['screeningTotalIcuVancomycin','screeningWithTdmPair','s
 export function validateSettings(settings, previous) {
   if(!settings || typeof settings !== 'object' || Array.isArray(settings)) throw new HttpError(400, 'Cấu hình không hợp lệ.');
   inspect(settings);
+  validateBayesianLock(settings.bayesianPlan,previous?.bayesianPlan);
   if(settings.bootstrapReplicates !== undefined && (!Number.isInteger(Number(settings.bootstrapReplicates)) || +settings.bootstrapReplicates < 200 || +settings.bootstrapReplicates > 10000)) throw new HttpError(400, 'Số lần bootstrap phải từ 200 đến 10.000.');
   if(settings.targetN !== undefined && (!Number.isInteger(Number(settings.targetN)) || +settings.targetN < 1 || +settings.targetN > 100000)) throw new HttpError(400, 'Cỡ mẫu mục tiêu không hợp lệ.');
   if(settings.pilotPower !== undefined && (!(Number(settings.pilotPower)>0&&Number(settings.pilotPower)<1)))throw new HttpError(400,'Lực thống kê thí điểm phải nằm giữa 0 và 1.');
@@ -112,4 +115,43 @@ export async function handleApi(request, store, actor) {
   } catch(error) {
     return json({error:error.status?error.message:'Chưa hoàn tất yêu cầu lưu. Dữ liệu trên máy vẫn được giữ để thử lại.'},error.status || 500);
   }
+}
+
+
+function validateSharedResearch(s){
+ if(s===undefined)return;
+ if(!s||typeof s!=='object'||Array.isArray(s))throw new HttpError(400,'Dữ liệu nghiên cứu chung không hợp lệ.');
+ if(s.patientCode!==undefined&&s.patientCode!==''&&(typeof s.patientCode!=='string'||!/^[A-Za-z0-9][A-Za-z0-9-]{0,47}$/.test(s.patientCode)))throw new HttpError(400,'Mã người bệnh dùng chung chỉ gồm chữ, số và gạch ngang, tối đa 48 ký tự.');
+ if(s.sourceEpisodeId!==undefined&&s.sourceEpisodeId!==''&&(typeof s.sourceEpisodeId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9-]{0,47}$/.test(s.sourceEpisodeId)))throw new HttpError(400,'Mã đợt nguồn phải là mã giả danh chữ/số/gạch ngang.');
+ if(s.aucScope!==undefined&&!['','candidate','bayesian_only','pending'].includes(s.aucScope))throw new HttpError(400,'Phân luồng AUC không hợp lệ.');
+ if(s.otherAdministration!==undefined&&!['','continuous','other'].includes(s.otherAdministration))throw new HttpError(400,'Kiểu truyền bổ sung không hợp lệ.');
+ for(const k of ['bayesianUse','rrtDuringEpisode','ecmoDuringEpisode','rrtAtStart','ecmoAtStart','episodeStartReviewed','shiftedDates','firstPairReviewed'])if(s[k]!==undefined&&!FLAGS.has(s[k]))throw new HttpError(400,'Cờ nghiên cứu chung không hợp lệ: '+k);
+ for(const k of ['peakMeta','troughMeta','baeReview']){
+  if(s[k]!==undefined&&(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k])))throw new HttpError(400,'Thông tin bổ sung '+k+' không hợp lệ.');
+ }
+ if(s.baeReview){for(const k of ['drugFree','constantPk'])if(s.baeReview[k]!==undefined&&!FLAGS.has(s.baeReview[k]))throw new HttpError(400,'Xác nhận mô hình không hợp lệ.');}
+ for(const m of [s.peakMeta,s.troughMeta,...(Array.isArray(s.concentrations)?s.concentrations:[])].filter(Boolean)){
+   if(m.resultStatus!==undefined&&!['','final','corrected','cancelled','unknown'].includes(m.resultStatus))throw new HttpError(400,'Trạng thái kết quả không hợp lệ.');
+   if(m.timingQuality!==undefined&&!['','actual','estimated','unknown'].includes(m.timingQuality))throw new HttpError(400,'Chất lượng giờ lấy mẫu không hợp lệ.');
+   if(m.qualifier!==undefined&&!['','quantified','below_lloq','above_uloq','unknown'].includes(m.qualifier))throw new HttpError(400,'Trạng thái định lượng không hợp lệ.');
+ }
+ for(const k of ['concentrations','rrtEvents','ecmoEvents','covariates','omittedDoses','wardEvents','unknownDoseEvents','otherObservations']){
+  if(s[k]===undefined)continue;
+  if(!Array.isArray(s[k])||s[k].length>500||s[k].some(x=>!x||typeof x!=='object'||Array.isArray(x)))throw new HttpError(400,'Bảng bổ sung '+k+' không hợp lệ hoặc quá 500 dòng.');
+  for(const row of s[k]){
+   for(const key of ['valueMgL','lloq','uloq','bloodFlowMlMin','dialysateMlH','replacementMlH','netUltrafiltrationMlH','effluentMlH','flowLMin','replacementPreMlH','replacementPostMlH','deliveredEffluentMl','filterSurfaceM2','downtimeBeforeMin','weightKg','albuminGL','urineMl24h','fluidBalanceMl24h']){
+    const v=row[key];if(v===undefined||v===null||v==='')continue;
+    if(typeof v==='boolean'||String(v).trim()===''||!Number.isFinite(Number(v))||(key!=='fluidBalanceMl24h'&&Number(v)<0))throw new HttpError(400,'Giá trị bổ sung không hợp lệ: '+key);
+   }
+   for(const flag of ['ongoing','ventilation','vasopressors','filterChangeAtStart','circuitChangeAtStart','oxygenatorChangeAtStart'])if(row[flag]!==undefined&&!FLAGS.has(row[flag]))throw new HttpError(400,'Cờ theo dõi không hợp lệ: '+flag);
+   if(row.qualifier!==undefined&&!['','quantified','below_lloq','above_uloq','unknown'].includes(row.qualifier))throw new HttpError(400,'Trạng thái mẫu nồng độ không hợp lệ.');
+   if(row.type!==undefined&&!['','peak','trough','random','steady','unknown'].includes(row.type))throw new HttpError(400,'Loại mẫu nồng độ không hợp lệ.');
+  }
+ }
+}
+
+function validateBayesianLock(next,previous){
+ if(previous&&JSON.stringify(next)!==JSON.stringify(previous))throw new HttpError(409,'Kế hoạch Bayesian đã khóa. Giữ nguyên để không chọn mô hình sau khi mở tập kiểm định; sửa đổi cần phiên bản nghiên cứu mới.');
+ if(next===undefined)return;
+ if(!validBayesianPlan(next))throw new HttpError(400,'Kế hoạch Bayesian chưa đủ xác nhận và tham chiếu nguồn.');
 }

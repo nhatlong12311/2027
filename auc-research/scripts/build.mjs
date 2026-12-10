@@ -8,7 +8,11 @@ const assets={};
 for(const file of await readdir(resolve(root,'public'))){const binary=['.xlsx','.png'].includes(extname(file));const data=await readFile(resolve(root,'public',file));assets['/'+file]={body:data.toString(binary?'base64':'utf8'),type:mime[extname(file)]||'application/octet-stream',binary};}
 assets['/']=assets['/index.html'];
 const { DEFAULT_SETTINGS } = await import('../public/engine.js');
-let engine='const DEFAULT_SETTINGS='+JSON.stringify(DEFAULT_SETTINGS)+';';
+const {clock,SPLIT,BAE_ID,validBayesianPlan}=await import('../public/bayesian-validation.js');
+const {MODEL_IDS}=await import('../public/candidate-models.js');
+// Inline the exact shared plan validator and its dependencies, not an unresolved stripped import.
+const planValidator='const validBayesianPlan=(()=>{const BAE_ID='+JSON.stringify(BAE_ID)+',MODEL_IDS='+JSON.stringify(MODEL_IDS)+',SPLIT='+JSON.stringify(SPLIT)+';'+clock.toString()+';return '+validBayesianPlan.toString()+';})();';
+let engine='const DEFAULT_SETTINGS='+JSON.stringify(DEFAULT_SETTINGS)+';\n'+planValidator;
 let api=await readFile(resolve(root,'server/api.js'),'utf8');
 let storage=await readFile(resolve(root,'server/cloud-store.js'),'utf8');
 api=api.replace(/^import .*;\n/gm,'');storage=storage.replace(/^import .*;\n/gm,'');
