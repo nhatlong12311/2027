@@ -27,3 +27,7 @@ Site PharmaDesk nghiên cứu Bayesian: https://pharmadesk-vanco-research-2634.b
 Cần kiểm tra mã nguồn hoặc một **tệp xuất trống/giả lập** của site PharmaDesk (không có dữ liệu bệnh nhân), đối chiếu ánh xạ từng trường. Nếu có dữ liệu nhập ở site cũ, sao lưu riêng và chuyển đổi có kiểm tra mã người bệnh, episodeId, thời gian, đơn vị và số dòng; không ghi đè hoặc đồng bộ tự động. Chỉ đưa mã nguồn, tài liệu và kiểm thử lên GitHub. Chỉ triển khai nhập hồ sơ thật trên hạ tầng đã được bệnh viện phê duyệt, sau chấp thuận khoa học/đạo đức cho cả hai nghiên cứu.
 
 Khóa đề cương Bayesian độc lập: model Pop-PK và prior xác minh bài gốc theo từng quần thể; chia tập phát triển/thẩm định theo **người bệnh**, không theo nồng độ; dự báo a priori và a posteriori dùng mẫu giữ lại theo thời gian (không dùng mẫu đích để fit), đánh giá sai số, độ chệch, chính xác, độ bao phủ, calibration, AUC phù hợp và phân tầng RRT/ECMO. Kết quả bài báo và phần mềm kê liều chỉ hình thành sau kiểm định thực tế, không được suy ra từ tỷ lệ đủ dữ liệu. Nếu dùng lại quần thể AUC, báo cáo rõ giao nhau và tránh diễn giải như hai bộ dữ liệu độc lập.
+
+
+## Cập nhật giai đoạn 2
+Đã khôi phục tài liệu và Python starter gốc; xem [tích hợp Bayesian v0.3](BAYESIAN-V03.md) để biết tính năng mới và phần còn thiếu. Các nhận định chưa có engine ở trên mô tả giai đoạn 1 trước cập nhật.

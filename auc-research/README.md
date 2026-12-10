@@ -8,7 +8,7 @@ Phân hệ này độc lập với bộ phiếu nghiên cứu ngừng sớm vanc
 
 ## Hai nghiên cứu, một lần nhập dữ liệu
 
-Mục **Bayesian · dữ liệu chung** bổ sung sổ đợt dùng chung, phân luồng AUC/Bayesian, nồng độ bổ sung, nhật ký RRT/CRRT/ECMO và xuất JSON/CSV chuẩn hóa. Xem [hướng dẫn và phạm vi tích hợp](docs/TICH-HOP-HAI-NGHIEN-CUU.md). Hồ sơ chỉ Bayesian không vào mẫu số AUC. Bộ phân tích Bayesian chưa được thẩm định/tích hợp; chưa tương thích tự động với định dạng site PharmaDesk cũ. Không đẩy dữ liệu bệnh nhân lên GitHub.
+Mục **Bayesian · dữ liệu chung** bổ sung sổ đợt dùng chung, phân luồng AUC/Bayesian, nồng độ bổ sung, nhật ký RRT/CRRT/ECMO và xuất JSON/CSV chuẩn hóa. Xem [hướng dẫn và phạm vi tích hợp](docs/TICH-HOP-HAI-NGHIEN-CUU.md). Hồ sơ chỉ Bayesian không vào mẫu số AUC. Đã nối bộ tính ứng viên Bae 2019 (hai ngăn, không RRT/ECMO) và kiểm định mẫu giữ lại xem trước theo đề cương v0.3; chưa thẩm định lâm sàng hoặc tích hợp trực tiếp site PharmaDesk cũ. Xem [hướng dẫn Bayesian v0.3](docs/BAYESIAN-V03.md). Không đẩy dữ liệu bệnh nhân lên GitHub.
 
 ## Bắt đầu sử dụng
 

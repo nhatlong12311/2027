@@ -1,0 +1,48 @@
+{
+  "version": "research-candidate-registry-v0.2",
+  "sourceArchive": "vanco_research_starter.zip, 04/12/2026",
+  "models": [
+    {
+      "id": "bae2019_table2_nonrrt_reconstruction_v0.1",
+      "status": "browser_research_reconstruction_quantified_only",
+      "source": "https://www.mdpi.com/1999-4923/11/5/224",
+      "parameters": "CL=2.82*(CrCl/72)^0.836; Vc=31.8; Q=11.7; Vp=75.4*WT/60; lognormal eta CL and Vp",
+      "omegaDiagonal": [
+        0.6851472664069169,
+        0.2167745119743332
+      ],
+      "sigmaProportional": 0.253,
+      "limitations": "Covariance zero inferred from final table, actual-weight CG explicitly reviewed, constant PK, known drug-free initial state, no RRT/ECMO, no censored fit in browser, no posterior distribution.",
+      "remaining": "Original author-code audit and local validation"
+    },
+    {
+      "id": "goti2018_candidate",
+      "status": "not_implemented",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/29470227/",
+      "remaining": "Corrected table and CG preprocessing"
+    },
+    {
+      "id": "tong2026_crrt_candidate",
+      "status": "not_implemented",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/41510782/",
+      "remaining": "Omega, residual model, CKD-EPI/FFM and author code"
+    },
+    {
+      "id": "ulldemolins2026_rrt_candidate",
+      "status": "not_implemented",
+      "source": "https://link.springer.com/article/10.1186/s13054-026-06226-z",
+      "remaining": "Full covariance, residual equations, transitions and source code"
+    },
+    {
+      "id": "cheng_asap_ecmo2022_candidate",
+      "status": "not_implemented",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8771579/",
+      "remaining": "Original nonparametric support points and weights"
+    },
+    {
+      "id": "ihd_branch",
+      "status": "not_implemented",
+      "remaining": "Session-specific model audit"
+    }
+  ]
+}
