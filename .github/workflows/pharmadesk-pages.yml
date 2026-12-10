@@ -9,6 +9,7 @@ on:
       - 'auc-research/scripts/build-live.mjs'
       - 'auc-research/server/supabase-*.js'
       - 'auc-research/tests/supabase-*.test.mjs'
+      - 'auc-research/tests/progressive-results.test.mjs'
       - 'auc-research/tests/pages-preview.test.mjs'
       - 'auc-research/package.json'
       - '.github/workflows/pharmadesk-pages.yml'
