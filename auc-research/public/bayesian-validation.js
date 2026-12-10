@@ -106,7 +106,7 @@ function sampleRows(r){
   const meta=s[type+"Meta"]||{};
   raw.push({...meta,id:meta.sampleId||r.id+"-first-"+type,type,time:t[type+"Time"],valueMgL:t[type+"MgL"],assay:meta.assay||t.assay,lloq:meta.lloq??t.lloq,uloq:meta.uloq??t.uloq,firstPair:true});
  }
- for(const [i,x] of (s.concentrations||[]).entries())if(x&&(x.time||x.valueMgL!==""&&x.valueMgL!==null&&x.valueMgL!==undefined))raw.push({...x,id:x.sampleId||r.id+"-extra-"+(i+1),firstPair:false});
+ for(const [i,x] of (s.concentrations||[]).entries())if(x&&(x.sampleId||x.time||x.valueMgL!==""&&x.valueMgL!==null&&x.valueMgL!==undefined))raw.push({...x,id:x.sampleId||r.id+"-extra-"+(i+1),firstPair:false});
  const rows=raw.map(x=>({
   id:String(x.id),type:x.type||"unknown",time:clock(x.time),available:clock(x.availableTime),value:nval(x.valueMgL),quantifier:x.qualifier==="quantified"?"equal":x.qualifier==="below_lloq"?"less_than":x.qualifier==="above_uloq"?"greater_than":"unknown",timingQuality:x.timingQuality||"unknown",drawSite:x.drawSite||"unknown",resultStatus:x.resultStatus||"unknown",firstPair:x.firstPair,doseEventId:x.doseEventId||"",rrtPhase:x.rrtPhase||"",supportSessionId:x.supportSessionId||"",assay:x.assay||"",lloq:nval(x.lloq),uloq:nval(x.uloq),source:x.sourceRecord||"",notes:x.notes||""
  }));
@@ -126,7 +126,7 @@ function cohortPlan(records,{includeDemo=false}={}){
   const s=r.sharedResearch||{},t=therapyStart(r),code=person(r),age=nval(r.patient?.age);
   let status="unresolved";
   if(s.bayesianUse==="no")status="not_selected";
-  else if(s.bayesianUse!=="yes"||!code||!(age>=18)||s.episodeStartReviewed!=="yes"||s.shiftedDates!=="no"||t===null)status="unresolved";
+  else if(s.bayesianUse!=="yes"||!code||!(age>=18)||s.episodeStartReviewed!=="yes"||s.shiftedDates!=="no"||t===null||(s.sourceTherapyStart&&clock(s.sourceTherapyStart)!==t))status="unresolved";
   else if(t<start||t>=end)status="out_of_window";
   else status=t<cut?"development":"temporal_test";
   return {episodeId:r.id,patientCode:code,start:t,status,tdmSamples:sampleRows(r).length,usableSamples:sampleRows(r).filter(x=>x.usable).length,firstWard:s.initialWard||"",rrtAtStart:s.rrtAtStart||"unknown",ecmoAtStart:s.ecmoAtStart||"unknown"};
@@ -248,3 +248,19 @@ function analyzeBayesian(records,{includeDemo=false,bootstrap=2000,lockedPlan=nu
 function validBayesianPlan(p){return !!p&&typeof p==='object'&&p.version==='bae-preview-1'&&p.modelId===BAE_ID&&p.windowStart===SPLIT.start&&p.cutoff===SPLIT.cut&&p.windowEnd===SPLIT.end&&p.bootstrap===2000&&p.lockedAt&&clock(p.lockedAt)!==null&&typeof p.investigator==='string'&&p.investigator.trim().length>0&&typeof p.approvalRef==='string'&&p.approvalRef.trim().length>0&&typeof p.auditRef==='string'&&p.auditRef.trim().length>=5&&p.declaredBeforeTest===true;}
 function makeBayesianPlan({investigator,approvalRef,auditRef,declaredBeforeTest,lockedAt=new Date().toISOString()}){const p={version:'bae-preview-1',modelId:BAE_ID,windowStart:SPLIT.start,cutoff:SPLIT.cut,windowEnd:SPLIT.end,bootstrap:2000,lockedAt,investigator,approvalRef,auditRef,declaredBeforeTest};if(!validBayesianPlan(p))throw Error('Kế hoạch cần người phụ trách, mã phê duyệt, tham chiếu audit và xác nhận chốt trước khi mở tập kiểm định.');return p;}
 export {validBayesianPlan,makeBayesianPlan,BAE_ID,BAE_SOURCE,baeTypical,baeIndividual,twoCompartmentConcentration,twoCompartmentAuc,fitBae,sampleRows,cohortPlan,reviewedContext,tasksForRecord,summarizePredictions,analyzeBayesian};
+
+export function createBayesianDemoRecords(){
+ const results=[];
+ const isoAt=(day,h)=>new Date(Date.parse(day+'T00:00:00+07:00')+h*HOUR).toISOString();
+ for(let i=0;i<4;i++){
+  const day=i===0?'2025-06-01':'2026-03-0'+(i+1),t=h=>isoAt(day,h),id='AUC-DEMO-BAYES-'+(i+1),p={age:55,sex:'male',weightKg:60,heightCm:165};
+  const d=[{start:0,end:1.5,amount:600},{start:12,end:13.5,amount:600},{start:24,end:25.5,amount:600}],typical=baeTypical(60,72),actual=baeIndividual(typical,[.14+i*.11,.04-i*.06]);
+  const values=i===0?[8.323048662374521,3.2999927220214578,7.54805646091814]:[3,11.5,35.5].map((h,j)=>twoCompartmentConcentration(actual,d,h)*(1+[.03,-.02,.06][j]));
+  const m=h=>({availableTime:t(h),qualifier:'quantified',timingQuality:'actual',drawSite:'peripheral',resultStatus:'final',rrtPhase:'no_RRT'});
+  const r={id,isDemo:true,schemaVersion:1,status:'reviewed',reviewedBy:'DEMO',reviewedAt:t(39),patient:p,eligibility:{adultIcu:i===0||i===2?'yes':'no',icuAtTdm:i===0||i===2?'yes':'no',firstEpisode:'yes',intermittent:'yes',priorVancomycin7d:'no',dialysis:'no',crrt:i===3?'yes':'no',ecmo:'no'},regimen:{maintenanceDoseMg:600,intervalH:12,historyComplete:'yes',historyCompleteThrough:t(40)},doses:d.map((x,j)=>({sequence:j+1,amountMg:x.amount,start:t(x.start+1),end:t(x.end+1),timeSource:'actual',note:'SYNTHETIC ONLY'})),creatinines:[{time:t(0),availableTime:t(.5),value:85*60/(72*72),unit:'mg/dL',timingQuality:'actual'}],renalFollowup:{},quality:{},tdm:{peakTime:t(4),peakMgL:values[0],troughTime:t(12.5),troughMgL:values[1],assay:'Giả lập',lloq:.1,uloq:100},notes:'DỮ LIỆU GIẢ LẬP; không phải hồ sơ bệnh nhân.',sharedResearch:{aucScope:'bayesian_only',bayesianUse:'yes',patientCode:'DEMO-B-'+(i+1),initialWard:i===0||i===2?'ICU':'Ngoài ICU',episodeStartReviewed:'yes',shiftedDates:'no',rrtDuringEpisode:i===3?'yes':'no',ecmoDuringEpisode:'no',rrtAtStart:i===3?'yes':'no',ecmoAtStart:'no',firstPairReviewed:'yes',peakMeta:m(4.5),troughMeta:m(13),baeReview:{constantPk:'yes',drugFree:'yes',initialBasis:'Ca giả lập độc lập bắt đầu drug-free',initialAvailableTime:t(.5),weightTime:t(0),baselineAvailableTime:t(.5),crclWeightRule:'actual'},concentrations:[{sampleId:id+'-holdout',time:t(36.5),valueMgL:values[2],type:'trough',...m(37)}],rrtEvents:[],ecmoEvents:[],wardEvents:[],covariates:[]}};
+  if(i===1){r.tdm.peakTime='';r.tdm.peakMgL='';r.sharedResearch.peakMeta={};r.sharedResearch.firstPairReviewed='no';}
+  if(i===3){r.sharedResearch.rrtEvents=[{modality:'CVVHD',start:t(1),end:t(40),supportSessionId:'DEMO-RRT',timingQuality:'actual',settingsBasis:'delivered_measured',effluentMlH:2000,effluentBasis:'measured'}];}
+  results.push(r);
+ }
+ return results;
+}

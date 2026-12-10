@@ -121,6 +121,7 @@ function validateSharedResearch(s){
  if(s===undefined)return;
  if(!s||typeof s!=='object'||Array.isArray(s))throw new HttpError(400,'Dữ liệu nghiên cứu chung không hợp lệ.');
  if(s.patientCode!==undefined&&s.patientCode!==''&&(typeof s.patientCode!=='string'||!/^[A-Za-z0-9][A-Za-z0-9-]{0,47}$/.test(s.patientCode)))throw new HttpError(400,'Mã người bệnh dùng chung chỉ gồm chữ, số và gạch ngang, tối đa 48 ký tự.');
+ if(s.sourceEpisodeId!==undefined&&s.sourceEpisodeId!==''&&(typeof s.sourceEpisodeId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9-]{0,47}$/.test(s.sourceEpisodeId)))throw new HttpError(400,'Mã đợt nguồn phải là mã giả danh chữ/số/gạch ngang.');
  if(s.aucScope!==undefined&&!['','candidate','bayesian_only','pending'].includes(s.aucScope))throw new HttpError(400,'Phân luồng AUC không hợp lệ.');
  if(s.otherAdministration!==undefined&&!['','continuous','other'].includes(s.otherAdministration))throw new HttpError(400,'Kiểu truyền bổ sung không hợp lệ.');
  for(const k of ['bayesianUse','rrtDuringEpisode','ecmoDuringEpisode','rrtAtStart','ecmoAtStart','episodeStartReviewed','shiftedDates','firstPairReviewed'])if(s[k]!==undefined&&!FLAGS.has(s[k]))throw new HttpError(400,'Cờ nghiên cứu chung không hợp lệ: '+k);
