@@ -23,7 +23,8 @@ source(file.path(thu_muc_ma, "03_dan_xuat.R"), encoding = "UTF-8")
 kiemtra <- bind_rows(
   tibble(study_id = character(), ma = character(), mo_ta = character()),
   loi(a, a$gio_den_t0 < 48 | a$gio_den_t0 > 72, "R04", "T0 nằm ngoài giờ 48-72 tính từ liều đầu"),
-  loi(a, a$nhom %in% 1 & gio(a$b06_lieucuoi_dt, a$t24) > 0, "R10", "Nhóm ngừng sớm nhưng liều cuối sau T24"),
+  loi(a, !a$tap_moc & !is.na(a$nhom_ghi), "T24", "Có G07 nhưng chưa xác nhận đủ điều kiện tại T24"),
+  loi(a, a$nhom_ghi %in% 1 & gio(a$b06_lieucuoi_dt, a$t24) > 0, "R10", "Nhóm ngừng sớm nhưng liều cuối sau T24"),
   loi(a, is.na(a$sofa_ld) | is.na(a$sofa_t0), "R14", "Không tính được SOFA tại liều đầu hoặc T0"),
   loi(a, a$tap_moc & a$thieu_hc > 0, "R32", "Thiếu ít nhất một trong bảy biến hiệu chỉnh"),
   loi(a, is.na(a$nk_sodong) | a$nk_sodong != 14 | is.na(a$ngay_vanco14) | is.na(a$ngay_mrsa7), "R26", "Rà soát số dòng nhật ký và thông tin liều còn thiếu"),
@@ -54,7 +55,7 @@ lech <- bind_rows(
   }),
   so_sanh(a, "vanco_gio",        "b09_vanco_gio",   sai_so = 0.06),
   so_sanh(a, "gio_den_t0",       "d08_gio_den_t0",  sai_so = 0.06),
-  so_sanh(a, "nhom",             "g08_nhom"),
+  so_sanh(a, "nhom_ghi",             "g08_nhom"),
   so_sanh(a, "nen_umol",         "h01_nen_umol",    sai_so = 0.05),
   so_sanh(a, "aki14_r",          "h11_aki_td"),
   so_sanh(a, "tv28",             "k11_tv28"),

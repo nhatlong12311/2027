@@ -33,6 +33,27 @@ khoa_duy_nhat(dl$nhatky, c("study_id", "nk_ngay"), "nhatky")
 ma_rasong <- if (CH$xinve_ma5_la_rasong) c(1, 5) else 1
 ma_chuyen <- if (CH$xinve_ma5_la_rasong) 4 else c(4, 5)
 
+# Bản ghép ba nghiên cứu cung cấp cờ đối chiếu T24 riêng. Giữ G07 làm dữ liệu nguồn.
+# Tệp cũ thiếu cờ này chỉ cho phép tái lập danh sách sơ bộ để rà soát.
+tep_moc <- file.path(CH$tep_du_lieu, "moc_t24.csv")
+co_moc <- file.exists(tep_moc)
+if (co_moc) {
+  moc <- doc_bang(CH$tep_du_lieu, "moc_t24")
+  can_cot(moc, c("study_id", "du_moc_t24", "nhom_t24", "con_nam_vien_t24"), "moc_t24")
+  khoa_duy_nhat(moc, "study_id", "moc_t24")
+  if (!setequal(moc$study_id, c0$study_id)) stop("Mã ca ở moc_t24 và chinh khác nhau.")
+  moc <- moc[match(c0$study_id, moc$study_id), ]
+  c0$du_moc <- moc$du_moc_t24 %in% "1" & moc$con_nam_vien_t24 %in% "yes"
+  if (any(c0$du_moc & !((moc$nhom_t24 %in% "1" & c0$g07_tt_t24 %in% 1) |
+                         (moc$nhom_t24 %in% "0" & c0$g07_tt_t24 %in% 2))))
+    stop("Nhóm T24 khác G07. Kiểm tra phiên bản các tệp.")
+} else {
+  if (file.exists(file.path(CH$tep_du_lieu, "doi_chieu.csv")) ||
+      file.exists(file.path(CH$tep_du_lieu, "manifest.json"))) stop("Thiếu moc_t24.csv của bộ ghép.")
+  warning("Tệp cũ thiếu xác nhận còn nằm viện tại T24. Chỉ dùng để đối chiếu.")
+  c0$du_moc <- TRUE
+}
+
 # ---------- 7.2. Mốc thời gian, nhóm, tập phân tích, kết cục từ bảng chinh ----------
 a <- c0 %>%
   mutate(
@@ -43,7 +64,11 @@ a <- c0 %>%
     thu_t0     = wday(t0, week_start = 1),          # 1 = thứ Hai ... 7 = Chủ nhật
 
     # Phơi nhiễm và tập phân tích (mục 3.4 và 5.1 của Kế hoạch phân tích thống kê)
-    nhom    = case_when(g07_tt_t24 == 1 ~ 1, g07_tt_t24 == 2 ~ 0, TRUE ~ NA_real_),
+    nhom_ghi = case_when(g07_tt_t24 == 1 ~ 1, g07_tt_t24 == 2 ~ 0, TRUE ~ NA_real_),
+    du_moc = du_moc & between(gio_den_t0, 48, 72) &
+      (is.na(k06_ravien_dt) | k06_ravien_dt > t24) &
+      (is.na(k08_tv_dt) | k08_tv_dt > t24),
+    nhom    = if_else(du_moc, nhom_ghi, NA_real_),
     tap_moc = !is.na(nhom),
     tap_aki = tap_moc & h04_aki_t24 %in% 0 & h05_rrt_t24 %in% 0 & h02_nguon %in% c(1, 2) &
               !is.na(h01_cr_nen) & h01_cr_nen > 0 & h01_donvi %in% c(1, 2),
@@ -59,7 +84,7 @@ a <- c0 %>%
     chuyen_mrsa_khac = as.numeric(g12_chuyen >= 1),
 
     # H1. Thời gian dùng vancomycin
-    vanco_gio   = gio(b06_lieucuoi_dt, lieudau),
+    vanco_gio   = if_else(b07_xacminh %in% 1 & b06_lieucuoi_dt >= lieudau, gio(b06_lieucuoi_dt, lieudau), NA_real_),
     ylngung_gio = gio(b05_ylngung_dt, lieudau),
     tv_khi_dung = as.numeric(b08_lydo_kt == 5),
 

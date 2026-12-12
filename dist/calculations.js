@@ -11,7 +11,7 @@ const CRFCalc = (() => {
   function instant(x) {
     if (typeof x !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x)) return null;
     const n = Date.parse(x + ":00Z");
-    return Number.isFinite(n) ? n : null;
+    return Number.isFinite(n) && new Date(n).toISOString().slice(0,16)===x ? n : null;
   }
   const iso = n => n == null ? "" : new Date(n).toISOString().slice(0,16);
   function hours(a,b) {

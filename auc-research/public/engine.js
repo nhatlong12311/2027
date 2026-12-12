@@ -138,7 +138,13 @@ export function derivePatient(record={},settings={}) {
   const historyThrough=parseTime(r.historyCompleteThrough);
   if(!yes(r.historyComplete)){invalidHistory=true;missing('regimen.historyComplete','Chưa xác nhận đã nhập đủ lịch sử đưa thuốc.');}
   if(historyThrough===null||troughTime!==null&&historyThrough<troughTime){invalidHistory=true;missing('regimen.historyCompleteThrough','Cần xác nhận lịch sử thuốc đầy đủ ít nhất đến mẫu đáy.');}
-  if(firstStart!==null&&settings.studyStart&&settings.studyEnd){const lo=Date.parse(settings.studyStart+'T00:00:00+07:00'),hi=Date.parse(settings.studyEnd+'T23:59:59.999+07:00');if(finite(lo)&&finite(hi)&&(firstStart<lo||firstStart>hi))hardIssue('doses.0.start','Ngày bắt đầu ngoài khoảng thu thập đã đặt.');}
+  if(record.sharedResearch?.collectionMode==='prospective'){
+    const s=record.sharedResearch,registered=parseTime(s.prospectiveAt),start=parseTime('2026-12-01T00:00:00+07:00');
+    if(!String(s.patientCode||'').trim()||s.shiftedDates!=='no'||s.episodeStartReviewed!=='yes')hardIssue('sharedResearch.patientCode','Tiến cứu cần mã người bệnh, ngày thực và xác nhận đầu đợt.');
+    if(firstStart===null||firstStart<start||s.sourceTherapyStart&&parseTime(s.sourceTherapyStart)!==firstStart)hardIssue('doses.0.start','Đối chiếu liều đầu và mốc bắt đầu tiến cứu 01/12/2026.');
+    if(registered===null||registered<start||peakTime===null||registered>=peakTime)hardIssue('sharedResearch.prospectiveAt','Cần ghi nhận tuyển tiến cứu trước khi lấy mẫu đỉnh.');
+    if(parseTime(settings.dataLockedAt)!==null&&troughTime>=parseTime(settings.dataLockedAt))hardIssue('tdm.troughTime','Mẫu sau thời điểm khóa dữ liệu.');
+  }else if(firstStart!==null&&settings.studyStart&&settings.studyEnd){const lo=Date.parse(settings.studyStart+'T00:00:00+07:00'),hi=Date.parse(settings.studyEnd+'T23:59:59.999+07:00');if(finite(lo)&&finite(hi)&&(firstStart<lo||firstStart>hi))hardIssue('doses.0.start','Ngày bắt đầu ngoài khoảng thu thập đã đặt.');}
   let validPair=peak!==null&&trough!==null&&peakTime!==null&&troughTime!==null&&nextTime!==null&&sampled&&sampled.end!==null&&sampled.start!==null;
   const peakDelay=sampled?hours(peakTime,sampled.end):null,troughLead=hours(nextTime,troughTime),gap=hours(troughTime,peakTime),actualInterval=sampled?hours(nextTime,sampled.start):null;
   if(validPair){

@@ -161,6 +161,7 @@ function cohortPlan(records,{includeDemo=false}={}){
   const scope=populationScope(r);let status="unresolved";
   if(scope==="deferred_rrt_ecmo"||scope==="outside_adult")status="outside_scope";
   else if(s.bayesianUse==="no")status="not_selected";
+  else if(s.collectionMode==="prospective")status="prospective_registry";
   else if(s.bayesianUse!=="yes"||!code||!(age>=18)||s.episodeStartReviewed!=="yes"||s.shiftedDates!=="no"||t===null||(s.sourceTherapyStart&&clock(s.sourceTherapyStart)!==t))status="unresolved";
   else if(t<start||t>=end)status="out_of_window";
   else status=t<cut?"development":"temporal_test";
@@ -196,14 +197,16 @@ function reviewedContext(r){
  return {reasons,origin,horizon,baselineAvailable,initialAvailable,weightTime,scr,doses:origin===null?[]:doses.map(d=>({start:(d.start-origin)/HOUR,end:(d.end-origin)/HOUR,amount:d.amount})),patient:p};
 }
 
-function tasksForRecord(r,cohort,{modelIds=[BAE_ID]}={}){
+function tasksForRecord(r,cohort,{modelIds=[BAE_ID],registeredAt=null,closedAt=null}={}){
  const ctx=reviewedContext(r),samples=sampleRows(r);
  const failures=[...ctx.reasons],rows=[];
  if(failures.length)return {rows,failures,sampleCount:samples.length};
  const {origin,horizon,baselineAvailable,initialAvailable,scr,doses,patient:p}=ctx;
- const bounds=cohort==="development"?clock(SPLIT.cut):clock(SPLIT.end);
+ const prospective=cohort==="prospective_test";
+ if(prospective&&(!Number.isFinite(registeredAt)||!(closedAt>registeredAt)))return {rows,failures:["Thiếu cửa sổ tiến cứu."],sampleCount:samples.length};
+ const bounds=prospective?closedAt:cohort==="development"?clock(SPLIT.cut):clock(SPLIT.end);
  // Never use follow-up crossing the temporal boundary for primary model selection/validation.
- const targets=samples.filter(x=>x.usable&&x.time>origin&&x.time<=horizon&&x.time<bounds&&x.available<bounds);
+ const targets=samples.filter(x=>x.usable&&(!prospective||x.time>registeredAt)&&x.time>origin&&x.time<=horizon&&x.time<bounds&&x.available<bounds);
  for(const target of targets){
   const baselineCut=Math.max(origin,baselineAvailable,initialAvailable);
   const knownBefore=samples.filter(x=>x.usable&&x.time>origin&&x.time<target.time&&x.available<target.time&&x.available<bounds&&x.time<=horizon);

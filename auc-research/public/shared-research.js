@@ -16,11 +16,11 @@ function validTime(v){const t=timeMs(v);return t===null?null:new Date(t).toISOSt
 
 function codedPatient(r){return String(r.sharedResearch?.patientCode||'').trim().toUpperCase();}
 
-function aucScreeningRecords(records){return (Array.isArray(records)?records:[]).filter(r=>r&&typeof r==='object'&&!['bayesian_only','pending'].includes(r.sharedResearch?.aucScope));}
+function aucScreeningRecords(records,includeProspective=false){return (Array.isArray(records)?records:[]).filter(r=>r&&r.status!=='archived'&&(includeProspective||r.sharedResearch?.collectionMode!=='prospective')&&typeof r==='object'&&!['bayesian_only','pending'].includes(r.sharedResearch?.aucScope));}
 
-function duplicateAucPatients(records){
+function duplicateAucPatients(records,includeProspective=false){
   const groups=new Map();
-  for(const r of aucScreeningRecords(records)){
+  for(const r of aucScreeningRecords(records,includeProspective)){
     if(r.status==='archived'||r.eligibility?.firstEpisode!=='yes')continue;
     const code=codedPatient(r)||String(r.id||'').toUpperCase();
     if(!code)continue;
@@ -115,7 +115,7 @@ function buildBayesianDataset(input,{includeDemo=false}={}){
   const bundle={schema:'vancomycin-shared-1',purpose:'Research data exchange for Pop-PK/Bayesian model evaluation; not an evaluated model or dosing tool',isDemo:includeDemo,generatedAt:new Date().toISOString(),timeZone:'Asia/Ho_Chi_Minh',counts:{all:all.length,selected:selected.length,pending:rows.filter(r=>r.bayesianUse!=='yes'&&r.bayesianUse!=='no').length,notSelected:rows.filter(r=>r.bayesianUse==='no').length,coreReady:rows.filter(r=>r.coreReady).length,aucScreening:rows.filter(r=>r.aucScope==='candidate').length,groups},quality:rows,episodes:[],infusions:[],samples:[],creatinines:[],rrtEvents:[],ecmoEvents:[],covariates:[]};
   for(const r of selected){
     const p=r.patient||{},s=r.sharedResearch||{},e=r.eligibility||{},reg=r.regimen||{},status=statusById.get(r.id);
-    bundle.episodes.push({...link(r),group:status.group,aucScope:status.aucScope,coreReady:status.coreReady,age:numeric(p.age),sex:p.sex||'',weightKg:numeric(p.weightKg),heightCm:numeric(p.heightCm),weightSource:p.weightSource||'',icuAtStart:e.adultIcu||'',icuAtFirstTdm:e.icuAtTdm||'',intermittent:e.intermittent||'',otherAdministration:s.otherAdministration||'',infection:p.infection||'',mrsa:p.mrsa||'',mic:numeric(p.mic),ventilation:p.ventilation||'',vasopressors:p.vasopressors||'',nephrotoxins:Array.isArray(p.nephrotoxins)?p.nephrotoxins.join(';'):'',priorVancomycin7d:e.priorVancomycin7d||'',historyComplete:reg.historyComplete||'',historyCompleteThroughUtc:validTime(reg.historyCompleteThrough),rrtDuringEpisode:s.rrtDuringEpisode||'',ecmoDuringEpisode:s.ecmoDuringEpisode||'',recordRevision:r.revision??null});
+    bundle.episodes.push({...link(r),collectionMode:s.collectionMode||"retrospective",prospectiveAt:s.prospectiveAt||"",group:status.group,aucScope:status.aucScope,coreReady:status.coreReady,age:numeric(p.age),sex:p.sex||'',weightKg:numeric(p.weightKg),heightCm:numeric(p.heightCm),weightSource:p.weightSource||'',icuAtStart:e.adultIcu||'',icuAtFirstTdm:e.icuAtTdm||'',intermittent:e.intermittent||'',otherAdministration:s.otherAdministration||'',infection:p.infection||'',mrsa:p.mrsa||'',mic:numeric(p.mic),ventilation:p.ventilation||'',vasopressors:p.vasopressors||'',nephrotoxins:Array.isArray(p.nephrotoxins)?p.nephrotoxins.join(';'):'',priorVancomycin7d:e.priorVancomycin7d||'',historyComplete:reg.historyComplete||'',historyCompleteThroughUtc:validTime(reg.historyCompleteThrough),rrtDuringEpisode:s.rrtDuringEpisode||'',ecmoDuringEpisode:s.ecmoDuringEpisode||'',recordRevision:r.revision??null});
     for(const d of r.doses||[])bundle.infusions.push({...link(r),sequence:numeric(d.sequence),amountMg:numeric(d.amountMg),startSource:d.start||'',endSource:d.end||'',startUtc:validTime(d.start),endUtc:validTime(d.end),timeSource:d.timeSource||''});
     for(const c of collectSamples(r).rows)bundle.samples.push({...link(r),...c});
     for(const c of r.creatinines||[])bundle.creatinines.push({...link(r),timeSource:c.time||'',timeUtc:validTime(c.time),value:numeric(c.value),unit:c.unit||'',assay:c.assay||r.renalFollowup?.creatinineAssay||''});
