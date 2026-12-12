@@ -9,7 +9,7 @@ const studyInfo=`<details class="stop-guide"><summary>Thiết kế, thời đi�
 <ol><li>Phiếu 0 và 4 ghi mốc đầu tiên đủ cả bốn tiêu chí trong giờ 48–72 kể từ lúc bắt đầu truyền liều đầu (T0). Dùng thông tin đã có tại thời điểm đánh giá.</li>
 <li>T24 bằng T0 cộng 24 giờ. Ghi tình trạng sống và nằm viện, y lệnh, liều thực dùng, ý định điều trị ở Phiếu 7–9. Tạm giữ liều có kế hoạch tiếp tục thuộc nhóm tiếp tục. Đợt chưa rõ nhóm được giữ riêng.</li>
 <li>Từ T24, theo dõi diễn tiến nhiễm khuẩn nặng 7 ngày, AKI mới 14 ngày, tử vong hoặc xin về hấp hối 28 ngày và MRSA mới trong viện 30 ngày. Phiếu 11B dùng hai người thẩm định độc lập.</li></ol>
-<p>Hai kết cục chính là thời gian dùng thuốc và tử vong ngày 28. Chỉ so sánh theo nhóm sau khi khóa dữ liệu và duyệt kế hoạch phân tích. Chưa chốt biên H3, tiêu chí xin về hấp hối, xác minh ngày 28 và quy ước creatinin nền. Không suy ra lợi ích hay tính an toàn từ số đếm thu thập.</p></details>`;
+<p>Hai kết cục chính là thời gian dùng thuốc và tử vong ngày 28. Chỉ so sánh theo nhóm sau khi khóa dữ liệu và duyệt kế hoạch phân tích. Kiểm tra biên H3, tiêu chí xin về hấp hối, xác minh ngày 28 và quy ước creatinin nền theo bản đã ký. Không suy ra lợi ích hay tính an toàn từ số đếm thu thập.</p></details>`;
 const exportButton=inv=>`<button class="btn" data-action="stop-export" ${inv.screened?'':'disabled'}>Xuất CSV cho R (.zip)</button>`;
 export function stopCard(inv,mode='home'){
  const link='<button class="btn" data-nav="early-stop">Mở sổ ngừng sớm →</button>';
@@ -19,7 +19,7 @@ export function stopCard(inv,mode='home'){
 export function stopView(inv,heading,locked){
  const stats=[['Đợt sàng lọc',inv.screened],['Vào đoàn hệ',inv.enrolled],['Ngừng sớm',inv.early],['Tiếp tục',inv.continued]];
  return heading('Ngừng sớm vancomycin','Đoàn hệ ICU · Tính từ hồ sơ đã lưu, gồm cả phiếu đang thu thập.',
-   `<button class="btn" data-nav="records">Chọn đợt đã có</button><button class="btn primary" data-action="stop-new" ${locked?'disabled':''}>Tạo đợt sàng lọc</button>`)+`
+   `<button class="btn" data-nav="stop-results">Phân tích H1–H4</button><button class="btn" data-nav="records">Chọn đợt đã có</button><button class="btn primary" data-action="stop-new" ${locked?'disabled':''}>Tạo đợt sàng lọc</button>`)+`
  <div class="stop-stats">${stats.map(([k,n])=>`<div class="card"><span>${k}</span><strong>${n}</strong></div>`).join('')}</div>
  <section class="card spaced"><div class="card-header"><div><h2>Sổ sàng lọc</h2><p>${inv.enrolled-inv.classified} ca trong đoàn hệ chưa phân nhóm được · ${inv.flagged} đợt có điểm cần đối chiếu</p></div>${exportButton(inv)}</div>
  ${inv.rows.length?`<div class="table-wrap"><table><thead><tr><th>S01</th><th>Đợt / mã VAN</th><th>T0</th><th>T24</th><th>Trạng thái</th><th>Đối chiếu</th><th></th></tr></thead><tbody>
@@ -30,7 +30,7 @@ export function stopView(inv,heading,locked){
  ${inv.coverage.map(([label,n,total])=>`<div class="stop-coverage"><span>${label}</span><strong>${total?n+' / '+total:'—'}</strong></div>`).join('')}
  <p class="table-note">H1–H3 dùng các ca đã phân nhóm. H4 chỉ tính ca thuộc tập nguy cơ AKI. Còn ${inv.pendingRisk} ca chưa rõ tập nguy cơ.</p></section>
  <section class="card"><h2>Trước khi phân tích</h2><p>Đối chiếu S01, mã VAN, mã người bệnh, T0 và T24. Ước tính khả thi từ 20–30 đợt liên tiếp trước khi chốt thời gian tuyển.</p>
- <p>Đề cương dự kiến 221 ca ngừng sớm và 442 ca tiếp tục trước dự phòng. Mục tiêu này cần đánh giá lại theo số ca khả dụng và trọng số.</p>${studyInfo}</section></div>`;
+ <p>Đề cương dự kiến 221 ca ngừng sớm và 442 ca tiếp tục trước dự phòng. Nếu dự phòng mất 10%, cần tuyển 246 và 492 ca tương ứng. Với 10 tháng, trung bình cần 24,6 và 49,2 ca mỗi tháng. Đánh giá lại theo số ca khả dụng và trọng số.</p>${studyInfo}</section></div>`;
 }
 
 export function stopSection(r,flag){
@@ -88,7 +88,7 @@ export function methodsGuide(){
  <details class="stop-guide"><summary>Đọc kết quả và quản lý dữ liệu</summary>
  <p>Mốc tiến cứu là quy ước triển khai sau kỳ hồi cứu. Chỉ tuyển theo thời gian, đề cương và chấp thuận của đơn vị. Giữ kết quả hai giai đoạn riêng. Phần tiến cứu xuất JSON. Bản thảo AUC và Bayesian hiện dành cho hồi cứu.</p>
  <p>H1 đo từ liều đầu đến liều cuối đã xác minh nên phụ thuộc vào cách phân nhóm. Kết cục an toàn H2 phải phân tích riêng. Đặt mốc theo dõi tại T24, ghi ca mất trước mốc, chỉ hiệu chỉnh bằng dữ kiện có trước hoặc tại T0. Báo cáo nhiễu do chỉ định, độ chồng lấp, cỡ mẫu hiệu dụng và dữ liệu thiếu. Chưa đủ cơ sở để kết luận không kém hơn khi chỉ có số đếm hoặc khi p &gt; 0,05.</p>
- <p>Bảng CSV ngừng sớm cần giữ cùng phiên bản, gồm moc_t24.csv. Chạy bộ mã R đã cập nhật để tạo bảng đối chiếu. R hiện hỗ trợ dẫn xuất và kiểm tra dữ liệu. Cần hoàn tất mô hình trọng số, kiểm định theo thứ tự và biến cố cạnh tranh trước báo cáo chính thức.</p>
+ <p>Bảng CSV ngừng sớm cần giữ cùng phiên bản, gồm moc_t24.csv. Chạy bộ mã R đã cập nhật để tạo bảng đối chiếu. Vào Ngừng sớm ICU → Phân tích H1–H4 để chạy mô hình sau khóa dữ liệu hoặc thử trên 300 ca giả lập. Báo cáo ZIP gồm trang HTML để in, CSV hiệu nguy cơ và kết quả JSON. Dùng phan-tich-r/05_doi_chieu.R với phan_tich_t24.csv và hieu-nguy-co.csv để đối chiếu các ước lượng điểm. Bảng T24 có trong gói CSV sau khóa. Với bài thử 300 ca, cả hai tệp đều nằm trong gói báo cáo.</p>
  <p>Trên trang GitHub Pages, mỗi tài khoản có kho riêng, khóa dữ liệu áp dụng cho cả ba nghiên cứu. Bản nháp chỉ ở bộ nhớ của thẻ đang mở. Chỉ dùng mã giả danh và lưu bản sao trong hệ thống được phê duyệt. Không nhập thông tin nhận diện vào ghi chú, không tải hồ sơ lên GitHub. Giới hạn kho hiện tại 20 MB mỗi tài khoản.</p></details>
  <details class="stop-guide"><summary>Tài liệu đối chiếu</summary><ul>
  <li><a href="https://www.idsociety.org/practice-guideline/vancomycin/" target="_blank" rel="noopener noreferrer">Đồng thuận ASHP/IDSA/PIDS/SIDP năm 2020</a> về AUC 400–600 mg·h/L khi MIC giả định 1 mg/L đối với MRSA nặng. Thận trọng khi ngoại suy.</li>

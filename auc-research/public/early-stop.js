@@ -1,5 +1,6 @@
 // Prospective ICU registry. Only recorded source values travel with an episode.
 // Recompute all derived values for the editor, audit, study counts and exports.
+import {stopSource} from './stop-data.js';
 import {schema,CRFCalc,Dictionary,Audit} from './stop-crf.js';
 import {createEmptyRecord,parseTime} from './engine.js';
 import {makeZip,toCsv} from './reports.js';
@@ -131,6 +132,10 @@ export function stopInventory(records,{demo=false}={}){
    const {v,r,person,block}=x,t=instant(v.D10);
    const audit=Audit.check(schema,v);
    const conflicts=sharedFill(r,v).conflicts;
+   // A disputed lab during follow-up is a query, not a reason to delete
+   // an otherwise eligible patient from the T24 denominator.
+   const labs=conflicts.filter(k=>/^(B11|H08) /.test(k));
+   const identity=conflicts.filter(k=>!labs.includes(k));
    if(x.invalid)block.push('Sai cấu trúc phiếu');
    if(!screen(v)||screens.has(screen(v)))block.push('Thiếu hoặc trùng S01');
    if(v.S13==='1'&&!x.inside)block.push('S11 chưa xác nhận vào đoàn hệ');
@@ -149,7 +154,8 @@ export function stopInventory(records,{demo=false}={}){
      const gates=audit.filter(a=>/^R(02|04|05|06|07|09|10|11|12) ·/.test(a));
      if(gates.length)block.push('Rà soát '+gates.map(a=>a.slice(0,3)).join(', '));
      if(instant(v.B01)===null||v.S02!==v.B01)block.push('Đối chiếu S02 và B01');
-     if(conflicts.length)block.push('Khác dữ liệu chung ở '+conflicts.join(', '));
+     if(identity.length)block.push('Khác dữ liệu chung ở '+identity.join(', '));
+     if(labs.length)audit.push('Đối chiếu xét nghiệm với hồ sơ chung ở '+labs.join(', '));
    }
    block.push(...Dictionary.errors(schema,v));
    x.issues=[...block,...audit];
@@ -182,6 +188,7 @@ export function stopFiles(inv,demo=false,locked=false){
    if(inside)control.push({study_id:v.S14,con_nam_vien_t24:r.earlyStop.atT24||'',du_moc_t24:group?'1':'0',nhom_t24:group==='1'?'1':group==='2'?'0':'',ly_do:block.join(' | ')});
  }
  tables.doi_chieu=trace;if(control.length)tables.moc_t24=control;
+ if((demo||locked)&&inv.classified)tables.phan_tich_t24=stopSource(inv,{demo,locked}).rows;
  const files={};
  for(const [name,data] of Object.entries(tables)){
    const cols=Object.keys(data[0]);
@@ -190,7 +197,7 @@ export function stopFiles(inv,demo=false,locked=false){
  }
  files['manifest.json']=JSON.stringify({schema:'vancomycin-stop-1',isDemo:demo,locked,generatedAt:new Date().toISOString(),
    screened:inv.screened,enrolled:inv.enrolled,classified:inv.classified,flagged:inv.flagged,
-   status:'Chỉ để đối chiếu. Chưa phân tích theo SAP.',timeZone:'Asia/Ho_Chi_Minh'},null,2);
+   status:'Dữ liệu nguồn và bảng đối chiếu. Xem báo cáo tổng hợp riêng trong Phân tích H1–H4.',timeZone:'Asia/Ho_Chi_Minh'},null,2);
  return files;
 }
 export function downloadStop(inv,demo,locked){

@@ -134,3 +134,37 @@ details{background:var(--pd-card);border-color:var(--pd-line)}summary{color:var(
 .pd-pros-link{margin:0 0 18px;padding:18px 22px;border-left:4px solid #9b8062}
 .pd-home .pd-pros-link{border-color:#9b8062;margin:0}
 #case-form>.card-header>.tag{white-space:nowrap;flex-shrink:0}
+
+/* ICU outcome tables and the risk difference scale */
+.es-controls{margin-bottom:16px}
+.es-report{display:grid;gap:16px;min-width:0;font-variant-numeric:tabular-nums}
+.es-report .card,.es-flow>div{min-width:0}
+.es-report .card{overflow-wrap:anywhere}
+.es-report .table-wrap{margin:14px 0;max-width:100%;overflow-x:auto}
+.es-report table{width:100%}
+.es-report th[scope=row]{font-size:13px;text-transform:none;letter-spacing:normal;background:none;color:inherit;font-weight:600}
+.es-report td,.es-report th{padding:12px;text-align:left;white-space:nowrap}
+.es-report td small{color:var(--pd-mute)}
+.es-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:16px 0}
+.es-flow>div{display:grid;gap:6px;padding:14px;border-radius:10px;background:var(--pd-low);font-size:13px;color:var(--pd-mute)}
+.es-flow strong{font-size:24px;color:var(--pd-ink)}
+.es-flow>div:nth-child(n+4){background:var(--pd-good)}
+.es-note,.es-warning{background:var(--pd-warning);color:var(--pd-warn);font-weight:600;padding:14px 16px;border-radius:10px;font-size:14px}
+.es-plot{margin:24px 0;padding:20px;border:1px solid var(--pd-line);border-radius:14px}
+.es-plot figcaption{font-weight:650;margin-bottom:18px}
+.es-row{display:grid;align-items:center;grid-template-columns:minmax(135px,1fr) 2fr minmax(160px,.8fr);gap:24px;font-size:13px}
+.es-scale{height:42px;position:relative;background:linear-gradient(to right,transparent calc(50% - .5px),#92887b calc(50% - .5px),#92887b calc(50% + .5px),transparent calc(50% + .5px))}
+.es-scale b,.es-scale i,.es-scale u{position:absolute}
+.es-scale b{top:20px;height:2px;background:#367154}
+.es-scale i{top:16px;width:10px;height:10px;border-radius:50%;background:#22593a;margin-left:-5px}
+.es-scale u{top:1px;bottom:1px;border-left:2px dashed #95571b}
+.es-axis div{display:flex;justify-content:space-between;color:var(--pd-mute);margin:4px -9px}
+@media(max-width:760px){
+ .es-flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .es-flow>div:nth-child(3){grid-column:1/-1}
+ .es-row{grid-template-columns:1fr auto;gap:4px;margin-top:12px;font-size:12px}
+ .es-row .es-scale,.es-axis div{grid-column:1/-1;grid-row:2}
+ .es-axis{margin:0}
+ .es-plot{padding:14px}
+ .es-controls{align-items:stretch;flex-wrap:wrap}
+}

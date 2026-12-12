@@ -15,6 +15,9 @@ cot_dt <- c("a05_vv_dt", "a06_icu_dt", "b01_lieudau_dt", "b05_ylngung_dt", "b06_
             "j12_dt", "j13_dt", "k02_roi_icu_dt", "k06_ravien_dt", "k08_tv_dt")
 
 c0 <- dl$chinh
+# Giữ dấu xác nhận "Không áp dụng" của G13/G15 trước khi chuẩn hóa mã thiếu.
+c0$g13_khong <- tho$chinh$g13_ngungsau_dt %in% c("NA", "N/A", "na")
+c0$g15_khong <- tho$chinh$g15_khoilai_dt %in% c("NA", "N/A", "na")
 can_cot(c0, "study_id", "chinh")
 la_so(c0, cot_so, "chinh")
 la_ngaygio(c0, cot_dt, "chinh")
@@ -155,9 +158,13 @@ a <- c0 %>%
     # Tập theo điều trị thực nhận: thời điểm rời chiến lược ban đầu
     gio_khoilai  = gio(g15_khoilai_dt, t24),
     gio_ngungsau = gio(g13_ngungsau_dt, t24),
-    roi_cl = case_when(nhom == 1 ~ as.numeric(!is.na(gio_khoilai)),
-                       nhom == 0 ~ as.numeric(!is.na(gio_ngungsau) & gio_ngungsau <= 48),
-                       TRUE      ~ NA_real_),
+    roi_cl = case_when(nhom == 1 & g15_khong ~ 0,
+                       nhom == 0 & g13_khong ~ 0,
+                       nhom == 1 & gio_khoilai > 0 &
+                         (is.na(gio_ravien) | gio_khoilai <= gio_ravien) ~ 1,
+                       nhom == 0 & gio_ngungsau > 0 &
+                         (is.na(gio_ravien) | gio_ngungsau <= gio_ravien) ~ as.numeric(gio_ngungsau <= 48),
+                       TRUE ~ NA_real_),
     roi_cl_gio = case_when(roi_cl == 1 & nhom == 1 ~ gio_khoilai,
                            roi_cl == 1 & nhom == 0 ~ gio_ngungsau,
                            TRUE                    ~ NA_real_)
@@ -279,10 +286,16 @@ a <- a %>%
     aki_gio = if_else(aki14 == 1, gio(h12_aki_dt, t24), NA_real_),
     # Loại biến cố: 1 AKI; 2 tử vong hoặc xin về hấp hối; 3 ra viện còn sống;
     #               4 chuyển viện; 0 hết ngày 14 không biến cố
-    aki_loai = case_when(!tap_aki ~ NA_real_, aki14 == 1 ~ 1, h17_kt_qs == 3 ~ 2,
+    aki_loai = case_when(!tap_aki | is.na(aki14) ~ NA_real_,
+                         aki14 == 1 & aki_gio > 0 & aki_gio <= 336 &
+                           (is.na(h17_dt) | h12_aki_dt <= h17_dt) ~ 1,
+                         aki14 == 1 ~ NA_real_,
+                         h17_kt_qs %in% 2:4 & (is.na(h17_dt) | h17_dt <= t24 | gio(h17_dt, t24) > 336) ~ NA_real_,
+                         h17_kt_qs == 1 & gio(h17_dt, t24) < 336 ~ NA_real_,
+                         h17_kt_qs == 3 ~ 2,
                          h17_kt_qs == 2 ~ 3, h17_kt_qs == 4 ~ 4, h17_kt_qs == 1 ~ 0,
                          TRUE ~ NA_real_),
-    aki_tg   = case_when(!tap_aki ~ NA_real_, aki14 == 1 ~ aki_gio / 24, h17_kt_qs == 1 ~ 14,
+    aki_tg   = case_when(is.na(aki_loai) ~ NA_real_, aki14 == 1 ~ aki_gio / 24, h17_kt_qs == 1 ~ 14,
                          TRUE ~ pmin(gio_kt_qs / 24, 14)),
     aki_gd2  = case_when(!tap_aki | is.na(aki14) ~ NA_real_,
                          aki14 == 1 & (h14_gd_max >= 2 | h16_rrt_moi %in% 1) ~ 1,

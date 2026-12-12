@@ -2,7 +2,7 @@ import {readFile,writeFile,mkdir,rm,lstat,readdir} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {join,resolve} from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url));
-export const PAGES_ASSETS=Object.freeze(["prospective-worker.js","prospective.js","stop-crf.js","early-stop.js","stop-ui.js","analysis-worker.js","app.js","bayesian-template.js","bayesian-validation.js","bayesian-worker.js","candidate-models.js","engine.js","index.html","manuscript-charts.js","manuscript-content.js","pharmadesk.css","pk-crosscheck.xlsx","protocol-content.js","reports.js","research-ui.js","sample-size.js","shared-research.js","statistics-exact.js","study-quality.js","styles.css","workbook.js"]);
+export const PAGES_ASSETS=Object.freeze(["stop-analysis.js","stop-data.js","stop-results.js","stop-worker.js","prospective-worker.js","prospective.js","stop-crf.js","early-stop.js","stop-ui.js","analysis-worker.js","app.js","bayesian-template.js","bayesian-validation.js","bayesian-worker.js","candidate-models.js","engine.js","index.html","manuscript-charts.js","manuscript-content.js","pharmadesk.css","pk-crosscheck.xlsx","protocol-content.js","reports.js","research-ui.js","sample-size.js","shared-research.js","statistics-exact.js","study-quality.js","styles.css","workbook.js"]);
 function replaceExactly(s,a,b){if(s.split(a).length!==2)throw Error("Unexpected preview source anchor: "+a.slice(0,100));return s.replace(a,()=>b);}
 
 function previewApp(s){
@@ -29,7 +29,7 @@ function previewApp(s){
 }
 
 function pagesAllowedAction(action){
- return typeof action==='string'&&(['new','demo','exit-demo','navigate-records','reload','templates','excel','export-data','report-docx','report-html','backup','bayes-run','bayes-report','bayes-json','bayes-csv','bayes-template-json','bayes-feasibility','shared-export','refresh-results'].includes(action)||action==='prospective-export'||action==='stop-export'||action.startsWith('stop-open:')||action.startsWith('lab-pane:')||action.startsWith('shared-csv:')||action.startsWith('bayes-template-csv:'));
+ return typeof action==='string'&&(['new','demo','exit-demo','navigate-records','reload','templates','excel','export-data','report-docx','report-html','backup','bayes-run','bayes-report','bayes-json','bayes-csv','bayes-template-json','bayes-feasibility','shared-export','refresh-results'].includes(action)||action==='prospective-export'||['stop-run','stop-sim','stop-report','stop-export'].includes(action)||action.startsWith('stop-open:')||action.startsWith('lab-pane:')||action.startsWith('shared-csv:')||action.startsWith('bayes-template-csv:'));
 }
 
 function protectPagesControls(){

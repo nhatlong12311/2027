@@ -37,10 +37,12 @@ export function validateRecord(record) {
 }
 
 const METHOD_KEYS = ['studyStart','studyEnd','models','bootstrapReplicates','seed','protocolVersion','analysisVersion','targetN','pilotRecordIds','pilotDeclaredAt','pilotSelectionReason','pilotPower'];
-const DATA_SETTING_KEYS=['screeningTotalIcuVancomycin','screeningWithTdmPair','screeningSource','screeningVerifiedBy','screeningDate','auditSelection','auditSelectionHistory'];
+const DATA_SETTING_KEYS=['stopH3Margin','stopSapRef','screeningTotalIcuVancomycin','screeningWithTdmPair','screeningSource','screeningVerifiedBy','screeningDate','auditSelection','auditSelectionHistory'];
 export function validateSettings(settings, previous) {
   if(!settings || typeof settings !== 'object' || Array.isArray(settings)) throw new HttpError(400, 'Cấu hình không hợp lệ.');
   inspect(settings);
+  const margin=settings.stopH3Margin;
+  if(margin!==''&&margin!=null&&(!(typeof margin==='number'&&margin>0&&margin<=10)||typeof settings.stopSapRef!=='string'||!settings.stopSapRef.trim()))throw new HttpError(400,'Biên H3 cần mã SAP và giá trị lớn hơn 0, tối đa 10 điểm phần trăm.');
   validateBayesianLock(settings.bayesianPlan,previous?.bayesianPlan);
   if(settings.bootstrapReplicates !== undefined && (!Number.isInteger(Number(settings.bootstrapReplicates)) || +settings.bootstrapReplicates < 200 || +settings.bootstrapReplicates > 10000)) throw new HttpError(400, 'Số lần bootstrap phải từ 200 đến 10.000.');
   if(settings.targetN !== undefined && (!Number.isInteger(Number(settings.targetN)) || +settings.targetN < 1 || +settings.targetN > 100000)) throw new HttpError(400, 'Cỡ mẫu mục tiêu không hợp lệ.');

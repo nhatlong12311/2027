@@ -2153,7 +2153,7 @@
               "id": "G13",
               "label": "Nhóm tiếp tục: ngày giờ ngừng vancomycin về sau",
               "type": "datetime-local",
-              "help": "Ngày giờ; 8 nếu chưa ngừng khi kết thúc theo dõi",
+              "help": "Chọn Không áp dụng nếu xác nhận chưa ngừng khi kết thúc theo dõi. Chọn Thiếu thông tin nếu chưa rõ.",
               "name": "g13_ngungsau_dt",
               "dictionaryType": "dt",
               "condition": "g08 = 0; NA nếu chưa ngừng"
@@ -2171,7 +2171,7 @@
               "id": "G15",
               "label": "Nhóm ngừng sớm: ngày giờ khởi lại thuốc kháng MRSA bất kỳ lần đầu",
               "type": "datetime-local",
-              "help": "Ngày giờ; 8 nếu không khởi lại",
+              "help": "Chọn Không áp dụng nếu xác nhận không khởi lại. Chọn Thiếu thông tin nếu chưa rõ.",
               "name": "g15_khoilai_dt",
               "dictionaryType": "dt",
               "condition": "g08 = 1; NA nếu không khởi lại"

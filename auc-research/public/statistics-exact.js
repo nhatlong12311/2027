@@ -33,7 +33,7 @@ function gammaQ(a,x) {
   }
   return Math.max(0,Math.min(1,pref*h));
 }
-function normalCdf(x) {const tail=.5*gammaQ(.5,x*x/2);return x<0?tail:1-tail;}
+export function normalCdf(x) {const tail=.5*gammaQ(.5,x*x/2);return x<0?tail:1-tail;}
 export function normalQuantile(p) {if(p===0)return -Infinity;if(p===1)return Infinity;if(!(p>0&&p<1))return NaN;let lo=-10,hi=10;for(let k=0;k<70;k++){const mid=(lo+hi)/2;if(normalCdf(mid)<p)lo=mid;else hi=mid;}return (lo+hi)/2;}
 function gaussLegendre(count,a,b) {
   const nodes=[];
