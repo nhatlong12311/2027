@@ -54,14 +54,14 @@ pool_effect <- function(x) {
   rd<-rubin(vapply(x,\(z)z$rd,0.0),vapply(x,\(z)z$var_rd,0.0))
   list(rr=rr,rd=rd,risk1=mean(vapply(x,\(z)z$risk1,0.0)),risk0=mean(vapply(x,\(z)z$risk0,0.0)),
     n1=x[[1]]$n1,n0=x[[1]]$n0,events1=x[[1]]$events1,events0=x[[1]]$events0,
-    nnh=if(is.finite(rd$estimate)&&rd$estimate>0)1/rd$estimate else NA_real_)
+    nnh=if(is.finite(rd$estimate)&&rd$estimate>0&&is.finite(rd$lower)&&rd$lower>0)1/rd$estimate else NA_real_)
 }
 wmean <- function(x,w)sum(x*w)/sum(w)
 wvar <- function(x,w)sum(w*(x-wmean(x,w))^2)/sum(w)
 balance_one <- function(x,a,w) {
   g1<-a==1;g0<-a==0
   m1<-wmean(x[g1],w[g1]);m0<-wmean(x[g0],w[g0])
-  v1<-wvar(x[g1],w[g1]);v0<-wvar(x[g0],w[g0]);den<-sqrt((v1+v0)/2)
+  v1<-wvar(x[g1],w[g1]);v0<-wvar(x[g0],w[g0]);den<-sqrt((var(x[g1])+var(x[g0]))/2)
   c(smd=if(den>0)(m1-m0)/den else if(m1==m0)0 else NA_real_,variance_ratio=if(v0>0)v1/v0 else NA_real_)
 }
 diagnose_ps <- function(ps,d,interactions=character()) {

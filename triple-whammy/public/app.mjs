@@ -76,6 +76,6 @@ async function refreshAnalysis(){if(demo)return;try{const r=await fetch('./api/a
 function renderSupplement(a){
  const val=a.validation?.arms||[],nested=a.nested;
  const rows=val.map(x=>[labels[x.arm],x.positiveReviewed,fmt(x.ppv?.estimate*100),x.negativeReviewed,fmt(x.reviewedNegativeAkiFraction?.estimate*100),x.interviews,fmt(x.outsideNsaid?.estimate*100)]);
- const b=[];for(const def of nested?.results||[])for(const group of def.background||[]){for(const e of group.fit.estimates||[])b.push([def.definition,group.group,group.fit.sets,e.term,fmt(e.or),fmt(e.lower)+' – '+fmt(e.upper)]);}
+ const b=[];for(const def of nested?.results||[]){for(const e of def.combined?.estimates||[])b.push([def.definition,'So với cả hai thuốc nền / không NSAID',def.combined.sets,e.term,fmt(e.or),fmt(e.lower)+' – '+fmt(e.upper)]);}
  return '<h3>Xác thực V1/V2</h3>'+simpleTable(['Nhánh','Dương rà soát','PPV %','Âm có thông tin','Tỷ lệ AKI trong âm rà soát %','Phỏng vấn','NSAID ngoài đơn %'],rows.map(r=>r.map(x=>x==='NaN'?'—':x)))+'<p class="muted">Không suy độ nhạy toàn phần từ nhóm không có chuẩn tham chiếu.</p><h3>Bệnh-chứng lồng</h3>'+(b.length?simpleTable(['Bộ ca','Thuốc nền','Bộ bắt cặp','Phơi nhiễm','OR','KTC 95%'],b):'<p>'+esc(nested?.status||'Chưa có đầu vào tập nguy cơ đã kiểm định')+'</p>')+'<h3>Phân tích sai lệch</h3><p>'+ (a.bias_scenarios?.length?esc(a.bias_scenarios.length)+' kịch bản do SAP cung cấp, xem JSON. Chỉ là phân tích kịch bản, chưa phải mô hình sai lệch xác suất hoàn chỉnh.':'Chưa cung cấp tham số đã xác nhận.')+'</p>';
 }

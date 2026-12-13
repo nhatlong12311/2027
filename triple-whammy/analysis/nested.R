@@ -26,18 +26,20 @@ fit_nested <- function(d,covars,tolerance,seed) {
  matched<-prepare_risksets(d,tolerance,seed);z<-matched$rows
  required<-c("egfr","diabetes","heart_failure","coronary","cerebrovascular","liver","copd","sglt2","ccb","beta_blocker","metformin","aspirin_low","anticoagulant","steroid","ppi","allopurinol","nephrotoxic_abx","contrast7","paracetamol","visits365","scr365")
  if(!setequal(covars,required)||!all(covars%in%names(z)))stop("B adjustment terms do not match protocol")
- one<-function(def,bg){
-  x<-z[z$definition==def&z$background==bg,,drop=FALSE]
-  sets<-split(x,x$set_id);valid<-names(Filter(function(y)sum(y$case==1)==1&&sum(y$case==0)>=1,sets));x<-x[x$set_id%in%valid,,drop=FALSE]
-  if(!nrow(x)||anyNA(x[covars])||!all(c("current","none")%in%x$exposure))return(list(status="not_estimable",sets=length(valid),reason="Missing covariates, exposure contrast or matched sets"))
-  x$exposure<-relevel(factor(x$exposure),ref="none")
+ one<-function(def){
+  x<-z[z$definition==def,,drop=FALSE]
+  if(!nrow(x)||anyNA(x[covars]))return(list(status="not_estimable",reason="No complete matched sets"))
+  x$expo<-paste(x$background,x$exposure,sep="_")
+  if(!"both_none"%in%x$expo)return(list(status="not_estimable",reason="Reference both_none unavailable"))
+  x$expo<-relevel(factor(x$expo),ref="both_none")
+  count<-table(factor(x$expo[x$case==1],levels=levels(x$expo)))
+  if(any(count<5))return(list(status="pending_penalized_conditional_fit",case_counts=as.list(count),reason="SAP requires Firth-type conditional likelihood for sparse levels"))
   terms<-covars[vapply(x[covars],function(v)length(unique(v))>1,logical(1))]
-  f<-reformulate(c("exposure",terms,"strata(set_id)"),response="case")
-  environment(f)<-asNamespace("survival")
+  f<-reformulate(c("expo",terms,"strata(set_id)"),response="case");environment(f)<-asNamespace("survival")
   fit<-tryCatch(withCallingHandlers(survival::clogit(f,data=x,method="exact"),warning=function(w)stop(conditionMessage(w))),error=function(e)NULL)
-  if(is.null(fit)||anyNA(coef(fit))||any(!is.finite(coef(fit))))return(list(status="not_estimable",sets=length(valid),reason="Conditional logistic failed"))
-  b<-coef(fit);se<-sqrt(diag(vcov(fit)));ix<-grep("^exposure",names(b))
-  list(status="computed_review_required",sets=length(valid),cases=sum(x$case),controls=sum(x$case==0),constant_terms=setdiff(covars,terms),estimates=lapply(ix,function(j)list(term=names(b)[j],or=exp(b[j]),lower=exp(b[j]-qnorm(.975)*se[j]),upper=exp(b[j]+qnorm(.975)*se[j]))))
+  if(is.null(fit)||anyNA(coef(fit))||any(!is.finite(coef(fit))))return(list(status="not_estimable",reason="Conditional logistic failed"))
+  b<-coef(fit);se<-sqrt(diag(vcov(fit)));ix<-grep("^expo",names(b))
+  list(status="computed_review_required",sets=length(unique(x$set_id)),cases=sum(x$case),controls=sum(x$case==0),constant_terms=setdiff(covars,terms),estimates=lapply(ix,function(j)list(term=names(b)[j],or=exp(b[j]),lower=exp(b[j]-qnorm(.975)*se[j]),upper=exp(b[j]+qnorm(.975)*se[j]))))
  }
- list(status="review_required",matched_sets=length(unique(paste(z$definition,z$set_id))),sets_without_controls=matched$dropped,results=lapply(c("B1","B2","B3"),function(def)list(definition=def,background=lapply(c("both","ace_only","diuretic_only"),function(bg)list(group=bg,fit=one(def,bg))))),note="Prepared source candidates must be independently verified; cases and future cases allowed as earlier controls. Within-background conditional estimates; repeated-control inference requires SAP review.")
+ list(status="review_required",matched_sets=length(unique(paste(z$definition,z$set_id))),sets_without_controls=matched$dropped,results=lapply(c("B1","B2","B3"),function(def)list(definition=def,combined=one(def))),note="Prepared source candidates must be independently verified; cases and future cases allowed as earlier controls. Combined exposure vs both_none; repeated-control inference and sparse Firth fits require review.")
 }
