@@ -37,7 +37,12 @@ export function normalizeRow(table,row,{demo=false}={}){
  if(table==='prescriptions'){if(out.days&&(!Number.isInteger(Number(out.days))||Number(out.days)<1||Number(out.days)>3650))throw Error('Số ngày kê phải là số nguyên dương.');if(out.group==='NSAID_SYSTEMIC'&&!['oral','injection','rectal'].includes(out.route))throw Error('NSAID toàn thân cần đường uống/tiêm/đặt.');if(out.group==='NSAID_TOPICAL'&&out.route!=='topical')throw Error('NSAID bôi cần đường bôi.');}
  if(table==='labs'&&out.kind==='creatinine'&&(!(Number(out.value)>0)||!['umol/L','µmol/L','mg/dL'].includes(out.unit)))throw Error('Creatinine cần giá trị dương, đơn vị umol/L hoặc mg/dL.');
  if(table==='labs'&&out.kind==='potassium'&&(!(Number(out.value)>0)||out.unit!=='mmol/L'))throw Error('Kali cần giá trị dương, mmol/L.');
- if(table==='admissions'&&out.discharge_time&&stamp(out.discharge_time)<stamp(out.admit_time))throw Error('Ra viện trước vào viện.');
+ if(table==='admissions'&&out.discharge_time){
+  // A6 supplies a discharge date only. Compare hours only when both exist.
+  const known=out.discharge_time.length>10&&out.admit_time.length>10;
+  const time=known?stamp:dOf;
+  if(time(out.discharge_time)<time(out.admit_time))throw Error('Ra viện trước vào viện.');
+ }
  if(table==='patients'&&day(out.data_from)>day(out.data_through))throw Error('Khoảng dữ liệu bị đảo.');
  if(table==='reviews'&&(Number(out.age)>130||Number(out.egfr)>250))throw Error('Tuổi/eGFR ngoài phạm vi rà soát.');
  if(table==='validation_outcome'&&out.algorithm==='negative_without_reference'&&out.reference!=='indeterminate')throw Error('Không có chuẩn tham chiếu: phải ghi không xác định.');
