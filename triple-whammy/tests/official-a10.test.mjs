@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {checkFormFiles,ckdepi2021,sampleFormFiles} from '../public/form-a.mjs';
+import {day} from '../public/schema.mjs';
+import {analyze,outcome,classifyV1,prepareAnalysis,sourceCheck} from '../public/engine.mjs';
+const i=day('2026-06-01');
+const data=(n,unit='umol/L')=>({labs:n?[{kind:'creatinine',unit,value:String(n),sample_time:'2026-06-13T08:30',setting:'outpatient'}]:[],visits:[],procedures:[],admissions:[]});
+test('A10.1',()=>assert.equal(Math.round(ckdepi2021(70,'female',88.4)),61));
+test('A10.2',()=>assert.equal(Math.round(ckdepi2021(60,'male',70.72)),101));
+test('A10.3',()=>{const o=outcome(data(120),i,80);assert.equal(o.stage,1);assert.equal(o.creatinineCriterion,true);assert.equal(o.eventDay,12);});
+test('A10.4',()=>{assert.equal(outcome(data(119),i,80).aki,false);assert.equal(classifyV1(data(119),i,80,30).stratum,'S2a')});
+test('A10.5',()=>{const o=outcome(data(),i,80);assert(!o.tested&&!o.aki);assert.equal(classifyV1(data(),i,80,30).stratum,'S3')});
+test('A10.6',()=>{const b=data();b.admissions.push({id:'H',admit_time:'2026-07-02',primary_icd:'N17.9'});assert.equal(outcome(b,i,80).hospitalCriterion,false);});
+test('A10.7',()=>assert.equal(outcome(data(4,'mg/dL'),i,80).stage,3));
+test('V1 completion, emergency, S2c and S3 late determination are distinct',()=>{
+ const b=data(90);assert.equal(classifyV1(b,i,80,29).stratum,null);assert.equal(classifyV1(b,i,80,30).stratum,'S2c');
+ b.visits.push({date:'2026-06-02',setting:'emergency'});assert.equal(classifyV1(b,i,80,30).stratum,'S2b');
+ b.visits=[];b.labs[0].sample_time='2026-07-04';b.labs[0].value='140';assert.equal(classifyV1(b,i,80,30).late,null);assert.equal(classifyV1(b,i,80,60).late,true);
+});
+const read=x=>checkFormFiles(Object.entries(x).map(([k,v])=>new File([v],k)),{demo:true});
+test('A11 preserves source, unique rows and review status separate from automatic feasibility',async()=>{
+ const x=sampleFormFiles();x['prescription.csv']+=x['prescription.csv'].split('\r\n')[1]+'\r\n';
+ const {data:d,quality:q}=await read(x);
+ assert.equal(q.duplicates_rx,1);assert.equal(q.opd_dx,9);assert.equal(q.by_year['2026'].rx,15);assert.equal(q.creat_total,6);
+ assert.equal(d.tables.labs[0].source_unit,'mg/dL');assert.equal(d.tables.labs[0].source_value,'1');
+ assert.equal(analyze(d,{demo:true}).primary,2);assert.equal(prepareAnalysis(d,{demo:true}).rows.length,0);
+ assert.deepEqual(sourceCheck(d.tables),{reviews:2,covariates:3});
+ for(const r of [...d.tables.reviews,...d.tables.covariates])r.verified='yes';
+ assert.equal(prepareAnalysis(d,{demo:true}).rows.length,2);
+ x['prescription.csv']+=x['prescription.csv'].split('\r\n')[1].replace(',30,',',35,')+'\r\n';
+ await assert.rejects(read(x),/rx_id/);
+});
