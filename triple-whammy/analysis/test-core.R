@@ -1,0 +1,21 @@
+source("triple-whammy/analysis/core.R")
+set.seed(17)
+n<-2500
+d<-data.frame(x=rnorm(n),z=rbinom(n,1,.4))
+d$A<-rbinom(n,1,plogis(-.4+.7*d$x+.35*d$z))
+y<-rbinom(n,1,plogis(-2.4+.45*d$A+.5*d$x+.4*d$z))
+ps<-fit_ps(d,c("x","z")); e<-effect_ow(ps,y)
+stopifnot(abs(sum(ps$w[ps$A==1]*d$x[ps$A==1])/sum(ps$w[ps$A==1])-sum(ps$w[ps$A==0]*d$x[ps$A==0])/sum(ps$w[ps$A==0]))<1e-8)
+m<-suppressWarnings(glm(y~A,data=d,family=poisson(link="log"),weights=ps$w))
+id<-lm(y~A,data=d,weights=ps$w)
+stopifnot(abs(unname(coef(m)[2])-e$logrr)<1e-8,abs(unname(coef(id)[2])-e$rd)<1e-10,e$var_rd>0,e$var_logrr>0)
+# Independent numerical derivative of joint estimating equations, compare sandwich covariance.
+theta<-c(glm.fit(ps$X,ps$A,family=binomial())$coefficients,e$risk1,e$risk0);pdim<-ncol(ps$X)
+scores<-function(q){p<-plogis(ps$X%*%q[seq_len(pdim)]);a<-ps$A;cbind(ps$X*as.vector(a-p),a*(1-p)*(y-q[pdim+1]),(1-a)*p*(y-q[pdim+2]))}
+J<-sapply(seq_along(theta),function(j){v<-rep(0,length(theta));v[j]<-1e-5;colSums(scores(theta+v)-scores(theta-v))/2e-5})
+S<-scores(theta);V<-solve(J)%*%crossprod(S)%*%t(solve(J));grd<-c(rep(0,pdim),1,-1);grr<-c(rep(0,pdim),1/e$risk1,-1/e$risk0)
+stopifnot(abs(drop(t(grd)%*%V%*%grd)-e$var_rd)<1e-9,abs(drop(t(grr)%*%V%*%grr)-e$var_logrr)<1e-8)
+pool<-rubin(c(.1,.2,.3),c(.01,.01,.01));stopifnot(abs(pool$estimate-.2)<1e-12,abs(pool$variance-(.01+4/3*.01))<1e-12)
+stopifnot(is.na(effect_ow(ps,rep(0,n))$logrr))
+diag<-diagnose_ps(ps,d,c("x:z"));stopifnot("x^2"%in%names(diag$balance),"x:z"%in%names(diag$balance),diag$ess1>0)
+cat("PASS: OW exact balance, risk model equivalence, numerical stacked sandwich, Rubin, zero events, diagnostics\n")
