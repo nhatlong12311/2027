@@ -98,7 +98,7 @@ export function validateReview(type,values,ctx={}){
   requireThat(v.attempts.every(a=>day(a.f_try_date)>=day(v.index_date)),'Liên lạc trước ngày chỉ số.');
   const ok=['1','2'].includes(v.f_consent);
   requireThat(!ok||!v.attempts.some(a=>a.f_try_result==='5'),'Người bệnh đã từ chối. Cần rà soát trước khi tiếp tục.');
-  requireThat(!ok||v.f_eligible==='1'&&v.f_consent_date&&day(v.f_consent_date)>=day(v.index_date)&&v.f_mode&&v.f_respondent&&(v.f_consent!=='1'||v.witness),'Kiểm tra chấp thuận, ngày, hình thức và người chứng kiến.');
+  requireThat(!ok||v.f_eligible==='1'&&v.f_consent_date&&day(v.f_consent_date)>=day(v.index_date)&&v.f_respondent&&(v.f_consent==='1'?v.f_mode==='2'&&v.witness:v.f_mode==='1'),'Kiểm tra chấp thuận, ngày, hình thức và người chứng kiến.');
   requireThat((v.f_status==='4')===(v.f_consent==='3')&&(!['1','2'].includes(v.f_status)||ok),'Trạng thái F chưa khớp chấp thuận.');
  }
  if(type==='G'){
@@ -112,7 +112,7 @@ export function validateReview(type,values,ctx={}){
   requireThat(ctx.meds&&ctx.meds.length===v.classifications.length,'Mỗi sản phẩm G9 cần một dòng nhận dạng H.');
   const use=ctx.meds.filter((m,i)=>v.classifications[i].h_class==='1');
   const known=use.filter(m=>m.g9_days!=='-98').sort((a,b)=>b.g9_days-a.g9_days);
-  v.v2_nsaid_def=use.length>0;v.v2_nsaid_poss=!use.length&&(ctx.uncertain||v.classifications.some(x=>['5','6'].includes(x.h_class)));
+  v.v2_nsaid_def=use.length>0;v.v2_nsaid_poss=!use.length&&(!!ctx.uncertain||v.classifications.some(x=>['5','6'].includes(x.h_class)));
   v.v2_cardonly=use.length>0&&use.every(m=>m.g9_step==='7');
   const longest=known.length===use.length?known[0]:null;
   v.v2_days_max=longest?.g9_days??null;
@@ -127,21 +127,21 @@ export const newRegistry=()=>({version:0,entries:[]});
 const copies=(registry,key,type)=>registry.entries.filter(a=>a.key===key&&a.type===type);
 function contextFor(registry,key,type,actor){
  if(!Object.hasOwn(defs,type))return null;
- const rows=t=>copies(registry,key,t),first=t=>rows(t)[0]?.v,b=first('B'),f=first('F'),g=first('G');
+ const rows=t=>registry.byKey?(registry.byKey.get(key)?.[t]||[]):copies(registry,key,t),first=t=>rows(t)[0]?.v,b=first('B'),f=first('F'),g=first('G');
  const prior=rows(type);
  if(type==='C'&&rows('B')[0]?.actor===actor)return null;
  if(!['E','I'].includes(type)&&prior.some(a=>a.actor===actor))return null;
  if(type==='B'||type==='F')return prior.length?null:{};
  if(type==='E'||type==='I')return {};
  if(type==='C'&&b&&prior.length<(b.double_abstract==='1'?2:1))
-  return {index_date:b.index_date,scr_base:b.scr_base,start:addDate(b.index_date,-365),end:addDate(b.index_date,60)};
+  return {batch:b.batch,order:b.order,index_date:b.index_date,scr_base:b.scr_base,start:addDate(b.index_date,-365),end:addDate(b.index_date,60)};
  if(type==='D'||type==='D5'){
   const cs=rows('C'),ds=rows('D');
   if(!b||cs.length!==(b.double_abstract==='1'?2:1)||cs.some(c=>c.actor===actor)||ds.some(d=>d.actor===actor))return null;
   if(type==='D'?ds.length>=2:!needsArb(ds.map(d=>d.v.d4_class))||prior.length)return null;
   // The adjudicator only receives a projected copy. Free text is not forwarded.
   const redact=x=>JSON.parse(JSON.stringify(x,(k,v)=>['scr_note','c3_reason','c3_dx_text','c4_text','c5_other','c6_missing','abs_date','c6_minutes','c6_unmasked'].includes(k)?undefined:v));
-  return {index_date:b.index_date,scr_base:b.scr_base,abstracts:cs.map(c=>redact(c.v)),
+  return {batch:b.batch,order:b.order,index_date:b.index_date,scr_base:b.scr_base,abstracts:cs.map(c=>redact(c.v)),
    ...(type==='D5'?{ratings:ds.map(d=>d.v.d4_class)}:{})};
  }
  if(type==='G'&&!prior.length&&rows('F')[0]?.actor!==actor&&f?.f_eligible==='1'&&['1','2'].includes(f.f_status)&&['1','2'].includes(f.f_consent))
@@ -151,13 +151,17 @@ function contextFor(registry,key,type,actor){
  return null;
 }
 export function worklist(registry,role,actor){
- const tasks=[],blanks=[];
+ const tasks=[],blanks=[],byKey=new Map();
+ for(const x of registry.entries){
+  if(!byKey.has(x.key))byKey.set(x.key,Object.create(null));
+  (byKey.get(x.key)[x.type]??=[]).push(x);
+ }
  for(const [type,[owner]] of Object.entries(defs)){
   if(owner!==role)continue;
   if(['B','F','E','I'].includes(type)){blanks.push(type);continue;}
   const parent={C:'B',D:'B',D5:'B',G:'F',H:'G'}[type];
   for(const {key} of registry.entries.filter(x=>x.type===parent)){
-   const context=contextFor(registry,key,type,actor);
+   const context=contextFor({...registry,byKey},key,type,actor);
    if(context){
     // H only receives the product lines. Derive the remaining flags on submission.
     tasks.push({key,type,context:type==='H'?{meds:context.meds}:context});

@@ -23,7 +23,7 @@ test('institution-only server: authorization, schema isolation, persist, CAS, lo
   const by=id=>({...headers,'x-tw-actor':id});
   const forms=(id,url='/api/forms')=>fetch(base+url,{headers:by(id)});
   assert.equal((await forms('test-actor')).status,403);
-  for(const path of ['/api/index','/api/state','/api/analysis','/index.html'])assert.equal((await forms('doctor',path)).status,403);
+  for(const path of ['/api/validation','/api/index','/api/state','/api/analysis','/index.html'])assert.equal((await forms('doctor',path)).status,403);
   assert.match(await (await forms('doctor','/forms.html')).text(),/name="tw-mode" content="institution"/);
   const cmd={key:'V1-TEST',type:'B',values:{index_date:'2026-01-01',batch:'1',order:'1',double_abstract:'0',scr_base:'80'}};
   const submit=(id,c=cmd,o=origin)=>fetch(base+'/api/forms',{method:'POST',headers:{...by(id),Origin:o},body:JSON.stringify(c)});

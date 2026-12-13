@@ -1,0 +1,42 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {worklist} from '../public/review.mjs';
+import {sampleV1,formProgress,v2Link,adjudication,validationAudit} from '../validation.mjs';
+const plan={approval_ref:'SIM-QC',seed:27,repeat_positions:[52]};
+const secret='x'.repeat(40);
+let i=0;
+const row=(arm,stratum,component)=>({study_id:'SIM-'+(++i),index_date:'2026-06-01',scr_base:85,arm,stratum,component});
+const make=(arm,stratum,n,component)=>Array.from({length:n},()=>row(arm,stratum,component));
+test('B: independent of input order, no S3, correct fractions, masked 25-case batches, first 50 and explicit repeats',()=>{
+ const frame=[...make('systemic','S1',20,'both'),...make('systemic','S2a',150),...make('paracetamol','S2c',60),...make('paracetamol','S3',70)];
+ const s=sampleV1(frame,plan,secret);
+ assert.deepEqual(s,sampleV1(frame.reverse(),plan,secret));
+ assert.equal(s.length,170);assert.equal(s[25].v.batch,'2');assert.equal(s[25].v.order,'1');
+ assert.equal(s.filter(r=>r.v.double_abstract==='1').length,51);
+ assert.equal(s.find(r=>r.link.stratum==='S2a').link.sampling_fraction,100/150);
+ assert.equal(s.filter(r=>r.link.stratum==='S3').length,0);
+ const reg={entries:s.map(r=>({...r,type:'B',actor:'system'})),version:s.length};
+ const view=worklist(reg,'abstractor','a');
+ assert.equal(view.tasks.length,170);assert.doesNotMatch(JSON.stringify(view),/SIM-|study_id|stratum|component|sampling_fraction|systemic|paracetamol/);
+ assert.equal(formProgress(reg).assigned,170);
+});
+test('B: above 500 positives requires prespecified component allocation when subsampling controls',()=>{
+ const f=[...make('systemic','S1',240,'both'),...make('paracetamol','S1',200,'admission'),...make('paracetamol','S1',120,'creatinine')];
+ assert.throws(()=>sampleV1(f,plan,secret));
+ const s=sampleV1(f,{...plan,s1_control_counts:{admission:130,creatinine:70}},secret);
+ assert.equal(s.length,440);assert.equal(s.filter(x=>x.link.component==='admission').length,130);
+ const a={...row('systemic','S2a'),overlap:true};assert.throws(()=>sampleV1([...f,a],plan,secret));
+});
+test('Registry keeps uncertain cases unresolved through arbitration, case linkage not exposed in progress',()=>{
+ const reg={version:3,entries:['B','D','D'].map((type,i)=>({key:'V1-TEST',type,v:{d4_class:String(i+1)}}))};
+ assert.equal(formProgress(reg).awaiting_arbitration,1);assert.equal(adjudication(reg).v1[0].reference,null);
+ reg.entries.push({key:'V1-TEST',type:'D5',v:{d5_class:'4'}});
+ assert.equal(adjudication(reg).v1[0].reference,'indeterminate');assert.equal(formProgress(reg).closed,1);
+ const v={'V2-TEST':{arm:'paracetamol',index_date:'2026-06-01',eligible:true,other:'ignored'}};
+ assert.throws(()=>v2Link(v,'V2-TEST',{index_date:'2026-06-01',f_eligible:'0'}));
+ const link=v2Link(v,'V2-TEST',{index_date:'2026-06-01',f_eligible:'1'});
+ assert.deepEqual(link,{arm:'paracetamol',eligible:true});
+ reg.entries.push({type:'F',key:'V2-TEST',v:{f_status:'1'},link},{type:'G',key:'V2-TEST',v:{}},{type:'H',key:'V2-TEST',v:{v2_nsaid_def:true}});
+ const audit=validationAudit({},reg);assert.equal(audit.unlinked_v1,1);assert.equal(audit.by_arm[1].definite,1);
+ assert.doesNotMatch(JSON.stringify(audit),/V2-TEST|V1-TEST|study_id/);
+});

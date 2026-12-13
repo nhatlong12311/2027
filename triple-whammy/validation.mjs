@@ -1,0 +1,113 @@
+// Runs only on the institution server. Never serve this module or the linkage to browsers.
+import {createHmac,createHash} from 'node:crypto';
+import {prepareAnalysis,validationFrame} from './public/engine.mjs';
+import {bucket,needsArb,validateReview} from './public/review.mjs';
+import {codeOk,day} from './public/schema.mjs';
+const requireThat=(x,msg)=>{if(!x)throw Error(msg);};
+const sha=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+export function sampleV1(frame,plan,secret){
+ requireThat(typeof secret==='string'&&secret.length>=32&&plan?.approval_ref?.trim()&&Number.isSafeInteger(plan.seed),'Chưa đủ cấu hình lấy mẫu.');
+ requireThat(Array.isArray(plan.repeat_positions)&&plan.repeat_positions.every(x=>Number.isInteger(x)&&x>50),'Cần danh sách vị trí trích lặp đã duyệt sau 50 phiếu.');
+ const order=(s,r)=>createHmac('sha256',secret).update(JSON.stringify([plan.seed,s,r.study_id,r.index_date])).digest('hex');
+ const groups=new Map(),chosen=[],seen=new Set();
+ for(const r of frame){
+  requireThat(['systemic','paracetamol'].includes(r.arm)&&!seen.has(r.study_id)&&codeOk(r.study_id)&&day(r.index_date)!==null&&r.scr_base>0,'Kiểm tra tập V1.');
+  seen.add(r.study_id);
+  if(r.stratum==='S3')continue;
+  const stratum=r.overlap?plan.overlap_priority:r.stratum;
+  requireThat(['S1','S2a','S2b','S2c'].includes(stratum)&&(!r.overlap||['S2a','S2b'].includes(stratum)),'Cần xử lý tầng giao nhau theo quyết định đã duyệt.');
+  const component=stratum==='S1'?r.component:null;
+  if(stratum==='S1')requireThat(['both','admission','creatinine'].includes(component),'Thiếu thành phần kết cục.');
+  const group=[r.arm,stratum,component].join('/');
+  if(!groups.has(group))groups.set(group,[]);
+  groups.get(group).push({...r,stratum,component,rank:order('pick',r)});
+ }
+ const nPos=frame.filter(r=>r.stratum==='S1').length,nControl=frame.filter(r=>r.stratum==='S1'&&r.arm==='paracetamol').length;
+ let sampledControl=0;
+ for(const g of groups.values()){
+  const {arm,stratum,component}=g[0];
+  let n=stratum==='S1'?g.length:Math.min(g.length,stratum==='S2c'?50:100);
+  if(stratum==='S1'&&arm==='paracetamol'){
+   if(nPos>500&&nControl>200){
+    n=plan.s1_control_counts?.[component];
+    requireThat(Number.isInteger(n)&&n>=1&&n<=g.length,'Chưa phê duyệt phân bổ 200 chứng theo thành phần.');
+   }
+   sampledControl+=n;
+  }
+  for(const row of g.sort((a,b)=>a.rank.localeCompare(b.rank)).slice(0,n)){
+   chosen.push({key:'V1-'+order('identifier',row).slice(0,20),sort:order('shuffle',row),
+    link:{study_id:row.study_id,arm,stratum,component,sampling_fraction:n/g.length,available:g.length,drawn:n},
+    values:{index_date:row.index_date,scr_base:String(row.scr_base)}});
+  }
+ }
+ requireThat(sampledControl===(nPos>500?Math.min(nControl,200):nControl),'Tổng phân bổ chứng không khớp.');
+ requireThat(chosen.length&&new Set(chosen.map(r=>r.key)).size===chosen.length&&plan.repeat_positions.every(x=>x<=chosen.length),'Không có hồ sơ phù hợp hoặc sai vị trí trích lặp.');
+ return chosen.sort((a,b)=>a.sort.localeCompare(b.sort)).map(({key,link,values},i)=>({key,link,
+  v:validateReview('B',{...values,batch:String(Math.floor(i/25)+1),order:String(i%25+1),double_abstract:i<50||plan.repeat_positions.includes(i+1)?'1':'0'}).v}));
+}
+function frameFor(data){
+ const packet=prepareAnalysis(data);
+ requireThat(!Object.values(packet.blocked).some(Boolean),'Cần đối chiếu tiêu chuẩn, hiệp biến và thời gian theo dõi.');
+ return validationFrame(data).sort((a,b)=>a.study_id.localeCompare(b.study_id));
+}
+export function assignSample(data,reg,plan,secret,actor){
+ requireThat(!data.settings.locked&&!reg.entries.some(x=>x.type==='B'),'Đã khóa hoặc đã giao V1. Không cấp lại mẫu.');
+ const frame=frameFor(data),picks=sampleV1(frame,plan,secret);
+ const at=new Date().toISOString(),source=sha(frame),planHash=sha(plan);
+ return picks.map((item,i)=>({...item,version:reg.version+i+1,type:'B',actor,at,source,planHash}));
+}
+// Descriptive audit only. No refitting or automatic QBA priors.
+export function adjudication(reg){
+ const cases=new Map();
+ for(const x of reg.entries){
+  if(!cases.has(x.key))cases.set(x.key,{D:[],C:[]});
+  const r=cases.get(x.key);
+  if(['D','C'].includes(x.type))r[x.type].push(x.v);else r[x.type]=x;
+ }
+ const v1=[],v2=[];
+ for(const [key,r] of cases){
+  if(r.B){
+   const d=r.D.map(x=>x.d4_class),arb=needsArb(d);
+   const reference=d.length!==2?null:arb?r.D5?bucket(r.D5.v.d5_class):null:bucket(d[0]);
+   v1.push({key,link:r.B.link,source:r.B.source,abstracts:r.C.length,ratings:d.length,arb,reference});
+  }
+  if(r.F)v2.push({key,interview:!!r.G,complete:r.F.v.f_status==='1'&&!!r.G&&!!r.H,classified:!!r.H,
+    definite:r.H?.v.v2_nsaid_def,possible:r.H?.v.v2_nsaid_poss,link:r.F.link});
+ }
+ return {v1,v2};
+}
+export function formProgress(reg){
+ const {v1,v2}=adjudication(reg);
+ return {assigned:v1.length,abstracted:v1.filter(x=>x.abstracts>0).length,dual:v1.filter(x=>x.ratings===2).length,
+  awaiting_arbitration:v1.filter(x=>x.arb&&!x.reference).length,closed:v1.filter(x=>x.reference).length,
+  enrolled:v2.length,interviews:v2.filter(x=>x.interview).length,classified:v2.filter(x=>x.classified).length};
+}
+export function validationAudit(data,reg){
+ const {v1,v2}=adjudication(reg);
+ const linked=v1.filter(x=>x.link);
+ const frame=linked.length?frameFor(data):[],hash=sha(frame);
+ requireThat(linked.every(x=>x.source===hash),'Nguồn V1 đã thay đổi. Phải đối chiếu trước khi phân tích xác thực.');
+ const cells=new Map();
+ for(const {link,reference,arb} of linked){
+  const id=[link.arm,link.stratum,link.component].join('|');
+  if(!cells.has(id)){
+   const {study_id,...cell}=link;
+   cells.set(id,{...cell,aki:0,no_aki:0,indeterminate:0,pending:0,arbitrations:0});
+  }
+  const cell=cells.get(id);cell[reference||'pending']++;cell.arbitrations+=Number(arb);
+ }
+ return {registry_hash:sha(reg),progress:formProgress(reg),unlinked_v1:v1.length-linked.length,
+  strata:[...cells.values()],v2_unlinked:v2.filter(x=>!x.link).length,
+  by_arm:['systemic','paracetamol','topical'].map(arm=>{
+   const s3=frame.filter(x=>x.arm===arm&&x.stratum==='S3');
+   const f=v2.filter(x=>x.link?.arm===arm),observed=f.filter(x=>x.complete);
+   return {arm,s3:s3.length,s3_observed60:s3.filter(x=>x.late!==null).length,s3_late:s3.filter(x=>x.late).length,
+    v2_screened:f.length,v2_eligible:f.filter(x=>x.link.eligible).length,v2_classified:observed.length,
+    definite:observed.filter(x=>x.definite).length,possible:observed.filter(x=>x.possible).length};
+  })};
+}
+export function v2Link(frame,key,values){
+ const r=Object.hasOwn(frame,key)?frame[key]:null;
+ requireThat(r&&r.index_date===values.index_date&&typeof r.eligible==='boolean'&&String(+r.eligible)===values.f_eligible&&['systemic','paracetamol','topical'].includes(r.arm),'Mã V2, ngày chỉ số hoặc tiêu chuẩn không khớp danh sách được duyệt.');
+ return {arm:r.arm,eligible:r.eligible};
+}

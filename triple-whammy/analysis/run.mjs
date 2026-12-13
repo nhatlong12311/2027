@@ -11,11 +11,12 @@ export function verifyRelease(result,stage,config){
  if(level<4&&comparisons.some(x=>x.main||x.secondary||x.bootstrap||x.followup))throw Error('Chưa mở giai đoạn 4.');
  return result;
 }
-export async function runAnalysis({data,version,stage,configPath,outputPath,timeout=3600000}){
+export async function runAnalysis({data,version,reviewAudit=null,stage,configPath,outputPath,timeout=3600000}){
  const clean=validateData(data),packet=prepareAnalysis(clean,{stage});packet.source_version=version;packet.source_hash=createHash('sha256').update(JSON.stringify(clean)).digest('hex');packet.cohort_hash=cohortHash(clean);
  if(!configPath||!outputPath)throw Error('Cần đường dẫn cấu hình SAP và kết quả nội bộ.');
  const configText=await readFile(configPath,'utf8'),config=JSON.parse(configText);const configHash=createHash('sha256').update(configText).digest('hex');
  if(releaseStage(stage,config)<5)delete packet.validation;
+ else if(reviewAudit)packet.validation.registry=reviewAudit;
  const base=process.env.TW_DATA_DIR?join(process.env.TW_DATA_DIR,'.analysis-tmp'):tmpdir();await mkdir(base,{recursive:true,mode:0o700});const tmp=await mkdtemp(join(base,'tw-private-'));
  try{
   const inp=join(tmp,'packet.json'),out=join(tmp,'result.json'),configFile=join(tmp,'sap.json');await writeFile(inp,JSON.stringify(packet),{mode:0o600});await writeFile(configFile,JSON.stringify(config),{mode:0o600});

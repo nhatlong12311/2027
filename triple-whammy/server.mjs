@@ -1,3 +1,5 @@
+import {assignSample,validationAudit,formProgress,v2Link} from './validation.mjs';
+import {releaseStage} from './analysis/run.mjs';
 import {execFile} from 'node:child_process';
 import {roles,appendReview,worklist} from './public/review.mjs';
 import {codeOk} from './public/schema.mjs';
@@ -6,6 +8,9 @@ import http from 'node:http';import {DatabaseSync} from 'node:sqlite';import {mk
 const {TW_DATA_DIR:dir,TW_PROXY_SECRET:secret,TW_APPROVED_ACTORS:actors,TW_ETHICS_REF:ethics,TW_PUBLIC_ORIGIN:origin}=process.env;
 if(!dir||!isAbsolute(dir)||!secret||secret.length<32||!actors||!ethics||!origin||!origin.startsWith('https://'))throw Error('Institution mode requires absolute approved data directory, trusted proxy secret, actor allowlist, ethics reference and HTTPS origin.');
 const allowed=new Set(actors.split(',').map(x=>x.trim()).filter(Boolean)),publicDir=fileURLToPath(new URL('./public/',import.meta.url));
+const {TW_V1_PLAN:planPath,TW_V1_SECRET:sampleSecret,TW_V2_ETHICS_REF:v2Ref,TW_V2_FRAME:v2Path}=process.env;
+for(const p of [planPath,v2Path])if(p&&(!isAbsolute(p)||resolve(p).startsWith(resolve(publicDir))))throw Error('Keep validation inputs outside public assets.');
+const canAssign=!!(planPath&&sampleSecret?.length>=32);
 const formRoles=JSON.parse(process.env.TW_FORM_ROLES||'{}');
 if(!formRoles||typeof formRoles!=='object'||Array.isArray(formRoles)||Object.entries(formRoles).some(([a,r])=>allowed.has(a)||!codeOk(a)||typeof r!=='string'||!Object.hasOwn(roles,r)))throw Error('Invalid or overlapping form roles.');
 if(resolve(dir).startsWith(resolve(publicDir)))throw Error('Data directory must not be public.');
@@ -51,7 +56,12 @@ http.createServer(async(req,res)=>{
  const role=Object.hasOwn(formRoles,actor)?formRoles[actor]:null;
  if(path==='/api/forms'){
   if(!role)return json(res,403,{error:'Cần tài khoản riêng theo vai trò.'});
-  if(req.method==='GET')return json(res,200,worklist(registry(),role,actor));
+  if(['coordinator','interviewer','pharmacist'].includes(role)&&(!v2Ref?.trim()||!v2Path))return json(res,403,{error:'Chưa cấu hình phê duyệt riêng hoặc danh sách V2.'});
+  if(req.method==='GET'){
+   const q=worklist(registry(),role,actor);
+   if(planPath)q.blanks=q.blanks.filter(t=>t!=='B');
+   return json(res,200,q);
+  }
   if(req.method!=='POST')return json(res,405,{error:'Chỉ hỗ trợ nộp phiếu mới.'});
   if(req.headers.origin!==origin)return json(res,403,{error:'Origin không được phép.'});
   try{
@@ -60,7 +70,13 @@ http.createServer(async(req,res)=>{
    db.exec('BEGIN IMMEDIATE');
    try{
     if(load().data.settings.locked)throw Error('Bộ dữ liệu đã khóa.');
+    if(planPath&&cmd.type==='B')throw Error('V1 đã cấu hình lấy mẫu tự động.');
     const next=appendReview(registry(),role,actor,cmd);
+    if(cmd.type==='F'){
+     const row=next.entries.at(-1);
+     row.link=v2Link(JSON.parse(readFileSync(v2Path,'utf8')),row.key,row.v);
+     row.ethics=v2Ref;
+    }
     db.prepare('INSERT INTO form_entries VALUES(?,?)').run(next.version,JSON.stringify(next.entries.at(-1)));
     db.exec('COMMIT');
    }catch(e){db.exec('ROLLBACK');throw e;}
@@ -70,6 +86,24 @@ http.createServer(async(req,res)=>{
  if(role){
   if(path==='/')path='/forms.html';
   if(!['/forms.html','/forms.mjs','/review.mjs','/style.css','/schema.mjs'].includes(path))return json(res,403,{error:'Ngoài phân công.'});
+ }
+ if(path==='/api/validation'){
+  const status=()=>({canAssign,...formProgress(registry())});
+  if(req.method==='GET')return json(res,200,status());
+  if(req.method!=='POST'||!canAssign||req.headers.origin!==origin)return json(res,403,{error:'Cần kế hoạch đã duyệt và quyền dữ liệu.'});
+  try{
+   const input=await body(req),plan=JSON.parse(readFileSync(planPath,'utf8'));
+   db.exec('BEGIN IMMEDIATE');
+   try{
+    const s=load();
+    if(input.expectedVersion!==s.version)throw Error('Bộ dữ liệu vừa thay đổi.');
+    const rows=assignSample(s.data,registry(),plan,sampleSecret,actor);
+    const put=db.prepare('INSERT INTO form_entries VALUES(?,?)');
+    for(const x of rows)put.run(x.version,JSON.stringify(x));
+    db.exec('COMMIT');
+   }catch(e){db.exec('ROLLBACK');throw e;}
+   return json(res,201,status());
+  }catch(e){return json(res,400,{error:e instanceof SyntaxError||e.code||e instanceof TypeError?'Cần kiểm tra kế hoạch lấy mẫu.':e.message});}
  }
  if(path==='/api/index'){
   if(!indexEnabled)return json(res,200,{enabled:false});
@@ -83,7 +117,7 @@ http.createServer(async(req,res)=>{
  if(req.method==='POST'&&path==='/api/analysis'){
   if(req.headers.origin!==origin){json(res,403,{error:'Origin không được phép.'});return;}if(runningAnalysis||indexing){json(res,409,{error:'Đang phân tích.'});return;}
   if(!process.env.TW_SAP_CONFIG){json(res,503,{error:'Chưa cấu hình SAP và R trên máy chủ cơ sở.'});return;}
-  runningAnalysis=true;try{const input=await body(req),s=load();if(input.expectedVersion!==s.version||!['diagnostics','final'].includes(input.stage))throw Error('Phiên bản/giai đoạn không hợp lệ.');if(input.stage==='final'){const df=analysisFile('diagnostics');if(!existsSync(df))throw Error('Cần chạy chẩn đoán trước.');const d=JSON.parse(readFileSync(df,'utf8'));verifyRelease(d,'diagnostics',currentConfig());if(d.cohort_hash!==cohortHash(validateData(s.data))||d.primary?.status!=='diagnostics_only'||!currentConfig()||d.model_config_hash!==modelConfigHash(currentConfig()))throw Error('Chẩn đoán chưa khớp bộ dữ liệu đã khóa.');}const result=await runAnalysis({data:s.data,version:s.version,stage:input.stage,configPath:process.env.TW_SAP_CONFIG,outputPath:analysisFile(input.stage)});if(load().version!==s.version){json(res,409,{error:'Nguồn đã đổi; kết quả cũ không hiển thị.'});return;}json(res,200,{result});}catch(e){json(res,400,{error:e.message});}finally{runningAnalysis=false;}return;
+  runningAnalysis=true;try{const input=await body(req),s=load();if(input.expectedVersion!==s.version||!['diagnostics','final'].includes(input.stage))throw Error('Phiên bản/giai đoạn không hợp lệ.');if(input.stage==='final'){const df=analysisFile('diagnostics');if(!existsSync(df))throw Error('Cần chạy chẩn đoán trước.');const d=JSON.parse(readFileSync(df,'utf8'));verifyRelease(d,'diagnostics',currentConfig());if(d.cohort_hash!==cohortHash(validateData(s.data))||d.primary?.status!=='diagnostics_only'||!currentConfig()||d.model_config_hash!==modelConfigHash(currentConfig()))throw Error('Chẩn đoán chưa khớp bộ dữ liệu đã khóa.');}const reviewAudit=releaseStage(input.stage,currentConfig())===5?validationAudit(s.data,registry()):null;const result=await runAnalysis({data:s.data,version:s.version,reviewAudit,stage:input.stage,configPath:process.env.TW_SAP_CONFIG,outputPath:analysisFile(input.stage)});if(load().version!==s.version){json(res,409,{error:'Nguồn đã đổi; kết quả cũ không hiển thị.'});return;}json(res,200,{result});}catch(e){json(res,400,{error:e.message});}finally{runningAnalysis=false;}return;
  }
  if(req.method==='PUT'&&path==='/api/state'){
   if(req.headers.origin!==origin){json(res,403,{error:'Origin không được phép.'});return;}

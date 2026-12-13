@@ -21,7 +21,7 @@ test('B–D5: double extraction, protected fields, blind dual review and arbitra
  submit('B','M',B);submit('C','A1',C);assert.throws(()=>submit('C','A1',C));
  assert.deepEqual(tasks('D','DOC1'),[]);submit('C','A2',C);
  const view=tasks('D','DOC1');assert.equal(view[0].context.abstracts[0].scr[0].umol,88.4);
- assert.doesNotMatch(JSON.stringify(view),/MASKED|A1"|batch|arm|actor|ratings|algorithm/);
+ assert.doesNotMatch(JSON.stringify(view),/MASKED|A1"|study_id|arm|actor|ratings|algorithm/);
  const x=submit('D','DOC1',D);assert.equal(x.entries.at(-1).v.d2_ratio,2);
  assert.deepEqual(tasks('D','DOC2'),view);assert.throws(()=>submit('D','DOC1',D));
  assert.deepEqual(tasks('D5','ARB'),[]);

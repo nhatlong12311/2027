@@ -3,7 +3,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends r-base-core r-c
 WORKDIR /app
 COPY public ./public
 COPY analysis ./analysis
-COPY server.mjs ./server.mjs
+COPY server.mjs validation.mjs ./
 COPY deploy/preflight.mjs deploy/import-indexed.mjs ./deploy/
 USER node
 ENV TW_DATA_DIR=/var/lib/tw TW_PORT=8791 TMPDIR=/var/lib/tw
