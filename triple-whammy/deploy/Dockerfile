@@ -4,7 +4,7 @@ WORKDIR /app
 COPY public ./public
 COPY analysis ./analysis
 COPY server.mjs ./server.mjs
-COPY deploy/preflight.mjs ./deploy/preflight.mjs
+COPY deploy/preflight.mjs deploy/import-indexed.mjs ./deploy/
 USER node
 ENV TW_DATA_DIR=/var/lib/tw TW_PORT=8791 TMPDIR=/var/lib/tw
 CMD ["sh","-c","node deploy/preflight.mjs && exec node server.mjs"]
