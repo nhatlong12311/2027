@@ -19,3 +19,11 @@ pool<-rubin(c(.1,.2,.3),c(.01,.01,.01));stopifnot(abs(pool$estimate-.2)<1e-12,ab
 stopifnot(is.na(effect_ow(ps,rep(0,n))$logrr))
 diag<-diagnose_ps(ps,d,c("x:z"));stopifnot("x^2"%in%names(diag$balance),"x:z"%in%names(diag$balance),diag$ess1>0)
 cat("PASS: OW exact balance, risk model equivalence, numerical stacked sandwich, Rubin, zero events, diagnostics\n")
+
+source("triple-whammy/analysis/nested.R")
+ev<-evalue(2,1.3,3);stopifnot(abs(ev$point-(2+sqrt(2)))<1e-10,ev$bound>1)
+q<-misclassification_scenarios(.1,.05,data.frame(se1=1,se0=1,sp1=1,sp0=1,control_contamination=0));stopifnot(abs(q[[1]]$rr-2)<1e-12)
+b<-data.frame(definition="B1",set_id="S1",patient_id=c("C","FUTURE","PREVIOUS","OLD"),case=c(1,0,0,0),index_date="2026-07-01",entry_date="2026-01-01",followup_end="2026-12-31",first_event=c("2026-07-01","2026-08-01","2026-06-01",NA),age=c(60,61,59,70),sex="male",background="both",exposure=c("current","none","current","none"),egfr=70)
+m<-prepare_risksets(b,0,2027)
+stopifnot(setequal(m$rows$patient_id,c("C","FUTURE")))
+cat("PASS: incidence-density matching, future case control, E-value, deterministic misclassification scenario\n")

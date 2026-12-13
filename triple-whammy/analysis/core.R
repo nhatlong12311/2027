@@ -79,3 +79,28 @@ diagnose_ps <- function(ps,d,interactions=character()) {
   list(ess1=ess(w[a==1]),ess0=ess(w[a==0]),constant_terms=ps$constant,balance=rows,
     ps_hist=list(breaks=seq(0,1,.1),systemic=hist(ps$p[a==1],breaks=seq(0,1,.1),plot=FALSE,include.lowest=TRUE)$counts,control=hist(ps$p[a==0],breaks=seq(0,1,.1),plot=FALSE,include.lowest=TRUE)$counts))
 }
+
+# Explicit sensitivity scenarios only; no assumed distributions or reference sensitivity.
+evalue <- function(rr,lo,hi){
+ if(!is.finite(rr)||rr<=0)return(list(point=NA_real_,bound=NA_real_))
+ e<-function(x){x<-max(x,1/x);x+sqrt(x*(x-1))}
+ b<-if(!is.finite(lo)||!is.finite(hi)||lo<=0||hi<=0)NA_real_ else if(lo<=1&&hi>=1)1 else e(if(rr>1)lo else hi)
+ list(point=e(rr),bound=b)
+}
+misclassification_scenarios <- function(risk1,risk0,scenarios){
+ if(!is.data.frame(scenarios)||!all(c("se1","se0","sp1","sp0","control_contamination")%in%names(scenarios)))stop("Approved scenario parameters required")
+ lapply(seq_len(nrow(scenarios)),function(i){
+  z<-scenarios[i,];x<-unlist(z[c("se1","se0","sp1","sp0","control_contamination")]);if(any(!is.finite(x))||any(x<0|x>1)||z$se1+z$sp1<=1||z$se0+z$sp0<=1||z$control_contamination>=1)return(list(status="invalid_parameters"))
+  a<-(risk1+z$sp1-1)/(z$se1+z$sp1-1);b<-(risk0+z$sp0-1)/(z$se0+z$sp0-1);c<-(b-z$control_contamination*a)/(1-z$control_contamination)
+  if(any(c(a,b,c)<0|c(a,b,c)>1))return(list(status="incompatible_with_observed_risks",parameters=as.list(z)))
+  list(status="scenario_only",parameters=as.list(z),risk1=a,risk0=c,rr=if(c>0)a/c else NA_real_,rd=a-c)
+ })
+}
+testing_weighted <- function(d,ps,y,tested,terms){
+ if(anyNA(tested)||length(unique(tested))!=2)return(c(logrr=NA_real_,rd=NA_real_))
+ v<-d;v$A<-tested;q<-fit_ps(v,terms)$p
+ # Selection model specified in protocol 5.10, no undocumented clipping.
+ w<-ps$w/q
+ r1<-wmean(y[tested==1&ps$A==1],w[tested==1&ps$A==1]);r0<-wmean(y[tested==1&ps$A==0],w[tested==1&ps$A==0])
+ c(logrr=if(is.finite(r1)&&is.finite(r0)&&r1>0&&r0>0)log(r1/r0)else NA_real_,rd=r1-r0)
+}

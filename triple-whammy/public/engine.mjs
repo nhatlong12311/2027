@@ -129,5 +129,18 @@ export function prepareAnalysis(data,{stage='diagnostics',demo=false}={}){
   Object.assign(row,{aki:+o.aki,tested:+o.tested,first_test_day:o.firstTestDay,event_day:o.eventDay,aki_stage2:o.aki?(o.stage===null?null:+(o.stage>=2)):0,hospital_aki:+o.hospitalCriterion,primary_admission:+o.primaryAdmission,acute_dialysis:+o.acuteDialysis,hyperkalemia:+o.hyperkalemia,aki14:o14.aki===null?null:+o14.aki,aki_after_day2:earlyOnly?null:+o.aki,nc_lab:+b.labs.some(l=>['hba1c','lipid','tsh'].includes(l.kind)&&within(dOf(l.sample_time),i+1,i+30)),nc_prior:+b.labs.some(l=>l.kind==='creatinine'&&within(dOf(l.sample_time),i-365,i-31)&&scr(l)>=1.5*item.baseline.value),nc_care:binary(c.nc_care),pc_gi:binary(c.pc_gi)});
   rows.push(row);
  }
- return {stage,rows,blocked,sourceCounts:{selected:result.selected,primary:result.primary,completed:result.complete,events:result.events},covariates:COVARIATE_NAMES,source:'protocol_1.4_prepared_cohort',settings:{sap_ref:s.sap_ref,registration_ref:s.registration_ref,diagnostic_ref:s.diagnostic_ref,locked:s.locked}};
+ return {stage,rows,blocked,validation:stage==='final'?validationSummary(data):null,sourceCounts:{selected:result.selected,primary:result.primary,completed:result.complete,events:result.events},covariates:COVARIATE_NAMES,source:'protocol_1.4_prepared_cohort',settings:{sap_ref:s.sap_ref,registration_ref:s.registration_ref,diagnostic_ref:s.diagnostic_ref,locked:s.locked}};
+}
+
+
+export function validationSummary(data){
+ const rx=new Map();for(const r of data.tables.prescriptions){const key=r.patient_id+'|'+r.date;if(!rx.has(key))rx.set(key,[]);rx.get(key).push(r);}
+ const armOf=r=>armFor(rx.get(r.patient_id+'|'+r.index_date)||[]),wilson=(k,n)=>{if(!n)return null;const z=1.959963984540054,p=k/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt((p*(1-p)+z*z/(4*n))/n)/d;return {n,k,estimate:p,lower:Math.max(0,c-h),upper:Math.min(1,c+h)};};
+ const a=[],issues=[];const unique=(rows,label)=>{const m=new Map();for(const r of rows){const key=r.patient_id+'|'+r.index_date;if(m.has(key)){issues.push(label+': duplicate review/interview');m.set(key,null);}else m.set(key,r);}return [...m.values()].filter(Boolean);};
+ const v1=unique(data.tables.validation_outcome,'V1'),v2=unique(data.tables.validation_exposure,'V2');
+ for(const arm of ['systemic','paracetamol','topical']){
+  const p=v1.filter(r=>armOf(r)===arm),pos=p.filter(r=>r.algorithm==='positive'&&r.reference!=='indeterminate'),neg=p.filter(r=>r.algorithm==='negative_with_information'&&r.reference!=='indeterminate'),v=v2.filter(r=>armOf(r)===arm&&r.completed==='yes'&&r.consent==='yes'),known=v.filter(r=>['yes','no'].includes(r.outside_nsaid));
+  a.push({arm,positiveReviewed:pos.length,ppv:wilson(pos.filter(r=>r.reference==='aki').length,pos.length),negativeReviewed:neg.length,reviewedNegativeAkiFraction:wilson(neg.filter(r=>r.reference==='aki').length,neg.length),noReference:p.filter(r=>r.algorithm==='negative_without_reference').length,indeterminate:p.filter(r=>r.reference==='indeterminate').length,interviews:v.length,outsideNsaid:wilson(known.filter(r=>r.outside_nsaid==='yes').length,known.length),outsideNsaidUnknown:v.length-known.length});
+ }
+ return {arms:a,issues,unlinkedV1:v1.filter(r=>!armOf(r)).length,unlinkedV2:v2.filter(r=>!armOf(r)).length,note:'PPV and proportion among reviewed informative negatives only; not population sensitivity. V2 descriptive; prospective eligibility and sampling must be audited.'};
 }

@@ -49,5 +49,31 @@
   "seed": null,
   "bootstrap": 1000,
   "bootstrap_min_success": null,
-  "diagnostic_interactions": []
+  "diagnostic_interactions": [],
+  "b_candidates_csv": "",
+  "b_followup_tolerance_days": null,
+  "b_covariates": [
+    "egfr",
+    "diabetes",
+    "heart_failure",
+    "coronary",
+    "cerebrovascular",
+    "liver",
+    "copd",
+    "sglt2",
+    "ccb",
+    "beta_blocker",
+    "metformin",
+    "aspirin_low",
+    "anticoagulant",
+    "steroid",
+    "ppi",
+    "allopurinol",
+    "nephrotoxic_abx",
+    "contrast7",
+    "paracetamol",
+    "visits365",
+    "scr365"
+  ],
+  "bias_scenarios_csv": ""
 }
