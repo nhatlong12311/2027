@@ -5,3 +5,16 @@
 /data/
 /runtime/
 .env*
+# Institution-only source, maps, backups and exports
+*.csv
+*.sqlite3
+*.sqlite3-*
+**/A0.json
+**/A8.json
+**/sap.json
+**/tw-analysis-*.json
+**/packet.json
+**/v1-plan.json
+**/v2-frame.json
+**/indexed/
+**/.analysis-tmp/
