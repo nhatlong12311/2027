@@ -1,0 +1,79 @@
+:root{font:15px/1.55 "Segoe UI",system-ui,sans-serif;color:#163831;background:#f2f5f1;--green:#116556;--dark:#0c453b;--muted:#536d64;--border:#d6e0db}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+main{max-width:1240px;margin:auto;width:92%;padding:0 0 40px}
+header,.brand,.actions,.bar,nav,.heading,.inline{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.bar,.heading{justify-content:space-between}
+header{padding:25px 0;border-bottom:1px solid var(--border)}
+.brand{font-size:22px;font-weight:740;letter-spacing:-.8px;line-height:1.1}
+.logo{display:grid;place-items:center;width:43px;height:43px;border-radius:14px;background:var(--dark);color:#dbf8d8;font-size:34px;font-weight:500}
+.brand small{display:block;font-size:10px;letter-spacing:1.3px;margin-top:5px;color:var(--muted)}
+.eyebrow,small{font-size:12px;letter-spacing:.055em;font-weight:650;color:var(--muted)}
+.pill,.meta{font-size:13px;color:var(--green);overflow-wrap:anywhere}
+.pill{padding:7px 12px;border:1px solid #cbdbd1;border-radius:30px;background:#e4eee5;font-weight:600}
+.pill:before{content:"";display:inline-block;width:7px;height:7px;border-radius:100%;background:#297b5c;margin:0 8px 2px 0}
+p{margin:10px 0 18px;color:var(--muted)}
+.fine,footer{font-size:13px;color:var(--muted)}
+footer{margin:22px 0;padding:14px 0;border-top:1px solid var(--border)}
+h1,h2{margin:0;color:#122e28;line-height:1.22;letter-spacing:-.025em}
+h1{font-size:29px;margin-top:6px;overflow-wrap:anywhere}
+h2{font-size:20px}
+.landing{display:grid;grid-template-columns:1fr 1fr;gap:8%;margin:clamp(35px,7vh,90px) auto;max-width:1060px;align-items:center}
+.intro h1{font-size:clamp(42px,4.7vw,68px);letter-spacing:-.055em;line-height:1.1;margin:14px 0 22px}
+.intro>p:not(.fine){font-size:18px;max-width:430px}
+.intro .primary{font-size:16px;padding:14px 22px;margin-top:8px}
+.steps ol{padding:0;list-style:none;counter-reset:item;margin-bottom:0}
+.steps li{padding:15px 0 0 50px;position:relative;counter-increment:item}
+.steps li:before{content:counter(item);display:grid;place-items:center;position:absolute;left:0;top:13px;width:34px;height:34px;background:#e4f1e7;color:var(--dark);border-radius:50%;font-weight:650}
+.steps li+li{border-top:1px solid var(--border)}
+.steps p{margin:4px 0 14px}
+.panel,.side{border-radius:20px;border:1px solid var(--border);box-shadow:0 3px 8px #1c3c2710;background:#fff;padding:26px;min-width:0}
+.panel+.panel{margin-top:18px}
+.landing .panel{padding:clamp(22px,3vw,36px)}
+aside,.ok,.bad{padding:14px 17px;background:#e0ede5;border-radius:12px;color:#214e42;font-size:14px;margin:16px 0}
+.bad{background:#ffebe1;color:#912713}
+#status:empty{display:none}
+input,select,button,a.primary{font:inherit;color:inherit;max-width:100%}
+button,a.primary{display:inline-block;text-decoration:none;padding:9px 15px;border-radius:11px;border:1px solid var(--border);background:white;cursor:pointer;font-weight:600;font-size:14px}
+button:hover,a:hover{background:#eef4ee}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus,select:focus{outline:3px solid #7ac3b6;outline-offset:2px}
+.primary,a.primary{background:var(--green);border-color:var(--green);color:white}
+.primary:hover{background:var(--dark)}
+.full{width:100%;min-height:46px}
+label{display:block;min-width:0;font-size:14px;font-weight:600;margin:14px 0}
+label span{color:#a34928}
+input,select{display:block;border:1px solid #b9cbc3;background:#fdfefd;padding:10px 11px;min-height:43px;border-radius:9px;font-weight:400}
+input[readonly]{background:#f0f4f1}
+label input,label select{width:100%;margin-top:6px}
+input[type=checkbox]{width:auto;min-height:auto;margin:0;accent-color:var(--green)}
+label.inline{font-weight:400;margin:12px 0;display:flex}
+input[type=file]{padding:12px;background:#f4f8f5;border-style:dashed}
+input::file-selector-button{background:white;border:1px solid var(--border);border-radius:7px;padding:7px 11px;margin-right:10px;cursor:pointer}
+.switch{display:flex;background:#f1f4f0;border-radius:13px;padding:4px;gap:6px}
+.switch button{flex:1}
+nav button,.side button,.switch button{background:none;border-color:transparent}
+button.active,.active:hover{background:var(--dark);color:white}
+.bar{margin:18px 0}
+nav{gap:3px}
+nav button{padding:8px 12px}
+.layout{display:grid;grid-template-columns:224px minmax(0,1fr);gap:20px;align-items:start}
+.side{padding:14px}
+.side .eyebrow{padding:8px 9px 12px}
+.side button{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;padding:11px 8px;font-weight:500}
+.side b{font-size:12px;font-weight:650}
+.body{min-width:0}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;align-items:end;margin:18px 0 24px}
+.fields label{margin:0}
+.submit{margin-top:18px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+.metrics div{background:#f2f6f2;padding:14px;border-radius:14px}
+.metrics strong{display:block;font-size:27px}
+.scroll{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;font-size:14px;min-width:100%;text-align:left}
+td,th{border-bottom:1px solid var(--border);padding:10px;white-space:nowrap}
+th{font-size:13px;background:#f0f5f0}
+hr{border:none;border-top:1px solid var(--border);margin:25px 0}
+@media(max-width:1000px){.fields,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.landing{gap:5%}.bar{align-items:flex-start}.layout{grid-template-columns:202px minmax(0,1fr);gap:12px}.panel{padding:20px}}
+@media(max-width:760px){.landing,.layout{grid-template-columns:1fr;gap:22px;margin-top:24px}.intro h1{font-size:39px}.intro h1 br{display:none}.intro h1 br:after{content:" "}.side{display:flex;gap:6px;overflow:auto;padding:8px}.side button{white-space:nowrap;gap:8px}.side .eyebrow{display:none}.fields{grid-template-columns:1fr}.switch button,nav button,button{padding:8px 10px}.brand{font-size:19px}.brand small{font-size:9px}.heading input{width:100%}.pill{font-size:12px}.actions{gap:6px}header{padding:15px 0}.panel{padding:16px}.intro>p:not(.fine){font-size:16px}}

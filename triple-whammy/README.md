@@ -1,6 +1,16 @@
 # Triple Whammy ngoại trú · PharmaDesk 2027
 Nguồn: đề cương v1.4 ngày 13/12/2026 do người dùng cung cấp. Thư mục và kho dữ liệu độc lập hoàn toàn với auc-research và nghiên cứu ngừng sớm ở thư mục gốc. Website Pages /2027/ngoai-tru/ chỉ minh họa; /2027/ giữ nguyên Vancomycin.
 
+## Sổ trống trên máy tính tại cơ sở
+
+1. Trên máy được duyệt, mở [trang tải sổ trống](https://nhatlong12311.github.io/2027/ngoai-tru/nhap-lieu/) rồi chọn **Tải ứng dụng nhập liệu**. Mở tệp HTML vừa tải bằng Edge hoặc Chrome. Trang công khai chỉ có nút tải và hướng dẫn.
+2. Chọn **Tạo sổ mới**, điền mã người nhập, đặt mật khẩu từ 12 ký tự và chọn **Tạo sổ trống**. Lưu tệp mới có đuôi `.twdb` trong thư mục nội bộ được phép, ngoài các thư mục đồng bộ. Sổ khởi tạo có 0 hồ sơ. Điền tham chiếu phê duyệt đạo đức thực tế trước khi nhập hồ sơ. Người dùng chịu trách nhiệm đối chiếu phê duyệt và phạm vi được phép lưu tại cơ sở.
+3. Trong **Nhập hồ sơ**, dùng mã nghiên cứu đã giả danh, chọn **Lưu dòng mới** rồi thêm lượt khám và các bảng liên quan. Giữ bảng nối mã riêng. **Nhập từ HIS** cho phép nạp bộ 9 tệp vào sổ trống hoặc bổ sung CSV theo mẫu chuẩn hóa (tối đa 15 MB mỗi lần). Đối chiếu số dòng trên màn hình xem trước rồi xác nhận ghi.
+4. Lưu từng dòng. Ở chế độ ghi trực tiếp, chờ thông báo đã ghi và đọc lại tệp. Nếu dùng chế độ tải xuống, kiểm tra nơi lưu sau mỗi lần ghi và giữ đúng bản mới nhất. Dùng **Sao lưu** với tên khác, kiểm tra mở lại bản sao và bảo quản mật khẩu riêng theo quy định của cơ sở. Mất mật khẩu sẽ không có cách đặt lại. Ứng dụng khóa sau 15 phút không thao tác, mọi thay đổi chưa lưu sẽ mất.
+5. Lần sau mở lại tệp HTML, chọn **Mở sổ**, nhập mã người nhập và mật khẩu, chọn **Mở sổ đã lưu** rồi chọn đúng tệp `.twdb`. Chỉ một người nhập trên một máy tại một thời điểm.
+
+Sổ mã hóa cục bộ (AES-GCM 256, PBKDF2-SHA256, 600.000 vòng), tối đa 64 MiB. Không đồng bộ, không gửi tệp qua mạng, không lưu dữ liệu nghiên cứu trong bộ nhớ lưu trữ của trình duyệt. Mã người nhập do người dùng khai báo. Sổ phục vụ nhập và kiểm tra số đếm gộp, chỉ nhận kết quả tổng hợp V1/V2 đã đối chiếu. Quy trình phân quyền, làm mù, khóa dữ liệu và phân tích chính thức vẫn cần hệ thống cơ sở đã được duyệt. Không đưa sổ hoặc dữ liệu nghiên cứu lên GitHub.
+
 ## Thử trực tiếp trên website
 
 1. Mở [sổ ngoại trú](https://nhatlong12311.github.io/2027/ngoai-tru/), chọn **Nhập dữ liệu** rồi **Thử với 3 ca giả lập**. Đối chiếu số ca thiếu nền, xét nghiệm trùng và cảnh báo. Chỉ áp dụng nếu muốn thay bộ giả lập đang xem.

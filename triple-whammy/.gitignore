@@ -18,3 +18,5 @@
 **/v2-frame.json
 **/indexed/
 **/.analysis-tmp/
+*.twdb
+*.twdb.*
