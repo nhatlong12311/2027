@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'triple-whammy/**'
       - 'auc-research/public/**'
       - 'auc-research/scripts/build-pages.mjs'
       - 'auc-research/scripts/build-live.mjs'
@@ -32,6 +33,10 @@ jobs:
       - name: Build authenticated Pages assets
         working-directory: auc-research
         run: npm run build:live
+      - name: Test independent outpatient study
+        run: node --test triple-whammy/tests/*.test.mjs
+      - name: Build outpatient synthetic preview in separate path
+        run: node triple-whammy/build.mjs auc-research/dist/pages/ngoai-tru
       - name: Upload Pages artifact
         if: ${{ github.event_name == 'workflow_dispatch' || github.event.repository.has_pages == true }}
         uses: actions/upload-pages-artifact@v3
