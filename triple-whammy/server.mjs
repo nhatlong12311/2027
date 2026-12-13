@@ -1,13 +1,22 @@
+import {roles,appendReview,worklist} from './public/review.mjs';
+import {codeOk} from './public/schema.mjs';
 // Institution-only pilot. No hosting or cloud credentials are embedded.
 import http from 'node:http';import {DatabaseSync} from 'node:sqlite';import {mkdirSync,readFileSync,chmodSync} from 'node:fs';import {resolve,isAbsolute,join} from 'node:path';import {fileURLToPath} from 'node:url';import {timingSafeEqual} from 'node:crypto';import {emptyData,validateData} from './public/schema.mjs';import {runAnalysis,cohortHash,modelConfigHash} from './analysis/run.mjs';import {createHash} from 'node:crypto';import {existsSync} from 'node:fs';
 const {TW_DATA_DIR:dir,TW_PROXY_SECRET:secret,TW_APPROVED_ACTORS:actors,TW_ETHICS_REF:ethics,TW_PUBLIC_ORIGIN:origin}=process.env;
 if(!dir||!isAbsolute(dir)||!secret||secret.length<32||!actors||!ethics||!origin||!origin.startsWith('https://'))throw Error('Institution mode requires absolute approved data directory, trusted proxy secret, actor allowlist, ethics reference and HTTPS origin.');
 const allowed=new Set(actors.split(',').map(x=>x.trim()).filter(Boolean)),publicDir=fileURLToPath(new URL('./public/',import.meta.url));
+const formRoles=JSON.parse(process.env.TW_FORM_ROLES||'{}');
+if(!formRoles||typeof formRoles!=='object'||Array.isArray(formRoles)||Object.entries(formRoles).some(([a,r])=>allowed.has(a)||!codeOk(a)||typeof r!=='string'||!Object.hasOwn(roles,r)))throw Error('Invalid or overlapping form roles.');
 if(resolve(dir).startsWith(resolve(publicDir)))throw Error('Data directory must not be public.');
 mkdirSync(dir,{recursive:true,mode:0o700});const dbpath=join(dir,'triple-whammy.sqlite');const db=new DatabaseSync(dbpath);chmodSync(dbpath,0o600);
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS workspace (id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL,payload TEXT NOT NULL); CREATE TABLE IF NOT EXISTS audit (version INTEGER PRIMARY KEY,actor TEXT NOT NULL,at TEXT NOT NULL);');
+db.exec('CREATE TABLE IF NOT EXISTS form_entries (version INTEGER PRIMARY KEY,payload TEXT NOT NULL)');
+function registry(){
+ const entries=db.prepare('SELECT payload FROM form_entries ORDER BY version').all().map(x=>JSON.parse(x.payload));
+ return {version:entries.at(-1)?.version||0,entries};
+}
 const blank=emptyData();blank.settings.ethics_ref=ethics;db.prepare('INSERT OR IGNORE INTO workspace VALUES(1,0,?)').run(JSON.stringify(blank));
-const assets={'/':'index.html','/index.html':'index.html','/app.mjs':'app.mjs','/schema.mjs':'schema.mjs','/engine.mjs':'engine.mjs','/form-a.mjs':'form-a.mjs','/output-catalog.mjs':'output-catalog.mjs','/style.css':'style.css'};
+const assets={'/forms.html':'forms.html','/forms.mjs':'forms.mjs','/review.mjs':'review.mjs','/':'index.html','/index.html':'index.html','/app.mjs':'app.mjs','/schema.mjs':'schema.mjs','/engine.mjs':'engine.mjs','/form-a.mjs':'form-a.mjs','/output-catalog.mjs':'output-catalog.mjs','/style.css':'style.css'};
 const same=(a,b)=>{const x=Buffer.from(a||''),y=Buffer.from(b||'');return x.length===y.length&&timingSafeEqual(x,y);};
 const json=(res,status,obj)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(obj));};
 const load=()=>{const r=db.prepare('SELECT version,payload FROM workspace WHERE id=1').get();return {version:r.version,data:JSON.parse(r.payload)};};
@@ -17,8 +26,31 @@ const currentConfig=()=>{try{return JSON.parse(readFileSync(process.env.TW_SAP_C
 const matchingResult=(stage,s)=>{const file=analysisFile(stage);if(!existsSync(file))return null;try{const r=JSON.parse(readFileSync(file,'utf8'));const cfg=currentConfig();return cfg&&r.model_config_hash===modelConfigHash(cfg)&&r.source_version===s.version&&r.source_hash===createHash('sha256').update(JSON.stringify(validateData(s.data))).digest('hex')&&(!s.data.settings.locked||stage!=='final'||r.config_hash===createHash('sha256').update(readFileSync(process.env.TW_SAP_CONFIG,'utf8')).digest('hex'))?r:null;}catch{return null;}};
 async function body(req){let n=0,chunks=[];for await(const chunk of req){n+=chunk.length;if(n>20*1024*1024)throw Error('Pilot giới hạn 20 MB/bộ dữ liệu. Cần pipeline HIS quy mô lớn.');chunks.push(chunk);}return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
 http.createServer(async(req,res)=>{
- const actor=req.headers['x-tw-actor'];if(typeof actor!=='string'||!allowed.has(actor)||!same(req.headers['x-tw-proxy-secret'],secret)){json(res,403,{error:'Tài khoản chưa được cấp quyền.'});return;}
- const path=new URL(req.url,'http://localhost').pathname;
+ const actor=req.headers['x-tw-actor'];if(typeof actor!=='string'||(!allowed.has(actor)&&!Object.hasOwn(formRoles,actor))||!same(req.headers['x-tw-proxy-secret'],secret)){json(res,403,{error:'Tài khoản chưa được cấp quyền.'});return;}
+ let path;try{path=new URL(req.url,'http://localhost').pathname;}catch{return json(res,400,{error:'URL không hợp lệ.'});}
+ const role=Object.hasOwn(formRoles,actor)?formRoles[actor]:null;
+ if(path==='/api/forms'){
+  if(!role)return json(res,403,{error:'Cần tài khoản riêng theo vai trò.'});
+  if(req.method==='GET')return json(res,200,worklist(registry(),role,actor));
+  if(req.method!=='POST')return json(res,405,{error:'Chỉ hỗ trợ nộp phiếu mới.'});
+  if(req.headers.origin!==origin)return json(res,403,{error:'Origin không được phép.'});
+  try{
+   const cmd=await body(req);
+   if(!cmd||Object.keys(cmd).some(k=>!['type','key','values','ack'].includes(k)))throw Error('Sai cấu trúc yêu cầu.');
+   db.exec('BEGIN IMMEDIATE');
+   try{
+    if(load().data.settings.locked)throw Error('Bộ dữ liệu đã khóa.');
+    const next=appendReview(registry(),role,actor,cmd);
+    db.prepare('INSERT INTO form_entries VALUES(?,?)').run(next.version,JSON.stringify(next.entries.at(-1)));
+    db.exec('COMMIT');
+   }catch(e){db.exec('ROLLBACK');throw e;}
+   return json(res,201,{saved:true});
+  }catch(e){return json(res,400,{error:e instanceof SyntaxError||e instanceof TypeError||e.code?'Kiểm tra nội dung phiếu và thử lại.':e.message});}
+ }
+ if(role){
+  if(path==='/')path='/forms.html';
+  if(!['/forms.html','/forms.mjs','/review.mjs','/style.css','/schema.mjs'].includes(path))return json(res,403,{error:'Ngoài phân công.'});
+ }
  if(req.method==='GET'&&path==='/api/state'){json(res,200,load());return;}
  if(req.method==='GET'&&path==='/api/analysis'){const s=load();json(res,200,{enabled:!!process.env.TW_SAP_CONFIG,diagnostics:matchingResult('diagnostics',s),final:s.data.settings.locked?matchingResult('final',s):null,running:runningAnalysis});return;}
  if(req.method==='POST'&&path==='/api/analysis'){
@@ -30,6 +62,6 @@ http.createServer(async(req,res)=>{
   if(req.headers.origin!==origin){json(res,403,{error:'Origin không được phép.'});return;}
   try{const incoming=await body(req),data=validateData(incoming.data);if(data.settings.ethics_ref!==ethics)throw Error('Tham chiếu đạo đức không khớp cấu hình cơ sở.');if(data.settings.locked&&!['dictionary_ref','registration_ref','sap_ref','independent_check_ref','diagnostic_ref'].every(k=>data.settings[k]))throw Error('Chưa đủ tham chiếu cổng để khóa.');db.exec('BEGIN IMMEDIATE');try{const old=load();if(old.version!==incoming.expectedVersion){db.exec('ROLLBACK');json(res,409,{error:'Phiên bản đã thay đổi; tải mới trước khi lưu.'});return;}if(old.data.settings.locked)throw Error('Bộ dữ liệu đã khóa.');const v=old.version+1;db.prepare('UPDATE workspace SET version=?,payload=? WHERE id=1').run(v,JSON.stringify(data));db.prepare('INSERT INTO audit VALUES(?,?,?)').run(v,actor,new Date().toISOString());db.exec('COMMIT');json(res,200,{version:v,data});}catch(e){db.exec('ROLLBACK');throw e;}}catch(e){json(res,400,{error:e.message});}return;
  }
- if(req.method==='GET'&&Object.hasOwn(assets,path)){const file=assets[path],type=file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript';let content=readFileSync(join(publicDir,file),'utf8');if(file==='index.html')content=content.replace('name="tw-mode" content="demo"','name="tw-mode" content="institution"');res.writeHead(200,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});res.end(content);return;}
+ if(req.method==='GET'&&Object.hasOwn(assets,path)){const file=assets[path],type=file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript';let content=readFileSync(join(publicDir,file),'utf8');if(file.endsWith('.html'))content=content.replace('name="tw-mode" content="demo"','name="tw-mode" content="institution"');res.writeHead(200,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});res.end(content);return;}
  json(res,404,{error:'Không tìm thấy.'});
 }).listen(Number(process.env.TW_PORT||8791),'127.0.0.1');

@@ -14,17 +14,30 @@ test('Pages demo renders independent protocol routes without persistent storage 
 });
 test('institution-only server: authorization, schema isolation, persist, CAS, lock and restart',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'tw-ci-')),listener=createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
- const path=fileURLToPath(new URL('../server.mjs',import.meta.url)),origin='https://tw-institution.example',secret='synthetic-ci-only-proxy-secret-not-production',env={...process.env,TW_DATA_DIR:dir,TW_PROXY_SECRET:secret,TW_APPROVED_ACTORS:'test-actor',TW_ETHICS_REF:'SYNTHETIC-CI-ONLY',TW_PUBLIC_ORIGIN:origin,TW_PORT:String(port)},base='http://127.0.0.1:'+port,headers={'x-tw-actor':'test-actor','x-tw-proxy-secret':secret,Origin:origin,'Content-Type':'application/json'};
+ const path=fileURLToPath(new URL('../server.mjs',import.meta.url)),origin='https://tw-institution.example',secret='synthetic-ci-only-proxy-secret-not-production',env={...process.env,TW_DATA_DIR:dir,TW_PROXY_SECRET:secret,TW_APPROVED_ACTORS:'test-actor',TW_FORM_ROLES:JSON.stringify({mgr:'manager',abs:'abstractor',doctor:'reviewer'}),TW_ETHICS_REF:'SYNTHETIC-CI-ONLY',TW_PUBLIC_ORIGIN:origin,TW_PORT:String(port)},base='http://127.0.0.1:'+port,headers={'x-tw-actor':'test-actor','x-tw-proxy-secret':secret,Origin:origin,'Content-Type':'application/json'};
  let child;const start=async()=>{let stderr='';child=spawn(process.execPath,[path],{env,stdio:['ignore','ignore','pipe']});child.stderr.on('data',x=>stderr+=x.toString());for(let i=0;i<80;i++){try{const r=await fetch(base+'/api/state',{headers});if(r.ok)return;}catch{}await new Promise(r=>setTimeout(r,40));}throw Error('Pilot server did not start: '+stderr.slice(-1200));},stop=async()=>{if(child&&child.exitCode===null){child.kill();await new Promise(r=>child.once('exit',r));}child=null;};
  try{await start();assert.equal((await fetch(base+'/api/state')).status,403);assert.equal((await fetch(base+'/api/state',{headers:{...headers,'x-tw-actor':'other'}})).status,403);
   const h=await fetch(base+'/',{headers});assert.match(await h.text(),/name="tw-mode" content="institution"/);
+  const by=id=>({...headers,'x-tw-actor':id});
+  const forms=(id,url='/api/forms')=>fetch(base+url,{headers:by(id)});
+  assert.equal((await forms('test-actor')).status,403);
+  for(const path of ['/api/state','/api/analysis','/index.html'])assert.equal((await forms('doctor',path)).status,403);
+  assert.match(await (await forms('doctor','/forms.html')).text(),/name="tw-mode" content="institution"/);
+  const cmd={key:'V1-TEST',type:'B',values:{index_date:'2026-01-01',batch:'1',order:'1',double_abstract:'0',scr_base:'80'}};
+  const submit=(id,c=cmd,o=origin)=>fetch(base+'/api/forms',{method:'POST',headers:{...by(id),Origin:o},body:JSON.stringify(c)});
+  assert.equal((await submit('doctor')).status,400);assert.equal((await submit('mgr',cmd,'https://bad.example')).status,403);
+  assert.equal((await submit('mgr',{...cmd,actor:'test-actor'})).status,400);
+  assert.equal((await submit('mgr')).status,201);assert.equal((await submit('mgr')).status,400);
+  assert.deepEqual((await (await forms('doctor')).json()).tasks,[]);
   const initial=await (await fetch(base+'/api/state',{headers})).json(),put=(v,d,originValue=origin)=>fetch(base+'/api/state',{method:'PUT',headers:{...headers,Origin:originValue},body:JSON.stringify({expectedVersion:v,data:d})});
   assert.equal(initial.version,0);assert.equal(initial.data.settings.ethics_ref,'SYNTHETIC-CI-ONLY');
   const fixture=structuredClone(initial.data);fixture.tables.patients.push({id:'TW-CI-ONLY',sex:'male',data_from:'2025-01-01',data_through:'2026-12-01'});
   assert.equal((await put(0,fixture,'https://bad.example')).status,403);assert.equal((await put(0,{records:[]})).status,400);
   assert.equal((await put(0,demoData())).status,400);const r=await put(0,fixture);assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).version,1);assert.equal((await put(0,fixture)).status,409);
   await stop();await start();const saved=await (await fetch(base+'/api/state',{headers})).json();assert.equal(saved.data.tables.patients[0].id,'TW-CI-ONLY');assert.equal(saved.version,1);
+  assert.equal((await (await forms('abs')).json()).tasks[0].key,'V1-TEST');
   saved.data.settings.locked=true;assert.equal((await put(1,saved.data)).status,400);for(const k of ['dictionary_ref','registration_ref','sap_ref','independent_check_ref','diagnostic_ref'])saved.data.settings[k]='SYNTHETIC-CI';
   assert.equal((await put(1,saved.data)).status,200);assert.equal((await put(2,saved.data)).status,400);
+  assert.equal((await submit('mgr',{...cmd,key:'V1-TEST2'})).status,400);
  }finally{await stop();await rm(dir,{recursive:true,force:true});}
 });

@@ -47,3 +47,30 @@ fieldset{border:0;margin:0;padding:0;min-width:0}fieldset:disabled{opacity:.78}.
  .nav{display:grid;grid-template-columns:1fr 1fr;width:100%}
  .nav button{padding:8px 4px}
 }
+[hidden]{display:none!important}
+.repeat{grid-column:1/-1;border-top:1px solid var(--line);padding:10px 0}
+.repeat .fields{padding:14px;background:#f5f7f4}
+.context{display:flex;gap:10px 22px;flex-wrap:wrap;color:#27584a}
+.context>div{max-width:100%}
+.context pre{max-height:340px;overflow:auto;background:#edf4ee;white-space:pre-wrap;word-wrap:break-word;padding:12px}
+#review .field span{font-weight:600}
+#review .field select{width:100%;min-width:0}
+#review button.primary{background:#185b4d}
+.form-link{margin-bottom:18px}
+.form-link a{display:inline-block}
+#banner .notice{margin-bottom:22px}
+#identity select{background:white}
+#task,#history{margin-top:18px}
+.context:not(:empty){background:#edf4ee;border-radius:12px;padding:14px;margin:12px 0}
+.context .wide{width:100%}
+.context dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin:6px 0}
+.context dt{color:var(--muted);font-size:13px}
+.context dd{margin:0;overflow-wrap:anywhere}
+.context .subrows{grid-column:1/-1}
+.context summary{cursor:pointer}
+#review fieldset{min-width:0}
+#review legend{overflow-wrap:anywhere}
+#review label.field{display:grid;align-content:end;min-width:0}
+#review .field input{min-width:0}
+#review .repeat fieldset button{align-self:end}
+@media(max-width:640px){#review .fields{grid-template-columns:minmax(0,1fr)}#identity,#identity select{width:100%}#back{font-size:12px;padding:7px}}
