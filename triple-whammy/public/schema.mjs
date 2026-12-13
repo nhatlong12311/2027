@@ -51,6 +51,10 @@ export function normalizeRow(table,row,{demo=false}={}){
  if(table==='validation_exposure'&&out.completed==='yes'&&(out.consent!=='yes'||!['written','witnessed_phone'].includes(out.consent_mode)||Math.abs(day(out.interview_date)-day(out.index_date)-30)>5))throw Error('Phỏng vấn hoàn tất cần chấp thuận riêng và ngày 30 ± 5.');
  return out;
 }
+export function validateLedger(old,next){
+ const entries=old.deviations||[],added=next.deviations||[];
+ if(entries.some((x,i)=>JSON.stringify(x)!==JSON.stringify(added[i])))throw Error('Không sửa hoặc xóa biên bản đã ghi. Hãy thêm dòng đính chính.');
+}
 export function validateData(data,options={}){
  if(!data||data.schema!==VERSION||!data.tables||Object.keys(data.tables).some(k=>!TABLES[k]))throw Error('Không phải bộ dữ liệu Triple Whammy '+VERSION+'.');
  const out=emptyData(),ids={};
@@ -59,6 +63,19 @@ export function validateData(data,options={}){
  for(const k of Object.keys(TABLES).filter(k=>k!=='patients'))for(const r of out.tables[k]){if(!ids.patients.has(r.patient_id))throw Error(k+': chưa có người bệnh '+r.patient_id);if(k==='prescriptions'&&(!visits.has(r.visit_id)||visits.get(r.visit_id).patient_id!==r.patient_id||visits.get(r.visit_id).date!==r.date))throw Error('Đơn thuốc không khớp lượt khám/ngày: '+r.id);if(k==='labs'&&r.setting==='inpatient'&&(!admissions.has(r.admission_id)||admissions.get(r.admission_id).patient_id!==r.patient_id))throw Error('Xét nghiệm nội trú thiếu liên kết nhập viện: '+r.id);if(k==='labs'&&r.setting==='inpatient'&&dOf(r.sample_time)<dOf(admissions.get(r.admission_id).admit_time))throw Error('Ngày xét nghiệm trước ngày nhập viện.');if(k==='reviews'){const key=[r.patient_id,r.index_date,r.part].join('|');if(reviewKeys.has(key))throw Error('Trùng phiếu đối chiếu '+key);reviewKeys.add(key);}if(k==='covariates'){const key=r.patient_id+'|'+r.index_date;if(covKeys.has(key))throw Error('Trùng phiếu hiệp biến '+key);covKeys.add(key);}}
  for(const key of Object.keys(out.settings)){const v=data.settings?.[key];if(key==='locked')out.settings[key]=v===true;else{out.settings[key]=String(v??'').trim().slice(0,300);if(['study_start','study_end','extract_through'].includes(key)&&out.settings[key]&&day(out.settings[key])===null)throw Error('Ngày cấu hình không hợp lệ.');}}
  if(out.settings.study_start&&out.settings.study_end&&day(out.settings.study_start)>day(out.settings.study_end))throw Error('Giai đoạn nghiên cứu bị đảo.');
+ if(data.deviations!==undefined){
+  if(!Array.isArray(data.deviations)||data.deviations.length>2000)throw Error('Nhật ký S15 không hợp lệ.');
+  if(data.deviations.length)out.deviations=data.deviations.map(x=>{
+   if(!x||day(x.date)===null||!['before','after'].includes(x.phase)||!codeOk(x.decider))throw Error('Kiểm tra ngày, thời điểm mở và mã người quyết định.');
+   const row={date:x.date,phase:x.phase,decider:x.decider};
+   for(const k of ['section','change','reason']){
+    const v=typeof x[k]==='string'?x[k].trim():'';
+    if(!v||v.length>300||/[\u0000-\u001f]|^[=+@-]/.test(v))throw Error('S15 cần đủ tài liệu, mục, nội dung và lý do. Mỗi ô tối đa 300 ký tự văn bản.');
+    row[k]=v;
+   }
+   return row;
+  });
+ }
  if(data.quality&&typeof data.quality==='object'&&!Array.isArray(data.quality)){
   const safe=JSON.parse(JSON.stringify(data.quality));
   if(JSON.stringify(safe).length>1000000)throw Error('Báo cáo QC quá lớn.');

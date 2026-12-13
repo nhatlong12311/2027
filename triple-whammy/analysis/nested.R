@@ -26,31 +26,109 @@ fit_nested <- function(d,covars,tolerance,seed,penalty_ref=NULL) {
  matched<-prepare_risksets(d,tolerance,seed);z<-matched$rows
  required<-c("egfr","diabetes","heart_failure","coronary","cerebrovascular","liver","copd","sglt2","ccb","beta_blocker","metformin","aspirin_low","anticoagulant","steroid","ppi","allopurinol","nephrotoxic_abx","contrast7","paracetamol","visits365","scr365")
  if(!setequal(covars,required)||!all(covars%in%names(z)))stop("B adjustment terms do not match protocol")
- one<-function(def){
-  x<-z[z$definition==def,,drop=FALSE]
-  if(!nrow(x)||anyNA(x[covars]))return(list(status="not_estimable",reason="No complete matched sets"))
-  x$expo<-paste(x$background,x$exposure,sep="_")
-  if(!"both_none"%in%x$expo)return(list(status="not_estimable",reason="Reference both_none unavailable"))
-  x$expo<-relevel(factor(x$expo),ref="both_none")
+ # One conditional fit per target model. Use contrasts from the same common-reference model.
+ estimate<-function(x,terms,reference){
+  terms<-terms[vapply(x[terms],function(v)length(unique(v))>1,logical(1))]
+  if(!nrow(x)||anyNA(x[c("expo",terms)])||!reference%in%x$expo||length(unique(x$expo))<2)
+   return(list(status="not_estimable",reason="Thiếu tham chiếu, tập ghép hoặc hiệp biến"))
+  x$expo<-relevel(factor(x$expo),ref=reference)
   count<-table(factor(x$expo[x$case==1],levels=levels(x$expo)))
-  terms<-covars[vapply(x[covars],function(v)length(unique(v))>1,logical(1))]
-  if(length(count)<2)return(list(status="not_estimable",reason="Only one exposure level"))
+  sets<-length(unique(x$set_id))
   if(any(count<5)){
    if(!is.character(penalty_ref)||length(penalty_ref)!=1L||is.na(penalty_ref)||!nzchar(trimws(penalty_ref)))
-    return(list(status="pending_penalized_conditional_fit",case_counts=as.list(count),reason="Independent review of conditional penalty required"))
-   X<-model.matrix(reformulate(c("expo",terms)),x)[,-1,drop=FALSE]
-   est<-tryCatch(conditional_penalty(X,x$case,x$set_id,grep("^expo",colnames(X))),error=function(e)NULL)
-   if(is.null(est))return(list(status="not_estimable",reason="Check conditional rank, convergence and profile limits"))
-   return(list(status="computed_review_required",method="Conditional Jeffreys penalty with penalized profile intervals",
-    case_counts=as.list(count),sets=length(unique(x$set_id)),estimates=est))
+    return(list(status="pending_penalized_conditional_fit",reason="Dưới 5 ca ở một mức, chờ duyệt hiệu chỉnh"))
+   penalized<-function(y){
+    X<-model.matrix(reformulate(c("expo",terms)),y)[,-1,drop=FALSE]
+    tryCatch(conditional_penalty(X,y$case,y$set_id,grep("^expo",colnames(X))),error=function(e)NULL)
+   }
+   est<-penalized(x)
+   if(is.null(est))return(list(status="not_estimable",reason="Chưa ước lượng được KTC hợp lý có phạt"))
+   # A change of reference is an invertible reparameterization of the same model.
+   within<-list()
+   for(bg in c("both","ace_only","diuretic_only")){
+    ref<-paste0(bg,"_none");if(!ref%in%levels(x$expo))next
+    y<-x;y$expo<-relevel(x$expo,ref)
+    result<-if(ref==reference)est else penalized(y)
+    for(v in result)if(startsWith(v$term,paste0("expo",bg,"_"))){
+     v$term<-sub("^expo","",v$term);within[[length(within)+1]]<-v
+    }
+   }
+   return(list(status="computed_review_required",method="Hiệu chỉnh Jeffreys có điều kiện, KTC profile",sets=sets,estimates=est,within=within))
   }
+  # clogit evaluates a reconstructed coxph call in the parent frame.
+  coxph<-survival::coxph;Surv<-survival::Surv;strata<-survival::strata
   f<-reformulate(c("expo",terms,"strata(set_id)"),response="case");environment(f)<-asNamespace("survival")
   fit<-tryCatch(withCallingHandlers(survival::clogit(f,data=x,method="exact"),warning=function(w)stop(conditionMessage(w))),error=function(e)NULL)
-  if(is.null(fit)||anyNA(coef(fit))||any(!is.finite(coef(fit))))return(list(status="not_estimable",reason="Conditional logistic failed"))
-  b<-coef(fit);se<-sqrt(diag(vcov(fit)));ix<-grep("^expo",names(b))
-  list(status="computed_review_required",sets=length(unique(x$set_id)),cases=sum(x$case),controls=sum(x$case==0),constant_terms=setdiff(covars,terms),estimates=lapply(ix,function(j)list(term=names(b)[j],or=exp(b[j]),lower=exp(b[j]-qnorm(.975)*se[j]),upper=exp(b[j]+qnorm(.975)*se[j]))))
+  if(is.null(fit)||anyNA(coef(fit))||any(!is.finite(coef(fit))))return(list(status="not_estimable",reason="Cần kiểm tra hội tụ và hạng của mô hình"))
+  b<-coef(fit);V<-vcov(fit);ix<-grep("^expo",names(b))
+  contrast<-function(j,k=NA_integer_){
+   beta<-b[j];v<-V[j,j]
+   if(!is.na(k)){beta<-beta-b[k];v<-v+V[k,k]-2*V[j,k]}
+   se<-sqrt(v)
+   list(term=names(b)[j],or=unname(exp(beta)),lower=unname(exp(beta-qnorm(.975)*se)),upper=unname(exp(beta+qnorm(.975)*se)))
+  }
+  within<-list()
+  for(j in ix){
+   term<-sub("^expo","",names(b)[j]);ref<-sub("_(current|recent|past)$","_none",term)
+   if(term==ref||!ref%in%levels(x$expo))next
+   k<-if(ref==reference)NA_integer_ else match(paste0("expo",ref),names(b))
+   if(ref!=reference&&is.na(k))next
+   v<-contrast(j,k);v$term<-term;within[[length(within)+1]]<-v
+  }
+  list(status="computed_review_required",sets=sets,estimates=lapply(ix,contrast),within=within)
  }
- list(status="review_required",baseline=riskset_description(z),matched_sets=length(unique(paste(z$definition,z$set_id))),sets_without_controls=matched$dropped,results=lapply(c("B1","B2","B3"),function(def)list(definition=def,combined=one(def))),note="Prepared source candidates must be independently verified; cases and future cases allowed as earlier controls. Combined exposure vs both_none; repeated-control inference and sparse Firth fits require review.")
+ secondary<-function(x,def){
+  # Preserve matching. A restricted model may only use sets retaining a case and a control.
+  x<-x[x$background=="both",,drop=FALSE]
+  if(!nrow(x))return(list())
+  current<-x$exposure=="current";none<-x$exposure=="none"
+  out<-list()
+  add<-function(label,exposed,keep=rep(TRUE,nrow(x)),terms=covars){
+   if(anyNA(exposed)|anyNA(keep)||!all(terms%in%names(x)))return(NULL)
+   y<-x[keep&(exposed|none),,drop=FALSE];y$expo<-ifelse(exposed[keep&(exposed|none)],"yes","none")
+   if(!nrow(y))return(NULL)
+   y<-y[ave(y$case,y$set_id,FUN=sum)==1 & ave(y$case,y$set_id,FUN=length)>1,,drop=FALSE]
+   if(!nrow(y)||!any(y$expo=="yes"))return(NULL)
+   crude<-estimate(y,character(),"none");adj<-estimate(y,terms,"none")
+   pick<-function(z)if(length(z$estimates))z$estimates[[1]]else NULL
+   out[[length(out)+1]]<<-list(label=label,cases=sum(y$case==1&y$expo=="yes"),controls=sum(y$case==0&y$expo=="yes"),
+    ncases=sum(y$case),ncontrols=sum(1-y$case),crude=pick(crude),adjusted=pick(adj),method=adj$method,status=adj$status)
+  }
+  if("duration_days"%in%names(x)&&is.numeric(x$duration_days)&&all(x$duration_days[current]>0,na.rm=TRUE)){
+   add("≤ 30 ngày",current&x$duration_days<=30)
+   add("31–90 ngày",current&x$duration_days>30&x$duration_days<=90)
+   add("> 90 ngày",current&x$duration_days>90)
+  }
+  if("ingredient"%in%names(x)){
+   counts<-table(x$ingredient[current&x$case==1])
+   for(k in names(counts)[counts>=5])add(paste("Hoạt chất",k),current&x$ingredient==k)
+  }
+  if("cox2"%in%names(x))add("Chọn lọc COX-2",current&x$cox2==1)
+  if("injection"%in%names(x))add("Đường tiêm",current&x$injection==1)
+  add("Quá khứ 91–365 ngày",x$exposure=="past")
+  add("Tuổi > 75",current,x$age>75)
+  if(def=="B2"&&"primary_aki"%in%names(x))add("AKI là chẩn đoán chính",current,x$case==0|x$primary_aki==1)
+  if(def!="B2"&&"creat30"%in%names(x))add("Chứng có creatinine trong 30 ngày",current,x$case==1|x$creat30==1)
+  if(all(paste0("pre_",covars)%in%names(x))){
+   for(k in covars)x[[paste0("pre_",k)]][!current]<-x[[k]][!current]
+   add("Hiệp biến trước đợt",current,terms=paste0("pre_",covars))
+  }
+  out
+ }
+ one<-function(def){
+  x<-z[z$definition==def,,drop=FALSE]
+  if(!nrow(x))return(list(definition=def,status="no_sets"))
+  x$expo<-paste(x$background,x$exposure,sep="_")
+  counts<-expand.grid(exposure=c("none","current","recent","past"),background=c("both","ace_only","diuretic_only"),stringsAsFactors=FALSE)
+  counts$cases<-counts$controls<-0
+  counts$ncases<-sum(x$case);counts$ncontrols<-sum(1-x$case)
+  for(j in seq_len(nrow(counts))){
+   i<-x$background==counts$background[j]&x$exposure==counts$exposure[j]
+   counts$cases[j]<-sum(i&x$case==1);counts$controls[j]<-sum(i&x$case==0)
+  }
+  list(definition=def,counts=counts,combined=estimate(x,covars,"both_none"),crude=estimate(x,character(),"both_none"),secondary=secondary(x,def))
+ }
+ list(status="review_required",baseline=riskset_description(z),matched_sets=length(unique(paste(z$definition,z$set_id))),sets_without_controls=matched$dropped,results=lapply(c("B1","B2","B3"),one),note="Review incidence-density sampling, sparse levels and reuse of controls independently.")
 }
 
 # For exactly one case per set, the conditional likelihood is a product of

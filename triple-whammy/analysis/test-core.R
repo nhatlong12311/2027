@@ -50,6 +50,7 @@ cat("PASS SAP 1.2: four fixed knots, term selection, unweighted SMD denominator,
 
 source("triple-whammy/analysis/qba.R")
 q<-list(systemic=list(N=1000,a=80,n2=250,tp=70,fp=10,fn2=c(8,3,0),tn2=c(92,97,50),w2=c(.4,.4,.2)),control=list(N=1000,a=40,n2=200,tp=35,fp=5,fn2=c(4,2,0),tn2=c(96,98,50),w2=c(.4,.4,.2)),kappa_ratio_par=c(.8,.95,1.05,1.2))
+v1_prior<-q
 z<-qba_pv(q,.1,100000L,7L);stopifnot(z$valid==100000,length(z$interval)==3,z$interval[1]<z$interval[2],z$interval[2]<z$interval[3])
 o<-qba_otc(2,0,0,1000000,1,1,100000L,7L);stopifnot(abs(o$interval[2]-2)<1e-4)
 cat("PASS 100000-draw SAP predictive value / OTC scenarios\n")
@@ -130,3 +131,64 @@ stage<-"final";z<-comparison("paracetamol",TRUE)
 print(z$bootstrap)
 stopifnot(z$bootstrap$status=="available",sum(d$aki)==z$main$events1+z$main$events0)
 cat("PASS 1000 full pipeline bootstrap, complete synthetic data\n")
+# A second, opt-in full bootstrap with genuine within-arm chained imputation.
+if(identical(Sys.getenv("TW_TEST_MICE"),"1")){
+ stopifnot(requireNamespace("mice",quietly=TRUE))
+ set.seed(311)
+ d$potassium<-runif(n,3.4,5.2);d$potassium[seq(1,n,13)]<-NA_real_
+ cfg$maxit<-1L
+ stage<-"diagnostics";mi<-comparison("paracetamol",FALSE)
+ stopifnot(mi$diagnostics$imputations==20,is.null(mi$main))
+ stage<-"final";mi<-comparison("paracetamol",TRUE)
+ stopifnot(mi$bootstrap$status=="available",mi$main$rr$m==20)
+ cat("PASS MICE with missing potassium and",mi$bootstrap$successful,"of 1000 full bootstrap replicates\n")
+}
+
+# Additional checks for the locked table shells and corrected estimates.
+set.seed(514)
+testcohort<-d
+testcohort$potassium<-4
+testcohort$patient_id<-sprintf("S%03d",seq_len(nrow(d)))
+testcohort$A<-as.integer(testcohort$arm=="systemic")
+plan<-sap_spec(testcohort,cfg);f1<-sap_balance_fit(list(plan$data),plan,cfg)$fits[[1]]
+y<-testcohort$aki
+oo<-effect_ow(f1,y);ip<-effect_ow(f1,y,iptw=TRUE)
+stopifnot(abs(ip$risk1-weighted.mean(y[f1$A==1],1/f1$p[f1$A==1]))<1e-9)
+stopifnot(abs(ip$risk0-weighted.mean(y[f1$A==0],1/(1-f1$p[f1$A==0])))<1e-9)
+# Compare sandwich variance for inverse weighting to the numeric estimating equations.
+beta<-glm.fit(f1$X,f1$A,family=binomial())$coefficients
+eq<-function(par){
+ pp<-plogis(f1$X%*%par[seq_along(beta)]);pp<-drop(pp)
+ cbind(f1$X*(f1$A-pp),f1$A*(y-par[length(beta)+1])/pp,(1-f1$A)*(y-par[length(beta)+2])/(1-pp))
+}
+theta<-c(beta,ip$risk1,ip$risk0);J<-sapply(seq_along(theta),function(j){
+ h<-rep(0,length(theta));h[j]<-1e-5;colSums(eq(theta+h)-eq(theta-h))/2e-5
+})
+v<-solve(J)%*%crossprod(eq(theta))%*%t(solve(J))
+stopifnot(abs(ip$var_rd-sum(tail(diag(v),2))+2*v[nrow(v),nrow(v)-1])<1e-7)
+cl<-effect_ow(f1,y,cluster=testcohort$patient_id)
+stopifnot(abs(cl$var_rd-oo$var_rd)<1e-10)
+ca<-testcohort;ca$diuretic_class<-"not_applicable"
+s8<-refit_population(list(status="ready",rows=ca),"ace_only",cfg)
+intr<-independent_contrast(s8,pool_effect(list(oo)))
+stopifnot(is.finite(s8$rr$estimate),abs(intr$ratio$estimate-1)<1e-8,abs(intr$difference$estimate)<1e-8)
+tc<-test_curve(testcohort,list(f1))
+stopifnot(all(diff(tc$control)>=0),abs(tail(tc$systemic,1)-effect_ow(f1,testcohort$tested)$risk1)<1e-9)
+stopifnot(abs(correct_risks(.04,.8,1)/correct_risks(.02,.4,1)-1)<1e-10,is.na(correct_risks(.001,.4,.95)))
+qc<-list(approval_ref="test",v1=v1_prior,v2=list(n=200,confirmed=10,possible=5),sensitivity=list(control_beta=c(30,20),ratio_trap=c(.8,.9,1.1,1.2)))
+zq<-run_qba(qc,list(main=pool_effect(list(oo))),518)
+stopifnot(zq$fixed_kappa$valid==100000,zq$sensitivity$valid>0,zq$separate_specificity$valid>0)
+testcohort$v1_stratum<-ifelse(y==1,"S1","S2a")
+qr3<-qba_records(v1_prior,testcohort,cfg,.1,11,1000)
+stopifnot(qr3$valid==1000)
+cat("PASS table 4, S8, weighted S4 curve, Q1–4 and Q6–9\n")
+
+if(requireNamespace("survival",quietly=TRUE)){
+ terms_b<-c("egfr","diabetes","heart_failure","coronary","cerebrovascular","liver","copd","sglt2","ccb","beta_blocker","metformin","aspirin_low","anticoagulant","steroid","ppi","allopurinol","nephrotoxic_abx","contrast7","paracetamol","visits365","scr365")
+ matched<-data.frame(definition="B1",set_id=rep(1:30,each=2),case=rep(1:0,30),patient_id=1:60,index_date="2026-04-01",entry_date="2026-01-01",followup_end="2026-06-30",first_event=rep(c("2026-04-01",NA),30),age=77,sex="male",background="both",exposure=c(rep(c("none","current"),10),rep(c("current","none"),20)),duration_days=15,cox2=1,injection=1,creat30=1,ingredient="test")
+ for(k in terms_b)matched[[k]]<-0
+ matched$egfr<-70
+ res<-fit_nested(matched,terms_b,0,518)$results[[1]]
+ stopifnot(length(res$combined$estimates)==1,abs(res$combined$estimates[[1]]$or-2)<1e-6,nrow(res$counts)==12,length(res$secondary)>=5)
+ cat("PASS table 6 and S11, raw and adjusted matched conditional model\n")
+}

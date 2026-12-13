@@ -1,6 +1,7 @@
 {
   "approval_ref": "",
   "v1": {
+    "overlap_priority": "",
     "systemic": {
       "N": null,
       "a": null,
@@ -56,5 +57,7 @@
     "confirmed": null,
     "possible": null,
     "n": null
-  }
+  },
+  "record_level": false,
+  "sensitivity": null
 }

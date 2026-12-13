@@ -56,3 +56,17 @@ Nút tải ZIP chứa đúng bảy CSV A1–A7, A0 và A8 JSON. Khóa toàn bộ
 
 ## Cập nhật khung kết quả và triển khai
 Danh mục 32 bảng/hình theo bộ khung 1.0, trạng thái và giai đoạn, không điền giả cho ô thiếu. HTML bản thảo nội bộ và JSON kết quả có nguồn phiên bản. QBA 100.000 lần lặp PV/OTC theo SAP và nghiên cứu con, chỉ khi có tệp tham số V1/V2 đã duyệt, không tự suy độ nhạy S3; kết quả là kịch bản. Mô hình gắn hash cấu hình với chẩn đoán, tránh dùng kết quả nếu đổi cấu hình. Xem [hướng dẫn triển khai cơ sở](deploy/README.md). Gói Docker/preflight và công cụ offline có sẵn, chưa chạy trên máy chủ bệnh viện; vẫn còn mô-đun Firth, IPCW/Cox, phân nhóm và V1/V2 phân quyền cần nghiệm thu/hoàn thiện. Không nhập thật vào Pages.
+
+## Đối chiếu khung bảng và hình 1.0
+
+Tên 32 mục, cột và nhãn dòng lấy từ bộ khung do nhóm cung cấp. Dữ liệu hiển thị theo giai đoạn. Bảng trống giữ vị trí và không mang số liệu mẫu. Xem [quy trình nội bộ và các lựa chọn cần duyệt](local/HUONG-DAN.md) và [phạm vi kiểm thử](TRACEABILITY.md). Phải chạy lại bước chẩn đoán sau thay đổi mã, mô hình hoặc dữ liệu. Bản xuất Word nhúng hình tại máy, nội dung S15 do nhóm tự ghi trong Nhật ký. Xác nhận chính sách ô nhỏ trước khi xuất bản.
+
+Từ thư mục gốc kho mã, chạy kiểm thử mở rộng trên môi trường có Node 24, R, jsonlite, mice và survival.
+
+~~~sh
+node --test triple-whammy/tests/*.test.mjs
+TW_TEST_MICE=1 Rscript triple-whammy/analysis/test-core.R
+node triple-whammy/tests/native-run.mjs
+~~~
+
+Kiểm thử dùng dữ liệu tổng hợp và tự tạo cấu hình thử trong thư mục tạm. Không dùng cấu hình thử làm quyết định nghiên cứu. Dữ liệu thật, tệp cấu hình và biên bản thuộc máy nội bộ được phê duyệt.

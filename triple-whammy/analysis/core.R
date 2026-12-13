@@ -19,23 +19,34 @@ fit_ps <- function(d, covars) {
   w <- ifelse(a==1,1-p,p)
   list(A=a,X=x,p=p,w=w,constant=constant,score=x*(a-p),info=info)
 }
-effect_ow <- function(ps,y,mask=rep(TRUE,length(y))) {
+effect_ow <- function(ps,y,mask=rep(TRUE,length(y)),cluster=NULL,iptw=FALSE) {
   a <- ps$A; p <- ps$p; n <- length(a)
   if(length(y)!=n || length(mask)!=n || anyNA(mask)) stop("Invalid outcome mask")
   if(anyNA(y[mask]) || any(!y[mask] %in% c(0,1))) stop("Unresolved or nonbinary outcome")
   # Outcome-specific complete observed subset; PS remains defined on the full target cohort.
   y[!mask] <- 0; m <- as.numeric(mask)
-  w1 <- m*a*(1-p); w0 <- m*(1-a)*p
+  if(iptw){w1<-m*a/p;w0<-m*(1-a)/(1-p)}
+  else {w1<-m*a*(1-p);w0<-m*(1-a)*p}
   s1 <- sum(w1); s0 <- sum(w0)
   if(s1<=0||s0<=0)stop("No weighted observations in an arm")
   r1 <- sum(w1*y)/s1; r0 <- sum(w0*y)/s0
   # Estimating equations: score for beta, A(1-p)(Y-r1), (1-A)p(Y-r0).
   # Full sandwich uses the derivative of both outcome scores with respect to estimated beta.
   ib <- ps$score %*% solve(ps$info)
+  # For IPTW the derivative is -w1*(1-p) or w0*p, respectively.
+  if(iptw){
+   c1<-colSums(ps$X*(w1*(1-p)*(y-r1)))
+   c0<--colSums(ps$X*(w0*p*(y-r0)))
+  }else{
   c1 <- colSums(ps$X * (m*a*p*(1-p)*(y-r1)))
   c0 <- -colSums(ps$X * (m*(1-a)*p*(1-p)*(y-r0)))
+  }
   ir1 <- (w1*(y-r1) - as.vector(ib%*%c1))/s1
   ir0 <- (w0*(y-r0) - as.vector(ib%*%c0))/s0
+  if(!is.null(cluster)){
+   if(length(cluster)!=n||anyNA(cluster)||length(unique(cluster))<2)stop("Invalid patient clusters")
+   sums<-rowsum(cbind(ir1,ir0),cluster,reorder=FALSE);ir1<-sums[,1];ir0<-sums[,2]
+  }
   rd <- r1-r0; vr <- sum((ir1-ir0)^2)
   logrr <- if(r0>0&&r1>0)log(r1/r0) else NA_real_
   vl <- if(is.finite(logrr))sum((ir1/r1-ir0/r0)^2) else NA_real_

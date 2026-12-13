@@ -7,7 +7,7 @@ SAP_PS <- c(SAP_CONT,SAP_CAT,SAP_BIN)
 SAP_AUX <- c("admissions365")
 mi_count <- function(d)max(20L,ceiling(100*mean(!complete.cases(d[,c(SAP_PS,SAP_AUX),drop=FALSE]))))
 # Define the categorical groups and knots on the original, incomplete comparison cohort.
-sap_spec <- function(d,cfg){
+sap_spec <- function(d,cfg,absent=character()){
  if(!all(c("A","aki",SAP_PS,SAP_AUX)%in%names(d)))stop("SAP dictionary incomplete")
  mapping<-list();d$clinic<-as.character(d$clinic)
  tab<-table(d$clinic);rare<-names(tab)[tab<50]
@@ -23,8 +23,8 @@ sap_spec <- function(d,cfg){
    }
    d[[k]]<-factor(d[[k]],levels=mapping[[k]]$levels)
  }
- if(length(setdiff(na.omit(as.character(d$diuretic_class)),c("thiazide","loop","aldosterone","combination"))))stop("SAP requires four reviewed diuretic categories")
- if(length(setdiff(na.omit(as.character(d$ace_arb)),c("ACEI","ARB"))))stop("ACEi/ARB classification needs review")
+ if(!"diuretic_class"%in%absent&&length(setdiff(na.omit(as.character(d$diuretic_class)),c("thiazide","loop","aldosterone","combination"))))stop("SAP requires four reviewed diuretic categories")
+ if(!"ace_arb"%in%absent&&length(setdiff(na.omit(as.character(d$ace_arb)),c("ACEI","ARB"))))stop("ACEi/ARB classification needs review")
  if(length(setdiff(na.omit(as.character(d$proteinuria)),c("positive","negative","not_measured"))))stop("Proteinuria requires positive/negative/not_measured; not_measured is a category")
  if(any(vapply(d[c(SAP_PS,SAP_AUX)],function(x)all(is.na(x)),logical(1))))stop("A required SAP variable is entirely missing")
  knots<-list();linear<-as.character(cfg$linear_fallback)
@@ -122,6 +122,8 @@ sap_diagnostics <- function(fit,d){
  a<-fit$A;w<-fit$w
  base<-diagnose_ps(fit,as.data.frame(list(A=a)))
  # Do not use SMD of fitted terms as a diagnostic of model adequacy.
+ base$n1<-sum(a==1);base$n0<-sum(a==0);base$sum1<-sum(w[a==1]);base$sum0<-sum(w[a==0])
+ base$extreme<-list(systemic=mean((fit$p<.05|fit$p>.95)[a==1]),control=mean((fit$p<.05|fit$p>.95)[a==0]))
  base$balance<-lapply(fit$candidates,function(x)list(before=as.list(balance_one(x,a,rep(1,length(a)))),after=as.list(balance_one(x,a,w))))
  base$variance_ratios<-lapply(d[SAP_CONT],function(x)unname(balance_one(x,a,w)["variance_ratio"]))
  base

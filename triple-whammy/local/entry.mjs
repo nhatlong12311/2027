@@ -1,4 +1,4 @@
-import {studyReport,reportHtml,csvReport,wordReport} from '../public/report.mjs';
+import {studyReport,reportHtml,csvReport,wordWithFigures} from '../public/report.mjs';
 import {zipTextFiles} from './archive.mjs';
 import {TABLES,normalizeRow,codeOk,csvRows,mergeTables,templateCSV} from '../public/schema.mjs';
 import {analyze} from '../public/engine.mjs';
@@ -128,6 +128,7 @@ function render(){
  if(view==='entry')bindRows(rows);
  if(view==='setup')bindSettings();
  if(view==='his')bindImport();
+ if(view==='log'&&$('#decision'))bindDecision();
  for(const f of app.querySelectorAll('form'))f.oninput=()=>{dirty=true;resetIdle();};
 }
 function discard(){return !dirty||confirm('Có thay đổi chưa lưu. Bỏ các thay đổi này?');}
@@ -207,16 +208,16 @@ function paperPanel(){
 }
 async function exportPaper(cmd){
  const word=cmd==='word',ext=word?'.docx':'.zip',filename='Ngoai-tru-v'+session.book.version+'-GD'+(session.book.analysis?.release_stage||0)+ext;
- const m=currentPaper(),blob=zipTextFiles(word?wordReport(m):csvReport(m));
- if(!confirm('Bản xuất có số liệu gộp chưa che ô nhỏ và không có mật khẩu. Chỉ lưu vào thư mục nội bộ đã được duyệt. Tiếp tục?'))return;
+ const m=currentPaper(),output=async()=>zipTextFiles(word?await wordWithFigures(m):csvReport(m));
+ if(!confirm('Bản xuất có nhật ký S15 nếu đã ghi, số liệu gộp chưa che ô nhỏ và không có mật khẩu. Chỉ lưu vào thư mục nội bộ đã được duyệt. Tiếp tục?'))return;
  if(!manual){
   const dest=await window.showSaveFilePicker({suggestedName:filename,types:[{description:word?'Bản thảo Word':'Các bảng CSV',accept:{[word?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/zip']:[ext]}}]});
   if(!dest.name.toLowerCase().endsWith(ext)||(await dest.getFile()).size)throw Error('Hãy chọn tên tệp mới, đúng đuôi '+ext+'.');
-  const w=await dest.createWritable({mode:'exclusive'});
+  const blob=await output(),w=await dest.createWritable({mode:'exclusive'});
   try{await w.write(blob);await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
   if((await dest.getFile()).size!==blob.size)throw Error('Chưa xác minh được bản xuất.');
   status('Đã xuất '+dest.name+' từ phiên bản '+m.version+'.');
- }else{download(filename,blob,word?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/zip');status('Đã yêu cầu tải tệp. Kiểm tra nơi lưu.');}
+ }else{download(filename,await output(),word?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/zip');status('Đã yêu cầu tải tệp. Kiểm tra nơi lưu.');}
 }
 function summaryPanel(d){
  const s=analyze(d),q=d.quality;
@@ -226,8 +227,25 @@ function summaryPanel(d){
  (q?'<h2>Đối chiếu nguồn HIS ban đầu</h2>'+counts({'Thiếu nền':q.missing_baselines,'Xét nghiệm trùng':q.duplicates_labs,'Đơn trùng':q.duplicates_rx,'Thiếu số ngày':q.raw_days_missing}):'')+
  '<p class="fine">Số đếm sơ bộ theo dữ liệu đã lưu, chưa mở phân tích theo nhánh. Số liệu đối chiếu nguồn phản ánh lần nhập HIS ban đầu.</p></section>';
 }
+function bindDecision(){
+ const f=$('#decision');
+ f.onsubmit=e=>{e.preventDefault();work(async()=>{
+  const d=structuredClone(nowData());
+  (d.deviations??=[]).push(Object.fromEntries(new FormData(f)));
+  await commit(d,'Ghi biên bản S15 số '+d.deviations.length);
+  render();status(savedText());
+ });};
+}
 function logPanel(book){
- return '<section class="panel"><h1>Nhật ký nhập liệu</h1><p>Hiển thị 100 lần ghi gần nhất. Mã người nhập do người dùng khai báo.</p><div class="scroll"><table><thead><tr><th>Bản</th><th>Thời điểm</th><th>Người nhập</th><th>Thao tác</th></tr></thead><tbody>'+
+ const count=book.data.deviations?.length||0;
+ const ledger='<section class="panel"><div class="eyebrow">BẢNG S15 · '+count+' QUYẾT ĐỊNH</div><h1>Sai khác so với kế hoạch nghiên cứu</h1>'+
+ '<p>Xem các dòng đã ghi ở Kết quả &amp; bàn luận. Mỗi dòng được đưa vào cả Word và CSV. Chỉ ghi quyết định của nhóm, không ghi thông tin người bệnh. Để đính chính, thêm dòng mới ghi rõ số dòng cũ.</p>'+
+ (book.data.settings.locked?'':'<form id="decision" autocomplete="off"><div class="fields">'+
+ '<label>Ngày quyết định<input type="date" name="date" required></label><label>Tài liệu và mục<input name="section" required maxlength="300" placeholder="Ví dụ SAP mục 3.2"></label>'+
+ '<label>Mở kết cục theo nhánh<select name="phase" required><option value="">Chọn thời điểm</option><option value="before">Trước khi mở</option><option value="after">Sau khi mở</option></select></label>'+
+ '<label>Nội dung thay đổi<input name="change" maxlength="300" required></label><label>Lý do<input name="reason" maxlength="300" required></label><label>Mã người quyết định<input name="decider" maxlength="64" required></label>'+
+ '</div><button class="primary submit">Ghi thêm quyết định</button></form>')+'</section>';
+ return ledger+'<section class="panel"><h1>Nhật ký nhập liệu</h1><p>Hiển thị 100 lần ghi gần nhất. Mã người nhập do người dùng khai báo.</p><div class="scroll"><table><thead><tr><th>Bản</th><th>Thời điểm</th><th>Người nhập</th><th>Thao tác</th></tr></thead><tbody>'+
  book.history.slice(-100).reverse().map((x,i)=>'<tr><td>'+n(book.version-i)+'</td><td>'+esc(date(x.at))+'</td><td>'+esc(x.actor)+'</td><td>'+esc(x.action)+'</td></tr>').join('')+'</tbody></table></div></section>';
 }
 function importPanel(d){
@@ -256,6 +274,7 @@ async function preview(source){
    if(d.settings[k]&&d.settings[k]!==next.data.settings[k])throw Error('Mốc thời gian trong bộ HIS khác với thiết lập sổ. Đối chiếu với A0 trước khi nhập.');
   }
   next.data.settings.ethics_ref=d.settings.ethics_ref;
+  if(d.deviations)next.data.deviations=structuredClone(d.deviations);
   staged={...next,operation:'Nhập HIS A0–A8'};
  }else{
   const group=Object.create(null);

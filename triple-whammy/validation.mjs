@@ -69,10 +69,16 @@ export function adjudication(reg){
   if(r.B){
    const d=r.D.map(x=>x.d4_class),arb=needsArb(d);
    const reference=d.length!==2?null:arb?r.D5?bucket(r.D5.v.d5_class):null:bucket(d[0]);
-   v1.push({key,link:r.B.link,source:r.B.source,abstracts:r.C.length,ratings:d.length,arb,reference});
+   v1.push({key,link:r.B.link,source:r.B.source,abstracts:r.C.length,ratings:d.length,arb,reference,classes:d,unavailable:r.C.length>0&&r.C.every(v=>v.chart_found==='3'),grade:arb?r.D5?.v.d5_class:d.length===2&&d[0]===d[1]?d[0]:null});
   }
   if(r.F)v2.push({key,interview:!!r.G,complete:r.F.v.f_status==='1'&&!!r.G&&!!r.H,classified:!!r.H,
-    definite:r.H?.v.v2_nsaid_def,possible:r.H?.v.v2_nsaid_poss,link:r.F.link});
+    definite:r.H?.v.v2_nsaid_def,possible:r.H?.v.v2_nsaid_poss,link:r.F.link,
+    invited:!!r.F.v.attempts?.length||!!r.F.v.f_consent,contacted:!!r.F.v.f_consent||r.F.v.attempts?.some(a=>['1','4','5'].includes(a.f_try_result)),
+    agreed:['1','2'].includes(r.F.v.f_consent),
+    offset:day(r.G?.v.g12_date)!==null&&day(r.F.v.index_date)!==null?day(r.G.v.g12_date)-day(r.F.v.index_date):null,
+    finished:r.F.v.f_status==='1'&&!!r.G,
+    days:r.H?.v.v2_days_max,source:r.H?.v.v2_source,card:r.H?.v.v2_cardonly,took:r.H?.v.v2_took_index,
+    traditional:r.G?.v.g8_traditional==='1'||r.H?.v.classifications?.some(v=>['5','6'].includes(v.h_class))});
  }
  return {v1,v2};
 }
@@ -88,20 +94,57 @@ export function validationAudit(data,reg){
  const frame=linked.length?frameFor(data):[],hash=sha(frame);
  requireThat(linked.every(x=>x.source===hash),'Nguồn V1 đã thay đổi. Phải đối chiếu trước khi phân tích xác thực.');
  const cells=new Map();
- for(const {link,reference,arb} of linked){
+ for(const {link,reference,arb,grade,unavailable} of linked){
   const id=[link.arm,link.stratum,link.component].join('|');
   if(!cells.has(id)){
    const {study_id,...cell}=link;
-   cells.set(id,{...cell,aki:0,no_aki:0,indeterminate:0,pending:0,arbitrations:0});
+   cells.set(id,{...cell,unavailable:0,definite:0,probable:0,mixed:0,aki:0,no_aki:0,indeterminate:0,pending:0,arbitrations:0});
   }
-  const cell=cells.get(id);cell[reference||'pending']++;cell.arbitrations+=Number(arb);
+  const cell=cells.get(id);cell[reference||'pending']++;cell.arbitrations+=Number(arb);cell.unavailable+=Number(unavailable);
+  if(reference==='aki')cell[grade==='1'?'definite':grade==='2'?'probable':'mixed']++;
  }
- return {registry_hash:sha(reg),progress:formProgress(reg),unlinked_v1:v1.length-linked.length,
+ const kappa=agreement(linked.filter(v=>v.classes.length===2&&!v.classes.includes('4')).map(v=>v.classes.map(z=>bucket(z)==='aki')));
+ return {registry_hash:sha(reg),kappa,progress:formProgress(reg),unlinked_v1:v1.length-linked.length,
   strata:[...cells.values()],v2_unlinked:v2.filter(x=>!x.link).length,
   by_arm:['systemic','paracetamol','topical'].map(arm=>{
    const s3=frame.filter(x=>x.arm===arm&&x.stratum==='S3');
    const f=v2.filter(x=>x.link?.arm===arm),observed=f.filter(x=>x.complete);
-   return {arm,s3:s3.length,s3_observed60:s3.filter(x=>x.late!==null).length,s3_late:s3.filter(x=>x.late).length,
+   const w=linked.filter(x=>x.link.arm===arm),pool=frame.filter(x=>x.arm===arm);
+   const counts=Object.fromEntries(['S1','S2a','S2b','S2c','S2','creatinine','admission','both'].map(k=>[k,pool.filter(v=>v.stratum===k||v.component===k||k==='S2'&&v.stratum.startsWith('S2')).length]));
+   // The chosen S2a/S2b priority is part of the actual sampling frame.
+   for(const item of cells.values())if(item.arm===arm&&item.stratum.startsWith('S2')&&Number.isInteger(item.available))counts[item.stratum]=item.available;
+   const split=['S2a','S2b','S2c'].map(k=>({n:counts[k],cell:[...cells.values()].find(x=>x.arm===arm&&x.stratum===k)}));
+   const q2=counts.S2>0&&split.reduce((s,x)=>s+x.n,0)===counts.S2&&split.every(({n,cell})=>!n||cell&&!cell.pending&&cell.aki+cell.no_aki>0)?
+    split.reduce((s,{n,cell})=>s+(n?n/counts.S2*cell.aki/(cell.aki+cell.no_aki):0),0):null;
+   const invited=f.filter(x=>x.link.eligible&&x.invited),finished=invited.filter(x=>x.finished);
+   const days=finished.map(x=>x.offset).filter(Number.isFinite).sort((a,b)=>a-b);
+   const quant=p=>{const h=p*(days.length-1),i=Math.floor(h);return days[i]+(h-i)*(days[Math.ceil(h)]-days[i]);};
+   const values=(key,n)=>Array.from({length:n},(_,i)=>observed.filter(x=>x[key]===String(i+1)).length).join(' / ');
+   const frac=(k,z)=>z?k+' / '+z:null;
+   const indexes=new Set(pool.map(v=>v.study_id+'|'+v.index_date));
+   const cohort=data.tables?data.tables.reviews.filter(r=>r.part==='A'&&r.verified==='yes'&&indexes.has(r.patient_id+'|'+r.index_date)):[];
+   const group=(age,egfr)=>+(+age>=65)*2+(+egfr<60);
+   const valid=observed.filter(z=>Number.isFinite(z.link.age)&&Number.isFinite(z.link.egfr));
+   const cellRates=[0,1,2,3].map(i=>{
+    const ob=valid.filter(z=>group(z.link.age,z.link.egfr)===i);
+    return {population:cohort.filter(z=>group(z.age,z.egfr)===i).length,n:ob.length,k:ob.filter(z=>z.definite).length};
+   });
+   const ready=pool.length&&cohort.length===pool.length&&valid.length===observed.length&&cellRates.every(c=>!c.population||c.n);
+   const standardized=arm!=='systemic'&&ready?cellRates.reduce((s,c)=>s+(c.n?c.population/cohort.length*c.k/c.n:0),0):null;
+   const response=flag=>{
+    const z=invited.filter(x=>x.finished===flag),stats=k=>z.map(x=>x.link[k]).filter(Number.isFinite).sort((a,b)=>a-b);
+    const quart=k=>{const a=stats(k);return a.length?[.25,.5,.75].map(p=>{const x=(a.length-1)*p,i=Math.floor(x);return a[i]+(x-i)*(a[Math.ceil(x)]-a[i]);}):null;};
+    const knownSex=z.filter(x=>['male','female'].includes(x.link.sex));
+    const indication={};for(const item of z)if(item.link.indication)indication[item.link.indication]=(indication[item.link.indication]||0)+1;
+    return {n:z.length,age:quart('age'),egfr:quart('egfr'),women:knownSex.filter(x=>x.link.sex==='female').length,knownSex:knownSex.length,indication};
+   };
+   return {arm,frame:counts,q2,standardized,stratified:valid.length?cellRates.map(c=>c.n?c.k+'/'+c.n:'—').join(' · '):null,
+    respondents:response(true),others:response(false),sampled:w.length,abstracted:w.filter(v=>v.abstracts>0).length,rated:w.filter(v=>v.ratings===2).length,arbitrated:w.filter(v=>v.arb).length,
+    invited:invited.length,v2_completed:finished.length,contact_summary:[invited.filter(x=>x.contacted).length,invited.filter(x=>x.agreed).length,finished.length].join(' / '),
+    interview_days:days.length?[.25,.5,.75].map(quant):null,
+    days:values('days',3),sources:values('source',4),cards:frac(observed.filter(x=>x.card).length,observed.length),traditional:frac(observed.filter(x=>x.traditional).length,observed.length),
+    adherence:frac(observed.filter(x=>x.took).length,observed.filter(x=>typeof x.took==='boolean').length),
+    s3:s3.length,s3_observed60:s3.filter(x=>x.late!==null).length,s3_late:s3.filter(x=>x.late).length,
     v2_screened:f.length,v2_eligible:f.filter(x=>x.link.eligible).length,v2_classified:observed.length,
     definite:observed.filter(x=>x.definite).length,possible:observed.filter(x=>x.possible).length};
   })};
@@ -109,5 +152,24 @@ export function validationAudit(data,reg){
 export function v2Link(frame,key,values){
  const r=Object.hasOwn(frame,key)?frame[key]:null;
  requireThat(r&&r.index_date===values.index_date&&typeof r.eligible==='boolean'&&String(+r.eligible)===values.f_eligible&&['systemic','paracetamol','topical'].includes(r.arm),'Mã V2, ngày chỉ số hoặc tiêu chuẩn không khớp danh sách được duyệt.');
- return {arm:r.arm,eligible:r.eligible};
+ const link={arm:r.arm,eligible:r.eligible};
+ if(Number.isFinite(r.age)&&r.age>=18&&r.age<=130)link.age=r.age;
+ if(Number.isFinite(r.egfr)&&r.egfr>=15&&r.egfr<=250)link.egfr=r.egfr;
+ if(['male','female'].includes(r.sex))link.sex=r.sex;
+ if(['osteoarthritis','back_pain','gout','injury','headache','other'].includes(r.indication))link.indication=r.indication;
+ return link;
+}
+
+// Binary agreement. The delta-method interval uses the full multinomial covariance.
+export function agreement(pairs){
+ const n=pairs.length;if(!n)return null;
+ const c=[0,0,0,0];for(const [x,y] of pairs)c[2*Number(x)+Number(y)]++;
+ const [a,b,d,e]=c.map(v=>v/n),p=a+b,q=a+d,po=a+e,pe=p*q+(1-p)*(1-q);
+ const result={n,agreement:po,positive:2*e+b+d?2*e/(2*e+b+d):null,negative:2*a+b+d?2*a/(2*a+b+d):null};
+ if(pe>=1||n<2)return result;
+ const k=(po-pe)/(1-pe);
+ const grad=[2*(p+q-1),2*q-1,2*p-1,0].map((h,i)=>(i===0||i===3?1:0)/(1-pe)+(po-1)*h/(1-pe)**2);
+ const m=grad.reduce((s,g,i)=>s+c[i]*g/n,0),v=grad.reduce((s,g,i)=>s+c[i]*(g-m)**2/n**2,0);
+ const half=1.95996398454*Math.sqrt(v);
+ return {...result,estimate:k,lower:Math.max(-1,k-half),upper:Math.min(1,k+half)};
 }

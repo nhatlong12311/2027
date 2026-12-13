@@ -1,5 +1,5 @@
 // Local-only archive. All record content, settings, user code, timestamps and revisions are encrypted.
-import {emptyData,validateData,codeOk} from '../public/schema.mjs';
+import {emptyData,validateData,codeOk,validateLedger} from '../public/schema.mjs';
 const enc=new TextEncoder(),magic=enc.encode('TWLOCAL1'),limit=64*1024*1024;
 const bytes=n=>crypto.getRandomValues(new Uint8Array(n));
 const eq=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
@@ -24,7 +24,7 @@ export async function freshBook(password,actor,ethics=''){
 }
 export function revised(session,data,actor,action){
  check(!session.book.analysis&&!session.book.data.settings.locked,'Sổ đã khóa.');
- const clean=validateData(data);
+ const clean=validateData(data);validateLedger(session.book.data,clean);
  if(!clean.settings.ethics_ref&&clean.tables.patients.length)throw Error('Cần ghi tham chiếu phê duyệt trước khi lưu dữ liệu nghiên cứu.');
  if(session.book.data.tables.patients.length&&clean.settings.ethics_ref!==session.book.data.settings.ethics_ref)throw Error('Không thay tham chiếu khi sổ đã có hồ sơ.');
  const book={id:session.book.id,version:session.book.version+1,data:clean,history:[...session.book.history,audit(actor,action)]};

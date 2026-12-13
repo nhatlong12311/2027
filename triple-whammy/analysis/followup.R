@@ -48,7 +48,7 @@ pp_days <- function(x){
  data.frame(i=i,day=day,A=x$A[i],cens=as.integer(cens),event=as.integer(event),
             new_visit=history(x$visit_days),new_pain=history(x$pain_days))
 }
-pp_estimate <- function(x,ps,detail=FALSE,late=FALSE){
+pp_estimate <- function(x,ps,detail=FALSE,late=FALSE,summary_only=FALSE){
  l<-pp_days(x);g<-l$A==0
  if(!all(ps$A==x$A)||!any(g)||all(g))stop("Check treatment groups")
  # The baseline model matrix includes the locked PS terms, excluding intercept.
@@ -62,6 +62,16 @@ pp_estimate <- function(x,ps,detail=FALSE,late=FALSE){
  }
  inv<-1/ave(pr,l$i,FUN=cumprod)
  if(any(!is.finite(inv)))stop("Unstable weights")
+ if(summary_only){
+  kept<-l$cens==0
+  wt<-ps$w[l$i]*pmin(inv,unname(quantile(inv,.99)))
+  counts<-function(a){
+   i<-kept&l$A==a
+   scale<-sum(ps$A==a)/sum(ps$w[ps$A==a])
+   c(sum(ps$A==a),vapply(1:30,function(d)sum(wt[i&l$day==d])*scale,numeric(1)))
+  }
+  return(c(mean(inv[g]),max(inv[g]),unname(quantile(inv[g],.99)),counts(1),counts(0)))
+ }
  run<-function(q){
   w<-ps$w[l$i]*pmin(inv,unname(quantile(inv,q)))
   z<-l[l$cens==0,];z$w<-w[l$cens==0]
@@ -101,6 +111,10 @@ followup_report <- function(x,fits,cfg,enabled,late,draws){
  if(enabled$pp&&is.finite(z[2])){
   y<-rowMeans(vapply(fits,function(f)pp_estimate(x,f,TRUE),numeric(60)))
   ans$per_protocol$curve<-data.frame(day=0:30,control=c(0,y[1:30]),systemic=c(0,y[31:60]))
+  info<-rowMeans(vapply(fits,function(f)pp_estimate(x,f,summary_only=TRUE),numeric(65)))
+  ans$per_protocol$weights<-info[1:3]
+  ans$per_protocol$curve$systemic_risk<-info[4:34]
+  ans$per_protocol$curve$control_risk<-info[35:65]
   if(late)ans$per_protocol_sensitivity<-list(uncapped=effect(4),p95=effect(6))
  }
  ans

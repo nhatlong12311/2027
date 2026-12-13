@@ -8,24 +8,25 @@ const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?(s[Math.floor((
 const within=(v,a,b)=>v!==null&&v>=a&&v<=b;
 const scr=x=>x.kind==='creatinine'?(x.unit==='mg/dL'?Number(x.value)*88.4:Number(x.value)):null;
 const iso=d=>new Date(d*86400000).toISOString().slice(0,10);
-const background=g=>({ace:['ACEI','ARB','ACEI_DIURETIC','ARB_DIURETIC'].includes(g),diur:['DIURETIC','ACEI_DIURETIC','ARB_DIURETIC'].includes(g)});
+const background=g=>({ccb:g==='CCB',ace:['ACEI','ARB','ACEI_DIURETIC','ARB_DIURETIC'].includes(g),diur:['DIURETIC','ACEI_DIURETIC','ARB_DIURETIC'].includes(g)});
 const days=r=>r.days?Number(r.days):30;
 export function armFor(rows){const g=new Set(rows.map(r=>r.group));if(g.has('NSAID_SYSTEMIC'))return 'systemic';if(g.has('PARACETAMOL')&&g.has('NSAID_TOPICAL'))return 'combined_topical_para';if(g.has('PARACETAMOL'))return 'paracetamol';if(g.has('NSAID_TOPICAL'))return 'topical';return null;}
 export function baseline(labs,index){const daily=(lo,hi)=>{const byDay=new Map(),seen=new Set();for(const l of labs){const d=dOf(l.sample_time);if(l.kind!=='creatinine'||l.setting!=='outpatient'||!within(d,index+lo,index+hi))continue;const key=l.sample_time+'|'+scr(l);if(seen.has(key))continue;seen.add(key);if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(scr(l));}return [...byDay.values()].map(a=>a.reduce((x,y)=>x+y,0)/a.length);};const near=daily(-90,-8),far=daily(-365,-91);return {value:median(near.length?near:far),window:near.length?'−90 đến −8':far.length?'−365 đến −91':null,n:near.length||far.length};}
-export function stableUse(rx,index,which){const eligible=rx.filter(r=>background(r.group)[which]&&within(day(r.date),index-180,index-1));if(new Set(eligible.map(r=>r.visit_id)).size<2)return false;const latest=Math.max(...eligible.map(r=>day(r.date)));return eligible.filter(r=>day(r.date)===latest).some(r=>day(r.date)+days(r)-1+30>=index);}
-function eligibleLab(lab,admissions){
+export function stableUse(rx,index,which,fallback=30){const eligible=rx.filter(r=>background(r.group)[which]&&within(day(r.date),index-180,index-1));if(new Set(eligible.map(r=>r.visit_id)).size<2)return false;const latest=Math.max(...eligible.map(r=>day(r.date)));return eligible.filter(r=>day(r.date)===latest).some(r=>day(r.date)+(r.days?Number(r.days):fallback)-1+30>=index);}
+function eligibleLab(lab,admissions,allHours=false){
  if(['outpatient','emergency'].includes(lab.setting))return true;
  if(lab.setting!=='inpatient'||lab.sample_time.length<=10)return false;
  const a=admissions.get(lab.admission_id);if(!a||a.admit_time.length<=10)return false;
- const diff=stamp(lab.sample_time)-stamp(a.admit_time);return diff>=0&&diff<=86400000;
+ const diff=stamp(lab.sample_time)-stamp(a.admit_time);return diff>=0&&(allHours||diff<=86400000);
 }
-export function outcome(bundle,index,base,complete=true,horizon=30){
+export function outcome(bundle,index,base,complete=true,horizon=30,variant=''){
+ const codes=variant==='add_n19'?new Set([...AKI,'N19']):AKI;
  if(!complete||!(base>0))return {observed:false,aki:null,tested:null,stage:null};
  const adm=new Map(bundle.admissions.map(x=>[x.id,x]));
- const all=bundle.labs.filter(x=>x.kind==='creatinine'&&eligibleLab(x,adm)).sort((a,b)=>stamp(a.sample_time)-stamp(b.sample_time));
+ const all=bundle.labs.filter(x=>x.kind==='creatinine'&&eligibleLab(x,adm,variant==='inpatient_all')).sort((a,b)=>stamp(a.sample_time)-stamp(b.sample_time));
  const follow=all.filter(x=>within(dOf(x.sample_time),index+1,index+horizon)),ratioHits=follow.filter(x=>scr(x)>=1.5*base-1e-9);
  const absoluteHits=follow.filter(x=>x.sample_time.length>10&&all.some(y=>y.id!==x.id&&y.sample_time.length>10&&stamp(y.sample_time)<stamp(x.sample_time)&&stamp(x.sample_time)-stamp(y.sample_time)<=172800000&&scr(x)-scr(y)>=26.5-1e-9));
- const hosp=bundle.admissions.filter(a=>within(dOf(a.admit_time),index+1,index+horizon)&&(hasCode(a.primary_icd,AKI)||hasCode(a.secondary_icd,AKI)));
+ const hosp=bundle.admissions.filter(a=>within(dOf(a.admit_time),index+1,index+horizon)&&(hasCode(a.primary_icd,codes)||hasCode(a.secondary_icd,codes)));
  const acuteDialysis=bundle.procedures.some(p=>p.kind==='acute_dialysis'&&within(day(p.date),index+1,index+horizon));
  const hits=[...ratioHits,...absoluteHits],aki=hits.length>0||hosp.length>0,max=follow.length?Math.max(...follow.map(scr)):null;
  const stage=aki?(acuteDialysis||max!==null&&(max/base>=3||max>=353.6)?3:max!==null&&max/base>=2?2:hits.length?1:null):null;
@@ -33,14 +34,17 @@ export function outcome(bundle,index,base,complete=true,horizon=30){
  const eventDays=[...hits.map(x=>dOf(x.sample_time)-index),...hosp.map(a=>dOf(a.admit_time)-index)];
  const unclear=bundle.labs.some(l=>l.kind==='creatinine'&&within(dOf(l.sample_time),index+1,index+horizon)&&(l.setting==='unknown'||l.setting==='discharge'||l.setting==='inpatient'&&(l.sample_time.length<=10||!adm.get(l.admission_id)||adm.get(l.admission_id).admit_time.length<=10)));
  if(unclear&&!aki)return {observed:false,aki:null,tested:null,stage:null,unclearMeasurement:true};
- return {observed:true,aki,testCount:follow.length,tested:follow.length>0,creatinineCriterion:hits.length>0,hospitalCriterion:hosp.length>0,primaryAdmission:hosp.some(a=>hasCode(a.primary_icd,AKI)),acuteDialysis,hyperkalemia:hyper,stage,eventDay:eventDays.length?Math.min(...eventDays):null,noRecordedTestOrHospital:!follow.length&&!hosp.length,firstTestDay:follow.length?dOf(follow[0].sample_time)-index:null};
+ return {observed:true,aki,testCount:follow.length,tested:follow.length>0,creatinineCriterion:hits.length>0,hospitalCriterion:hosp.length>0,primaryAdmission:hosp.some(a=>hasCode(a.primary_icd,AKI)),acuteDialysis,hyperkalemia:hyper,stage,eventDay:eventDays.length?Math.min(...eventDays):null,noRecordedTestOrHospital:!follow.length&&!hosp.length,firstTestSetting:follow[0]?.setting||null,firstTestDay:follow.length?dOf(follow[0].sample_time)-index:null};
 }
 function groupPeople(tables){
  const m=new Map(tables.patients.map(p=>[p.id,{patient:p,visits:[],prescriptions:[],labs:[],admissions:[],procedures:[],reviews:[]}]));
  for(const key of ['visits','prescriptions','labs','admissions','procedures','reviews'])for(const r of tables[key])m.get(r.patient_id)?.[key].push(r);
  return m;
 }
-function deriveCohort(data,{demo=false}={}){
+function deriveCohort(data,{demo=false,variant='',htn=[]}={}){
+ const wash=variant==='wash180'?180:90, fallback=variant==='days14'?14:30;
+ const drugs=variant==='metamizole'?new Set([...analgesics,'METAMIZOLE']):analgesics;
+ const single=['ace_only','diuretic_only','ccb_only'].includes(variant);
  const t=data.tables,s=data.settings,from=day(s.study_start),to=day(s.study_end),through=day(s.extract_through),configured=from!==null&&to!==null&&through!==null&&to>=from;
  const people=groupPeople(t),candidates=[],selected=[],bPotential=[],exclusions={},pending={};
  const inc=(m,k)=>m[k]=(m[k]||0)+1;
@@ -52,14 +56,32 @@ function deriveCohort(data,{demo=false}={}){
   if(!configured)continue;
   let firstEligible=false,earlierPending=false;
   for(const [index,rr] of [...groups.entries()].sort((a,b)=>a[0]-b[0])){
-   if(!within(index,from,to)||!rr.some(r=>analgesics.has(r.group)))continue;
-   const arm=armFor(rr),base=baseline(b.labs,index),review=b.reviews.find(r=>r.part==='A'&&day(r.index_date)===index);
+   if(!within(index,from,to)||!rr.some(r=>drugs.has(r.group)))continue;
+   let arm=armFor(rr);
+   if(variant==='para_opioid')arm=armFor(rr.map(r=>r.group==='PARACETAMOL_OPIOID'?{group:'PARACETAMOL'}:r));
+   if(variant==='metamizole'){
+    const meta=rr.some(r=>r.group==='METAMIZOLE');
+    arm=meta&&!arm?'systemic':!meta&&arm==='paracetamol'?arm:null;
+   }
+   const base=baseline(b.labs,index),review=b.reviews.find(r=>r.part==='A'&&day(r.index_date)===index);
    const reasons=[],wait=[];const fail=(condition,label)=>{if(condition)reasons.push(label);},need=(condition,label)=>{if(condition)wait.push(label);};
-   fail(!arm,'Không thuộc nhánh chính/phụ');fail(!rr.filter(r=>analgesics.has(r.group)).every(r=>vis.get(r.visit_id)?.setting==='outpatient'&&(!r.rx_setting||r.rx_setting==='outpatient')),'Đơn không từ ngoại trú');
-   fail(day(p.data_from)>index-365,'Thiếu 365 ngày dữ liệu nền');fail(!stableUse(rx,index,'ace'),'Chưa đủ đơn ACEi/ARB ổn định');fail(!stableUse(rx,index,'diur'),'Chưa đủ đơn lợi tiểu ổn định');
-   fail(rx.some(r=>analgesics.has(r.group)&&within(day(r.date),index-90,index-1)),'Có thuốc nghiên cứu trong rửa trôi 90 ngày');fail(base.value===null,'Thiếu creatinine nền');
-   fail(rr.some(r=>['OPIOID','PARACETAMOL_OPIOID'].includes(r.group)),'Opioid ngày chỉ số');fail(rr.some(r=>vis.get(r.visit_id)?.acute_illness==='yes'),'Bệnh cấp tính ngày chỉ số');
-   need(rr.some(r=>!['yes','no'].includes(vis.get(r.visit_id)?.acute_illness)),'Chưa đối chiếu bệnh cấp tính');
+   fail(!arm,'Không thuộc nhánh chính/phụ');fail(!rr.filter(r=>drugs.has(r.group)).every(r=>vis.get(r.visit_id)?.setting==='outpatient'&&(!r.rx_setting||r.rx_setting==='outpatient')),'Đơn không từ ngoại trú');
+   fail(day(p.data_from)>index-365,'Thiếu 365 ngày dữ liệu nền');
+   if(single){
+    const wanted=variant==='ace_only'?'ace':variant==='diuretic_only'?'diur':'ccb';
+    fail(!stableUse(rx,index,wanted),'Chưa đủ đơn nền đối chiếu');
+    const active=r=>day(r.date)<=index&&day(r.date)+days(r)-1+30>=index;
+    fail(rx.some(r=>active(r)&&((wanted!=='ace'&&background(r.group).ace)||(wanted!=='diur'&&background(r.group).diur)||(wanted==='ccb'&&r.group==='BETA_BLOCKER'))),'Có thêm thuốc nền');
+    if(wanted==='ccb')fail(!b.visits.some(v=>within(day(v.date),index-365,index)&&hasCode(v.diagnoses,new Set(htn))),'Chưa có mã tăng huyết áp theo danh mục');
+   }else{
+    fail(!stableUse(rx,index,'ace',fallback),'Chưa đủ đơn ACEi/ARB ổn định');
+    fail(!stableUse(rx,index,'diur',fallback),'Chưa đủ đơn lợi tiểu ổn định');
+   }
+   fail(rx.some(r=>drugs.has(r.group)&&within(day(r.date),index-wash,index-1)),'Có thuốc nghiên cứu trong rửa trôi '+wash+' ngày');fail(base.value===null,'Thiếu creatinine nền');
+   if(variant==='baseline90')fail(base.window!=='−90 đến −8','Không có nền gần');
+   fail(rr.some(r=>r.group==='OPIOID'||r.group==='PARACETAMOL_OPIOID'&&(variant!=='para_opioid'||arm!=='paracetamol')),'Opioid ngày chỉ số');
+   if(variant!=='include_acute'){fail(rr.some(r=>vis.get(r.visit_id)?.acute_illness==='yes'),'Bệnh cấp tính ngày chỉ số');
+   need(rr.some(r=>!['yes','no'].includes(vis.get(r.visit_id)?.acute_illness)),'Chưa đối chiếu bệnh cấp tính');}
    need(rx.some(r=>r.group==='UNMAPPED'&&within(day(r.date),index-180,index)),'Thuốc chưa phân nhóm');
    fail(b.admissions.some(a=>within(dOf(a.discharge_time),index-30,index-1)),'Xuất viện trong 30 ngày trước');
    fail(b.admissions.some(a=>within(dOf(a.admit_time),index-30,index-1)&&[a.primary_icd,a.secondary_icd].some(x=>hasCode(x,AKI))),'Mã AKI trong 30 ngày trước');
@@ -67,13 +89,16 @@ function deriveCohort(data,{demo=false}={}){
    need(!review||review.verified!=='yes'&&!(review.verified==='unknown'&&s.form_a_version==='1.0'&&review.id.startsWith('RA-')),'Thiếu phiếu rà soát A tại ngày chỉ số');
    if(review){need(num(review.age)===null,'Thiếu tuổi tại ngày chỉ số');need(num(review.egfr)===null,'Thiếu eGFR nền');fail(num(review.age)!==null&&num(review.age)<18,'Tuổi dưới 18');fail(num(review.egfr)!==null&&num(review.egfr)<15,'eGFR dưới 15');for(const [k,l] of [['renal_history_clear','Lọc máu chu kỳ / ghép thận'],['no_prior_aki','AKI 30 ngày trước'],['not_pregnant','Mang thai']]){fail(review[k]==='no',l);need(review[k]==='unknown','Chưa xác minh: '+l);}}
    const complete=configured&&through>=index+30&&day(p.data_through)>=index+30;
-   let status=reasons.length?'excluded':wait.length?'pending':firstEligible?'later_episode':'eligible';
+   // Hình 2 assigns each episode to the first applicable exclusion in this order.
+   const rank=r=>['Tuổi dưới','Chưa đủ đơn','Thiếu 365','Thiếu creatinine','Có thuốc nghiên cứu','eGFR dưới','Lọc máu','Xuất viện','Mã AKI','AKI 30','AKI hiện hữu','Bệnh cấp','Đơn không','Mang thai','Opioid','Không thuộc'].findIndex(x=>r.startsWith(x));
+   reasons.sort((u,v)=>(rank(u)<0?99:rank(u))-(rank(v)<0?99:rank(v)));
+   let status=reasons.length?'excluded':wait.length?'pending':firstEligible&&variant!=='episodes'?'later_episode':'eligible';
    // Earlier unresolved candidates must be resolved before later first episode is counted.
    if(status==='eligible'&&earlierPending){status='pending';wait.push('Đợt trước chưa xác định đủ tiêu chuẩn');}
    if(status==='eligible')firstEligible=true;if(status==='pending')earlierPending=true;
    const item={patient:pid,index:iso(index),arm,status,reason:reasons[0]||wait[0]||'',reasons,wait,baseline:base,complete};
    candidates.push(item);if(status==='excluded')inc(exclusions,item.reason);if(status==='pending')inc(pending,item.reason);
-   if(status==='eligible')selected.push({...item,outcome:outcome(b,index,base.value,complete),age:num(review.age),egfr:num(review.egfr)});
+   if(status==='eligible')selected.push({...item,outcome:outcome(b,index,base.value,complete,30,variant),age:num(review.age),egfr:num(review.egfr)});
   }
  }
  const primary=selected.filter(x=>['systemic','paracetamol'].includes(x.arm)),completed=primary.filter(x=>x.outcome.observed);
@@ -89,7 +114,7 @@ function deriveCohort(data,{demo=false}={}){
    peopleWithCandidate:new Set(candidates.map(x=>x.patient)).size};
  // Raw estimates only for synthetic demonstration after simulated gate; never present as adjusted SAP result.
  if(demo&&s.locked&&s.registration_ref&&s.diagnostic_ref){result.syntheticComparison=['systemic','paracetamol'].map(arm=>{const a=completed.filter(x=>x.arm===arm),events=a.filter(x=>x.outcome.aki).length;return {arm,n:a.length,events,risk:a.length?events/a.length:null};});}
- return {result,selected,people};
+ return {result,selected,people,candidates};
 }
 export function analyze(data,options={}){return deriveCohort(data,options).result;}
 export function demoData(){
@@ -115,21 +140,32 @@ function countUnclearInpatient(t){const a=new Map(t.admissions.map(x=>[x.id,x]))
 export const COVARIATE_NAMES=['age','sex','insurance','clinic','specialty','year','egfr','potassium','proteinuria','prior_aki','diabetes','heart_failure','coronary','cerebrovascular','liver','copd','gout','cancer','sbp','dbp','ace_arb','diuretic_class','ace_arb_dose','diuretic_dose','sglt2','ccb','beta_blocker','metformin','aspirin_low','anticoagulant','steroid','ppi','allopurinol','nephrotoxic_abx','contrast7','indication','visits365','scr365','admissions365'];
 const clean=v=>v===undefined||v===null||v===''||v==='unknown'?null:v;
 const binary=v=>v==='yes'?1:v==='no'?0:null;
-export function prepareAnalysis(data,{stage='diagnostics',demo=false}={}){
+export function prepareAnalysis(data,{stage='diagnostics',demo=false,variant='',htn=[]}={}){
  const s=data.settings;
  if(!demo&&(!s.ethics_ref||!s.dictionary_ref||!s.registration_ref||!s.sap_ref||!s.independent_check_ref))throw Error('Cần phê duyệt, đăng ký/SAP, danh mục và đối chiếu độc lập.');
  if(stage==='final'&&!demo&&(!s.locked||!s.diagnostic_ref))throw Error('Chưa khóa dữ liệu và xác nhận chẩn đoán sai lệch.');
- const {result,selected,people}=deriveCohort(data,{demo}),cov=new Map((data.tables.covariates||[]).map(x=>[x.patient_id+'|'+x.index_date,x]));
+ const {result,selected,people}=deriveCohort(data,{demo,variant,htn}),cov=new Map((data.tables.covariates||[]).map(x=>[x.patient_id+'|'+x.index_date,x]));
  if(!result.configured)throw Error('Chưa cấu hình thời gian nghiên cứu.');
  const rows=[],blocked={incomplete:0,unreviewedCovariates:0,ambiguousVisit:0};
  for(const item of selected.filter(x=>['systemic','paracetamol','topical'].includes(x.arm))){
+  if(variant&&item.arm==='topical')continue;
   if(!item.outcome.observed){blocked.incomplete++;continue;}
-  const b=people.get(item.patient),i=day(item.index),c=cov.get(item.patient+'|'+item.index),indexVisit=b.visits.filter(v=>day(v.date)===i&&b.prescriptions.some(r=>r.visit_id===v.id&&analgesics.has(r.group)));
+  const b=people.get(item.patient),i=day(item.index),c=cov.get(item.patient+'|'+item.index),indexVisit=b.visits.filter(v=>day(v.date)===i&&b.prescriptions.some(r=>r.visit_id===v.id&&(analgesics.has(r.group)||variant==='metamizole'&&r.group==='METAMIZOLE')));
   if(indexVisit.length!==1){blocked.ambiguousVisit++;continue;}
   if(!c||c.verified!=='yes'||!b.reviews.some(r=>r.part==='A'&&r.index_date===item.index&&r.verified==='yes')){blocked.unreviewedCovariates++;continue;}
   const v=indexVisit[0],o=item.outcome,priorLabs=b.labs.filter(l=>l.kind==='creatinine'&&within(dOf(l.sample_time),i-365,i-1));
   const row={patient_id:item.patient,arm:item.arm,index_date:item.index,age:item.age,sex:clean(b.patient.sex),insurance:clean(b.patient.insurance),clinic:clean(v.clinic),specialty:clean(v.specialty),year:Number(item.index.slice(0,4)),egfr:item.egfr,potassium:num(c.potassium),proteinuria:clean(c.proteinuria),sbp:num(v.sbp),dbp:num(v.dbp),ace_arb:clean(c.ace_arb),diuretic_class:clean(c.diuretic_class),ace_arb_dose:num(c.ace_arb_dose),diuretic_dose:num(c.diuretic_dose),indication:clean(v.indication),visits365:b.visits.filter(v=>v.setting==='outpatient'&&within(day(v.date),i-365,i-1)).length,scr365:new Set(priorLabs.map(l=>dOf(l.sample_time))).size,admissions365:b.admissions.filter(a=>within(dOf(a.admit_time),i-365,i-1)).length};
   for(const k of ['prior_aki','diabetes','heart_failure','coronary','cerebrovascular','liver','copd','gout','cancer','sglt2','ccb','beta_blocker','metformin','aspirin_low','anticoagulant','steroid','ppi','allopurinol','nephrotoxic_abx','contrast7'])row[k]=binary(c[k]);
+  if(['diuretic_only','ccb_only'].includes(variant))row.ace_arb='not_applicable';
+  if(['ace_only','ccb_only'].includes(variant))row.diuretic_class='not_applicable';
+  if(stage==='final'&&!variant){
+   const v1=classifyV1(b,i,item.baseline.value,30);
+   row.v1_stratum=v1.overlap?'overlap':v1.stratum;
+  }
+  row.missing_rx_days=+b.prescriptions.some(r=>(background(r.group).ace||background(r.group).diur)&&within(day(r.date),i-180,i-1)&&!r.days);
+  row.first_test_setting=o.firstTestSetting;
+  row.death_hospital=+b.admissions.some(h=>h.disposition==='death'&&within(dOf(h.discharge_time),i+1,i+30));
+  row.no_visit180=day(s.extract_through)>=i+180&&day(b.patient.data_through)>=i+180?+!b.visits.some(v=>within(day(v.date),i+31,i+180)):null;
   const o14=outcome(b,i,item.baseline.value,true,14);
   const earlyOnly=o.aki&&o.eventDay<=2;
   const o90=outcome(b,i,item.baseline.value,day(s.extract_through)>=i+90&&day(b.patient.data_through)>=i+90,90);
@@ -148,7 +184,7 @@ export function prepareAnalysis(data,{stage='diagnostics',demo=false}={}){
   Object.assign(row,{aki:+o.aki,aki_creat:+o.creatinineCriterion,scr_base:item.baseline.value,scr_base_win:item.baseline.window,scr_base_n:item.baseline.n,tested:+o.tested,tested14:o14.tested===null?null:+o14.tested,first_test_day:o.firstTestDay,event_day:o.eventDay,aki_stage2:o.aki?(o.stage===null?null:+(o.stage>=2)):0,hospital_aki:+o.hospitalCriterion,primary_admission:+o.primaryAdmission,acute_dialysis:+o.acuteDialysis,hyperkalemia:+o.hyperkalemia,aki14:o14.aki===null?null:+o14.aki,aki_after_day2:earlyOnly?null:+o.aki,nc_lab:+b.labs.some(l=>['hba1c','lipid','tsh'].includes(l.kind)&&within(dOf(l.sample_time),i+1,i+30)),nc_prior:+b.labs.some(l=>l.kind==='creatinine'&&within(dOf(l.sample_time),i-365,i-31)&&scr(l)>=1.5*item.baseline.value),nc_care:binary(c.nc_care),pc_gi:binary(c.pc_gi),any_info:+(o.tested||b.admissions.some(a=>within(dOf(a.admit_time),i+1,i+30))||b.visits.some(v=>v.setting==='emergency'&&within(day(v.date),i+1,i+30)))});
   rows.push(row);
  }
- return {stage,rows,blocked,validation:stage==='final'?validationSummary(data):null,sourceCounts:{selected:result.selected,primary:result.primary,completed:result.complete,events:result.events},covariates:COVARIATE_NAMES,source:'protocol_1.4_prepared_cohort',settings:{sap_ref:s.sap_ref,registration_ref:s.registration_ref,diagnostic_ref:s.diagnostic_ref,locked:s.locked}};
+ return {stage,rows,blocked,pending:result.pending,validation:stage==='final'&&!variant?validationSummary(data):null,sourceCounts:{selected:result.selected,primary:result.primary,completed:result.complete,events:result.events},covariates:COVARIATE_NAMES,source:'protocol_1.4_prepared_cohort',settings:{sap_ref:s.sap_ref,registration_ref:s.registration_ref,diagnostic_ref:s.diagnostic_ref,locked:s.locked}};
 }
 
 
@@ -193,4 +229,141 @@ export function sourceCheck(t){
  const n=t.reviews.filter(r=>r.part==='A'&&r.verified!=='yes').length;
  const c=t.covariates.filter(r=>r.verified!=='yes').length;
  return {reviews:n,covariates:c};
+}
+
+
+// Build each alternate population afresh, including index selection and eligibility.
+// These rows live only in the private machine's temporary analysis packet.
+export function alternativeCohorts(data,cfg,{late=false,demo=false}={}){
+ const alternatives={},s8={},enabled=k=>typeof cfg[k]==='string'&&cfg[k].trim();
+ const build=variant=>{
+  const x=prepareAnalysis(data,{stage:'final',variant,htn:cfg.s8_hypertension_codes,demo});
+  const unresolved=Object.values(x.blocked).reduce((a,b)=>a+b,0)+x.pending;
+  return unresolved?{status:'pending',unresolved}:{status:'ready',rows:x.rows};
+ };
+ if(late){
+  for(const key of ['baseline90','inpatient_all','add_n19','wash180','include_acute','para_opioid','episodes','days14'])alternatives[key]=build(key);
+  if(enabled('metamizole_ref')&&data.tables.prescriptions.some(r=>r.group==='METAMIZOLE'))alternatives.metamizole=build('metamizole');
+ }
+ if(enabled('s8_ref')){
+  for(const k of ['ace_only','diuretic_only','ccb_only']){
+   const codes=cfg.s8_hypertension_codes;
+   s8[k]=k==='ccb_only'&&(!Array.isArray(codes)||!codes.length||!codes.every(v=>typeof v==='string'&&/^[A-Z][A-Z0-9.]+$/.test(v)))?{status:'missing_codes'}:build(k);
+  }
+  const seen=new Set(deriveCohort(data).selected.map(v=>v.patient));
+  for(const group of Object.values(s8))for(const r of group.rows||[]){
+   if(seen.has(r.patient_id))return {alternatives,s8:{status:'overlap_review_required'}};
+   seen.add(r.patient_id);
+  }
+ }
+ return {alternatives,s8};
+}
+
+// One record per person for S14. Never compare a person against themselves.
+export function baselineScreen(data){
+ const {candidates,selected,people}=deriveCohort(data);
+ const included=new Map(selected.map(x=>[x.patient,x])),excluded=new Map();
+ for(const x of candidates)if(!included.has(x.patient)&&!excluded.has(x.patient)&&x.reason==='Thiếu creatinine nền')excluded.set(x.patient,x);
+ const cov=new Map(data.tables.covariates.filter(c=>c.verified==='yes').map(c=>[c.patient_id+'|'+c.index_date,c]));
+ const describe=x=>{
+  const b=people.get(x.patient),i=day(x.index),c=cov.get(x.patient+'|'+x.index);
+  const review=b.reviews.find(v=>v.part==='A'&&v.verified==='yes'&&v.index_date===x.index);
+  const vis=b.visits.filter(v=>v.date===x.index&&b.prescriptions.some(r=>r.visit_id===v.id&&analgesics.has(r.group)));
+  const row={age:num(review?.age),female:!clean(b.patient.sex)?null:+(b.patient.sex==='female'),insurance:clean(b.patient.insurance),specialty:vis.length===1?clean(vis[0].specialty):null,arm:x.arm,diuretic_class:clean(c?.diuretic_class),visits365:b.visits.filter(v=>v.setting==='outpatient'&&within(day(v.date),i-365,i-1)).length};
+  for(const k of ['diabetes','heart_failure','coronary','cerebrovascular','liver','copd','gout','cancer'])row[k]=binary(c?.[k]);
+  return row;
+ };
+ return {included:[...included.values()].map(describe),excluded:[...excluded.values()].map(describe)};
+}
+
+// Optional Part B derivation. The entry anchor, event-day convention and coding
+// choices are explicitly bound to a reviewed local specification, never defaults.
+export function buildRiskSets(data,cfg){
+ const spec=cfg.b_source,fail=reason=>({status:'review_required',reason});
+ if(!spec?.approval_ref?.trim()||!Number.isInteger(cfg.b_followup_tolerance_days)||cfg.b_followup_tolerance_days<0)return fail('Thiếu biên bản nguồn hoặc dung sai bắt cặp B.');
+ if(spec.baseline!=='entry'||spec.start!=='day_after_entry'||spec.end!=='definition_specific'||spec.drug_rule!=='covered_at_index'||spec.tie_rule!=='include_event_on_end'||spec.creat_window!=='plus_minus_30')return fail('Cần chốt mốc nền, ngày đầu, kết thúc, ngày trùng và cửa sổ phơi nhiễm.');
+ const keys=['diabetes','heart_failure','coronary','cerebrovascular','liver','copd'];
+ if(!keys.every(k=>Array.isArray(spec.icd?.[k])&&spec.icd[k].length&&spec.icd[k].every(v=>typeof v==='string'&&/^[A-Z][A-Z0-9.]+$/.test(v))))return fail('Thiếu danh mục ICD đã duyệt cho phần B.');
+ const s=data.settings,from=day(s.study_start),to=day(s.study_end);
+ if(from===null||to===null||day(s.extract_through)<to)return fail('Chưa đủ thời gian trích phần B.');
+ const cohort=[],result=[],defs=['B1','B2','B3'];
+ const yr=d=>Number(iso(d).slice(0,4));
+ for(const [id,b] of groupPeople(data.tables)){
+  const p=b.patient,rx=b.prescriptions,visits=new Map(b.visits.map(v=>[v.id,v]));
+  const entries=[...new Set(rx.filter(r=>(background(r.group).ace||background(r.group).diur)&&visits.get(r.visit_id)?.setting==='outpatient'&&(!r.rx_setting||r.rx_setting==='outpatient')).map(r=>day(r.date)))].sort((a,b)=>a-b);
+  let entry=null,review,base;
+  for(const d of entries){
+   if(!within(d,from,to)||day(p.data_from)>d-365)continue;
+   base=baseline(b.labs,d).value;if(base===null)continue;
+   review=b.reviews.find(v=>v.part==='B'&&day(v.index_date)===d);
+   if(!review||review.verified!=='yes')return fail('Thiếu phiếu B đã xác minh ở ngày vào đoàn hệ.');
+   if(num(review.age)<18)continue;
+   if(!['yes','no'].includes(review.renal_history_clear)||!['yes','no'].includes(review.no_prior_aki)||num(review.egfr)===null)return fail('Thiếu xác minh tiền sử thận hoặc AKI tại ngày vào.');
+   if(review.renal_history_clear==='yes'&&review.no_prior_aki==='yes'&&num(review.egfr)>=15)entry=d;
+   break;
+  }
+  if(entry===null)continue;
+  const last=day(p.last_enc_date);
+  if(last===null||last<entry||!p.birth_year||!['male','female'].includes(p.sex))return fail('Chưa rõ lượt khám cuối, năm sinh hoặc giới để bắt cặp.');
+  const chronic=b.procedures.filter(x=>x.kind==='chronic_dialysis'&&day(x.date)>=entry).map(x=>day(x.date));
+  const end=Math.min(to,last+180,day(p.death_date)??Infinity,...chronic);
+  if(day(p.data_through)<end||end<entry)return fail('Ngày phủ nguồn hoặc ngày kết thúc theo dõi phần B chưa khớp.');
+  if(rx.some(r=>r.group==='UNMAPPED'&&within(day(r.date),entry-365,end)))return fail('Còn thuốc chưa ánh xạ khi dựng tập nguy cơ.');
+  const horizon=end-entry;
+  const o=outcome(b,entry,base,true,horizon);
+  const adms=new Map(b.admissions.map(x=>[x.id,x]));
+  const labs=b.labs.filter(l=>l.kind==='creatinine'&&within(dOf(l.sample_time),entry+1,end));
+  if(!o.observed||labs.some(l=>['unknown','discharge'].includes(l.setting)||l.setting==='inpatient'&&(l.sample_time.length<=10||!(adms.get(l.admission_id)?.admit_time.length>10))))return fail('Chưa đủ mốc xét nghiệm phần B.');
+  const b2=b.admissions.filter(a=>within(dOf(a.admit_time),entry+1,end)&&[a.primary_icd,a.secondary_icd].some(x=>hasCode(x,AKI))).map(a=>dOf(a.admit_time));
+  const b3=labs.filter(l=>eligibleLab(l,adms)&&scr(l)>=1.5*base-1e-9).map(l=>dOf(l.sample_time));
+  cohort.push({id,b,p,entry,end,egfr:num(review.egfr),event:{B1:o.aki?entry+o.eventDay:Infinity,B2:Math.min(...b2),B3:Math.min(...b3)}});
+ }
+ const course=(rx,i)=>{
+  const byName=new Map();
+  for(const r of rx.filter(r=>r.group==='NSAID_SYSTEMIC'&&day(r.date)<=i).sort((x,y)=>day(x.date)-day(y.date))){
+   const key=r.ingredient.trim().toUpperCase(),old=byName.get(key),d=day(r.date),finish=d+days(r)-1;
+   const cont=old&&d-old.end-1<=60;
+   byName.set(key,{start:cont?old.start:d,end:cont?Math.max(old.end,finish):finish,ingredient:key,cox2:r.cox2,route:r.route});
+  }
+  const ordered=[...byName.values()].sort((a,b)=>b.end-a.end),last=ordered[0],gap=last?i-last.end:Infinity;
+  const exposure=gap<=30?'current':gap<=90?'recent':gap<=365?'past':'none';
+  const single=ordered.filter(r=>i-r.end<=30).length===1?last:null;
+  return {exposure,ingredient:single?.ingredient||null,duration_days:single?Math.min(single.end,i)-single.start+1:null,
+   injection:single?+(single.route==='injection'):null,cox2:binary(single?.cox2)};
+ };
+ const row=(c,i,key,setId,isCase)=>{
+  const {id,b,p,entry,end,event,egfr}=c;
+  const rx=b.prescriptions.filter(r=>day(r.date)<=i),active=rx.filter(r=>day(r.date)+days(r)-1>=i);
+  const ace=active.some(r=>background(r.group).ace),diur=active.some(r=>background(r.group).diur);
+  if(!ace&&!diur)return null;
+  const prev=d=>within(d,i-365,i-1),hist=b.visits.filter(v=>prev(day(v.date)));
+  const codes=[...hist.map(v=>v.diagnoses),...b.admissions.filter(a=>prev(dOf(a.admit_time))).flatMap(a=>[a.primary_icd,a.secondary_icd])];
+  const item={definition:key,set_id:setId,patient_id:id,case:+isCase,index_date:iso(i),entry_date:iso(entry),followup_end:iso(Math.min(end,event[key])),first_event:Number.isFinite(event[key])?iso(event[key]):null,
+   age:yr(i)-Number(p.birth_year),sex:p.sex,background:ace&&diur?'both':ace?'ace_only':'diuretic_only',egfr,...course(rx,i),
+   primary_aki:+b.admissions.some(a=>dOf(a.admit_time)===i&&hasCode(a.primary_icd,AKI)),visits365:hist.filter(v=>v.setting==='outpatient').length,
+   scr365:b.labs.filter(l=>l.kind==='creatinine'&&prev(dOf(l.sample_time))).length,
+   creat30:day(p.data_through)>=i+30&&day(s.extract_through)>=i+30?+b.labs.some(l=>l.kind==='creatinine'&&within(dOf(l.sample_time),i-30,i+30)):null,
+   contrast7:+b.procedures.some(v=>v.kind==='contrast'&&within(day(v.date),i-7,i-1))};
+  for(const k of keys)item[k]=+codes.some(v=>hasCode(v,new Set(spec.icd[k])));
+  for(const k of ['sglt2','ccb','beta_blocker','metformin','aspirin_low','anticoagulant','steroid','ppi','allopurinol','nephrotoxic_abx','paracetamol'])item[k]=+rx.some(r=>prev(day(r.date))&&(r.group===k.toUpperCase()||k==='paracetamol'&&r.group==='PARACETAMOL_OPIOID'));
+  return item;
+ };
+ const bins=new Map();
+ for(const c of cohort){
+  const k=c.p.sex+'|'+yr(c.entry);if(!bins.has(k))bins.set(k,[]);
+  bins.get(k).push(c);
+ }
+ let sets=0;
+ for(const key of defs)for(const ca of cohort){
+  const i=ca.event[key];if(!Number.isFinite(i))continue;
+  const setId='BSET'+(++sets),members=bins.get(ca.p.sex+'|'+yr(ca.entry));
+  for(const c of members){
+   const self=c===ca;
+   if(!self&&(c.entry>=i||c.end<i||c.event[key]<=i||Math.abs(c.entry-ca.entry)>cfg.b_followup_tolerance_days||Math.abs(+c.p.birth_year-ca.p.birth_year)>2))continue;
+   const r=row(c,i,key,setId,self);
+   if(!r)return fail('Có thành viên tập nguy cơ không còn thuốc nền phủ ngày chỉ số. Cần quyết định cách xử lý.');
+   result.push(r);
+  }
+ }
+ return {status:sets?'ready':'no_cases',rows:result,people:cohort.length,sets};
 }

@@ -49,6 +49,7 @@
   "bootstrap": 1000,
   "bootstrap_min_success": null,
   "diagnostic_interactions": [],
+  "b_source": null,
   "b_candidates_csv": "",
   "b_followup_tolerance_days": null,
   "b_penalty_ref": "",
@@ -84,5 +85,8 @@
   "stage5_ref": "",
   "cox_ties": "",
   "pp_history_ref": "",
-  "qba_input_json": ""
+  "qba_input_json": "",
+  "s8_ref": "",
+  "s8_hypertension_codes": [],
+  "metamizole_ref": ""
 }

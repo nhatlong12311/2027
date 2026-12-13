@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {readFile,writeFile,mkdtemp,rm,rename,mkdir} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join,resolve} from 'node:path';import {fileURLToPath} from 'node:url';import {createHash} from 'node:crypto';import {spawn} from 'node:child_process';
-import {validateData} from '../public/schema.mjs';import {prepareAnalysis} from '../public/engine.mjs';
+import {validateData} from '../public/schema.mjs';import {buildRiskSets,alternativeCohorts,baselineScreen,prepareAnalysis} from '../public/engine.mjs';
 const codeFiles=['./run.mjs','./run.R','./core.R','./nested.R','./protocol.R','./qba.R','./followup.R','./publication.R','../public/engine.mjs','../public/schema.mjs','../public/review.mjs','../validation.mjs'];
 export const implementationHash=createHash('sha256').update(JSON.stringify(codeFiles.map(k=>[k,createHash('sha256').update(readFileSync(new URL(k,import.meta.url))).digest('hex')]))).digest('hex');
 export function inputHash(stage,cfg){
@@ -19,7 +19,7 @@ export function verifyRelease(result,stage,config){
  if(!level||result?.stage!==stage||result.release_stage!==level)throw Error('Sai giai đoạn phân tích.');
  const comparisons=[result.primary,result.topical].filter(Boolean);
  if(level<5&&(['validation','qba','nested','bias_scenarios'].some(k=>result[k]!=null)||comparisons.some(x=>x.sensitivity!=null||x.followup?.per_protocol_sensitivity!=null)))throw Error('Chưa mở giai đoạn 5.');
- if(level<4&&comparisons.some(x=>x.main||x.secondary||x.bootstrap||x.followup||x.groups||x.followup_counts))throw Error('Chưa mở giai đoạn 4.');
+ if(level<4&&(result.s8||comparisons.some(x=>x.main||x.secondary||x.bootstrap||x.followup||x.groups||x.followup_counts)))throw Error('Chưa mở giai đoạn 4.');
  return result;
 }
 export async function runAnalysis({data,version,reviewAudit=null,stage,configPath,outputPath,workDir=null,timeout=3600000}){
@@ -28,6 +28,12 @@ export async function runAnalysis({data,version,reviewAudit=null,stage,configPat
  const configText=await readFile(configPath,'utf8'),config=JSON.parse(configText);const configHash=createHash('sha256').update(configText).digest('hex');
  if(releaseStage(stage,config)<5)delete packet.validation;
  else if(reviewAudit)packet.validation.registry=reviewAudit;
+ packet.screen=baselineScreen(clean);
+ if(stage==='final')Object.assign(packet,alternativeCohorts(clean,config,{late:releaseStage(stage,config)===5}));
+ if(releaseStage(stage,config)===5&&config.b_source){
+  if(config.b_candidates_csv)throw Error('Chỉ chọn một nguồn phần B.');
+  packet.risksets=buildRiskSets(clean,config);
+ }
  const base=workDir||(process.env.TW_DATA_DIR?join(process.env.TW_DATA_DIR,'.analysis-tmp'):tmpdir());await mkdir(base,{recursive:true,mode:0o700});const tmp=await mkdtemp(join(base,'tw-private-'));
  try{
   const inputs=inputHash(stage,config);
