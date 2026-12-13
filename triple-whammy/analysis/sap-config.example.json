@@ -51,6 +51,7 @@
   "diagnostic_interactions": [],
   "b_candidates_csv": "",
   "b_followup_tolerance_days": null,
+  "b_penalty_ref": "",
   "b_covariates": [
     "egfr",
     "diabetes",

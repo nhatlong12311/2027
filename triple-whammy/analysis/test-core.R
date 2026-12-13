@@ -77,3 +77,13 @@ if(requireNamespace("survival",quietly=TRUE)){
  cat("PASS weighted Cox on synthetic follow-up\n")
 }
 cat("PASS OW curve, censoring at first switch, prior-day history and IPCW models\n")
+
+# Analytic reference for discordant matched pairs: (b+1/2)/(c+1/2).
+for(k in c(0,1,4,8)){
+ X<-matrix(c(rep(c(1,0),8-k),rep(c(0,1),k)),ncol=1,dimnames=list(NULL,"expo"))
+ y<-rep(c(1,0),8);s<-rep(1:8,each=2)
+ q<-conditional_penalty(X,y,s,1)[[1]]
+ stopifnot(abs(q$or-(8-k+.5)/(k+.5))<1e-4,q$lower<q$or,q$upper>q$or)
+}
+stopifnot(inherits(try(conditional_penalty(cbind(X,X),y,s,1),silent=TRUE),"try-error"))
+cat("PASS conditional penalty, matched pairs and separation with profile limits\n")

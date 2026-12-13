@@ -98,7 +98,7 @@ result$release_stage<-if(late)5 else if(stage=='final')4 else 3
 if(late){
  result$validation<-packet$validation
  result$qba<-if(is.null(cfg$qba_input_json)||!nzchar(cfg$qba_input_json))list(status="pending_reviewed_V1_V2_input")else run_qba(jsonlite::fromJSON(cfg$qba_input_json),result$primary,cfg$seed)
- result$nested<-if(is.null(cfg$b_candidates_csv)||!nzchar(cfg$b_candidates_csv))list(status='pending_independent_risk_set_input')else fit_nested(read.csv(cfg$b_candidates_csv,na.strings=c('','NA')),as.character(cfg$b_covariates),cfg$b_followup_tolerance_days,cfg$seed)
+ result$nested<-if(is.null(cfg$b_candidates_csv)||!nzchar(cfg$b_candidates_csv))list(status='pending_independent_risk_set_input')else fit_nested(read.csv(cfg$b_candidates_csv,na.strings=c('','NA')),as.character(cfg$b_covariates),cfg$b_followup_tolerance_days,cfg$seed,cfg$b_penalty_ref)
  result$bias_scenarios<-if(is.null(cfg$bias_scenarios_csv)||!nzchar(cfg$bias_scenarios_csv)||is.null(result$primary$main))NULL else misclassification_scenarios(result$primary$main$risk1,result$primary$main$risk0,read.csv(cfg$bias_scenarios_csv))
 }
 jsonlite::write_json(result,args[3],auto_unbox=TRUE,na="null",null="null",pretty=TRUE,digits=15)
