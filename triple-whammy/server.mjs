@@ -22,7 +22,7 @@ function registry(){
  return {version:entries.at(-1)?.version||0,entries};
 }
 const blank=emptyData();blank.settings.ethics_ref=ethics;db.prepare('INSERT OR IGNORE INTO workspace VALUES(1,0,?)').run(JSON.stringify(blank));
-const assets={'/forms.html':'forms.html','/forms.mjs':'forms.mjs','/review.mjs':'review.mjs','/':'index.html','/index.html':'index.html','/app.mjs':'app.mjs','/schema.mjs':'schema.mjs','/engine.mjs':'engine.mjs','/form-a.mjs':'form-a.mjs','/output-catalog.mjs':'output-catalog.mjs','/style.css':'style.css'};
+const assets={'/forms.html':'forms.html','/forms.mjs':'forms.mjs','/review.mjs':'review.mjs','/':'index.html','/index.html':'index.html','/app.mjs':'app.mjs','/schema.mjs':'schema.mjs','/engine.mjs':'engine.mjs','/form-a.mjs':'form-a.mjs','/output-catalog.mjs':'output-catalog.mjs','/report.mjs':'report.mjs','/style.css':'style.css'};
 const same=(a,b)=>{const x=Buffer.from(a||''),y=Buffer.from(b||'');return x.length===y.length&&timingSafeEqual(x,y);};
 const json=(res,status,obj)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(obj));};
 const load=()=>{const r=db.prepare('SELECT version,payload FROM workspace WHERE id=1').get();return {version:r.version,data:JSON.parse(r.payload)};};

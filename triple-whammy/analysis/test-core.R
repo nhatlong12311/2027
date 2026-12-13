@@ -20,6 +20,7 @@ stopifnot(is.na(effect_ow(ps,rep(0,n))$logrr))
 diag<-diagnose_ps(ps,d,c("x:z"));stopifnot("x^2"%in%names(diag$balance),"x:z"%in%names(diag$balance),diag$ess1>0)
 cat("PASS: OW exact balance, risk model equivalence, numerical stacked sandwich, Rubin, zero events, diagnostics\n")
 
+source("triple-whammy/analysis/publication.R")
 source("triple-whammy/analysis/nested.R")
 ev<-evalue(2,1.3,3);stopifnot(abs(ev$point-(2+sqrt(2)))<1e-10,ev$bound>1)
 q<-misclassification_scenarios(.1,.05,data.frame(se1=1,se0=1,sp1=1,sp0=1,control_contamination=0));stopifnot(abs(q[[1]]$rr-2)<1e-12)
@@ -87,3 +88,45 @@ for(k in c(0,1,4,8)){
 }
 stopifnot(inherits(try(conditional_penalty(cbind(X,X),y,s,1),silent=TRUE),"try-error"))
 cat("PASS conditional penalty, matched pairs and separation with profile limits\n")
+
+source("triple-whammy/analysis/publication.R")
+bb<-baseline_report(list(spec$data),list(fit))
+stopifnot(length(bb)>length(SAP_PS),bb[[1]]$variable=="age",length(bb[[1]]$ow1)==3L)
+stopifnot(all(weighted_quartiles(1:4,c(10,1,1,1))==1))
+td<-testing_report(data.frame(A=c(1,1,0,0),first_test_day=c(1,NA,30,NA)))
+stopifnot(td$systemic[1]==1,td$control[30]==1,sum(td$systemic)==1)
+z<-spec$data;z$first_test_day<-NA;z$cens_day<-NA;z$death_inhosp30<-0;z$tested<-0
+z$nsaid_days<-"";z$nsaid_route<-"";z$cox2<-""
+cfg$subgroup_reference<-list(diabetes="0")
+stopifnot(followup_counts(z)$systemic[1]==sum(z$A==1))
+stopifnot(stratum_effect(1:8,z,list(z),spec,cfg,character(),"test")$status=="descriptive_only")
+g<-subgroup_report(z,list(z),spec,cfg,character())
+stopifnot(length(g)>2,any(vapply(g,function(v)!is.null(v$effect),logical(1))))
+cat("PASS publication tables, test timing, follow-up, subgroup fits and low event guard\n")
+# Use the published comparison function with a computationally cheap synthetic sample.
+source("triple-whammy/analysis/core.R")
+source("triple-whammy/analysis/protocol.R")
+source("triple-whammy/analysis/followup.R")
+source("triple-whammy/analysis/publication.R")
+expr<-parse("triple-whammy/analysis/run.R")
+for(i in expr)if(is.call(i)&&as.character(i[[1]])[1]=="<-"&&identical(i[[2]],as.name("comparison")))eval(i)
+set.seed(938)
+n<-400L
+d<-data.frame(arm=rep(c("systemic","paracetamol"),each=n/2),aki=rbinom(n,1,.25),admissions365=0L)
+for(k in SAP_CONT)d[[k]]<-30
+d$age<-runif(n,40,62)
+d$egfr<-runif(n,65,105)
+for(k in SAP_BIN)d[[k]]<-0L
+for(k in SAP_CAT)d[[k]]<-factor(rep("x",n))
+d$diuretic_class<-factor(rep("thiazide",n));d$ace_arb<-factor(rep("ACEI",n));d$proteinuria<-factor(rep("negative",n))
+for(k in c("tested","tested14","any_info","nc_lab","nc_prior","nc_care","hyperkalemia","pc_gi","aki_creat","aki_stage2","hospital_aki","primary_admission","acute_dialysis","aki14","aki90","aki_after_day2")) d[[k]]<-rbinom(n,1,.2)
+d$first_test_day<-ifelse(d$tested==1,10,NA_real_);d$event_day<-ifelse(d$aki==1,7,NA_real_)
+d$death_inhosp30<-0;d$cens_day<-NA_real_;d$nsaid_days<-d$nsaid_route<-d$cox2<-""
+cfg<-list(maxit=5L,seed=223L,level_maps=list(),drop_interactions=FALSE,bootstrap=1000L,bootstrap_min_success=.95,diagnostic_grade="pass")
+stage<-"diagnostics";late<-FALSE
+z<-comparison("paracetamol",FALSE)
+stopifnot(is.null(z$main),is.null(z$groups),length(z$diagnostics$baseline)>30)
+stage<-"final";z<-comparison("paracetamol",TRUE)
+print(z$bootstrap)
+stopifnot(z$bootstrap$status=="available",sum(d$aki)==z$main$events1+z$main$events0)
+cat("PASS 1000 full pipeline bootstrap, complete synthetic data\n")

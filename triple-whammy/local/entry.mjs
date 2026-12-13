@@ -1,3 +1,5 @@
+import {studyReport,reportHtml,csvReport,wordReport} from '../public/report.mjs';
+import {zipTextFiles} from './archive.mjs';
 import {TABLES,normalizeRow,codeOk,csvRows,mergeTables,templateCSV} from '../public/schema.mjs';
 import {analyze} from '../public/engine.mjs';
 import {checkFormFiles,templates,a0Template,a8Template} from '../public/form-a.mjs';
@@ -47,7 +49,7 @@ async function work(fn){
  try{await fn();}catch(e){fail(e);}finally{busy=false;app.inert=false;resetIdle();}
 }
 function landing(){
- app.innerHTML='<header>'+brand+'<span class="pill">Bản dùng tại cơ sở</span></header><div class="landing"><section class="intro"><div class="eyebrow">TRIPLE WHAMMY · AKI 30 NGÀY</div><h1>Sổ nhập liệu <br>ngoại trú</h1><p>Bắt đầu với sổ trống. Mở ứng dụng trên máy tính bệnh viện và lưu hồ sơ trong tệp có mật khẩu.</p><a class="primary" download="PharmaDesk-NgoaiTru.html" href="./PharmaDesk-NgoaiTru.html">↓ &nbsp; Tải ứng dụng nhập liệu</a><p class="fine">Một tệp HTML · Không cần cài đặt · Edge hoặc Chrome trên máy tính</p></section><section class="panel steps"><h2>Ba bước bắt đầu</h2><ol><li><b>Mở tệp vừa tải</b><p>Nhấp đúp vào PharmaDesk-NgoaiTru.html trên máy đã được phê duyệt.</p></li><li><b>Chọn Tạo sổ mới</b><p>Đặt mật khẩu và lưu tệp .twdb trong thư mục nội bộ được phép. Không chọn thư mục đồng bộ đám mây.</p></li><li><b>Nhập và lưu</b><p>Thêm người bệnh bằng mã nghiên cứu hoặc nhập bộ HIS. Lần sau mở lại ứng dụng và chọn Mở sổ để tiếp tục với tệp .twdb.</p></li></ol></section></div><aside>Đây là trang tải ứng dụng. Chức năng nhập hồ sơ chỉ mở khi bạn chạy tệp HTML trên máy tính.</aside>';
+ app.innerHTML='<header>'+brand+'<span class="pill">Bản dùng tại cơ sở</span></header><div class="landing"><section class="intro"><div class="eyebrow">TRIPLE WHAMMY · AKI 30 NGÀY</div><h1>Sổ nhập liệu <br>ngoại trú</h1><p>Nhập hồ sơ một lần. Sổ tự cập nhật kết quả gộp, bản thảo và bàn luận theo dữ liệu đã lưu tại bệnh viện.</p><a class="primary" download="PharmaDesk-NgoaiTru.html" href="./PharmaDesk-NgoaiTru.html">↓ &nbsp; Tải ứng dụng nhập liệu</a><p class="fine">Một tệp HTML · Không cần cài đặt · Edge hoặc Chrome trên máy tính</p></section><section class="panel steps"><h2>Ba bước bắt đầu</h2><ol><li><b>Mở tệp vừa tải</b><p>Nhấp đúp vào PharmaDesk-NgoaiTru.html trên máy đã được phê duyệt.</p></li><li><b>Chọn Tạo sổ mới</b><p>Đặt mật khẩu và lưu tệp .twdb trong thư mục nội bộ được phép. Không chọn thư mục đồng bộ đám mây.</p></li><li><b>Nhập và lưu</b><p>Nhập hồ sơ hoặc nạp HIS, sau đó chọn <b>Kết quả &amp; bàn luận</b> để đọc và xuất Word. Lần sau chọn Mở sổ với cùng tệp .twdb.</p></li></ol></section></div><aside>Đây là trang tải ứng dụng. Mở tệp HTML đã tải về để nhập trên máy tính. Nếu đã có sổ, mở lại tệp .twdb cũ.</aside><p><a href="../#ban-thao" class="sample">Xem bản thảo minh họa bằng dữ liệu giả lập ↗</a></p><details class="kit"><summary>Phân tích hiệu chỉnh tại cơ sở</summary><p>Người phụ trách thống kê dùng gói R sau khi chốt cấu hình SAP. Sổ trống và báo cáo gộp chạy trực tiếp bằng tệp HTML ở trên.</p><a download href="./Phan-tich-noi-bo.zip">Tải gói phân tích và hướng dẫn cho IT</a></details>';
 }
 function welcome(mode='new'){
  const create=mode==='new';
@@ -81,7 +83,7 @@ function welcome(mode='new'){
    const file=h?await h.getFile():$('#local-file').files[0];
    status('Đang mở tệp…');next=await readBook(file,pw);
   }
-  session=next;handle=h;actor=user;form.reset();view=nowData().settings.ethics_ref?'entry':'setup';render();
+  session=next;handle=h;actor=user;form.reset();view=next.book.analysis?'paper':nowData().settings.ethics_ref?'entry':'setup';render();
   status(create?'Sổ mới có 0 hồ sơ. '+(view==='setup'?'Điền căn cứ phê duyệt trước khi nhập dữ liệu.':savedText()):'Đã mở phiên bản '+session.book.version+' · '+n(nowData().tables.patients.length)+' người bệnh.');
  });};
 }
@@ -111,13 +113,14 @@ function input(f,v=''){
  return '<label>'+esc(label)+(f.required?' <span aria-hidden="true">*</span>':'')+field+'</label>';
 }
 function datalist(id,list){return '<datalist id="'+id+'">'+list.map(x=>'<option value="'+esc(x.id)+'"></option>').join('')+'</datalist>';}
-const tabs={entry:'Nhập hồ sơ',his:'Nhập từ HIS',summary:'Tiến độ',setup:'Thiết lập',log:'Nhật ký'};
+const tabs={entry:'Nhập hồ sơ',his:'Nhập từ HIS',summary:'Tiến độ',paper:'Kết quả & bàn luận',setup:'Thiết lập',log:'Nhật ký'};
 function render(){
  const book=session.book,data=book.data,rows=data.tables,ready=!!data.settings.ethics_ref;
  app.innerHTML='<header>'+brand+'<div class="actions"><span class="pill">Ngoại tuyến · '+esc(actor)+'</span>'+btn('Sao lưu','backup')+btn('Đóng sổ','close')+'</div></header>'+
- '<div class="bar"><nav>'+Object.entries(tabs).map(([k,v])=>'<button data-view="'+k+'" '+(!ready&&['entry','his'].includes(k)?'disabled ':'')+'class="'+(view===k?'active':'')+'">'+v+'</button>').join('')+'</nav><span class="meta">'+esc(handle?.name||'Tải từng phiên bản')+' · v'+book.version+'</span></div>'+
+ '<div class="bar"><nav>'+Object.entries(tabs).filter(([k])=>!book.analysis||['paper','summary'].includes(k)).map(([k,v])=>'<button data-view="'+k+'" '+(!ready&&['entry','his'].includes(k)?'disabled ':'')+'class="'+(view===k?'active':'')+'">'+v+'</button>').join('')+'</nav><span class="meta">'+esc(handle?.name||'Tải từng phiên bản')+' · v'+book.version+'</span></div>'+
  (exportDue?'<aside>Kiểm tra tệp .twdb phiên bản '+book.version+' đã tải về đúng nơi. '+btn('Đã kiểm tra tệp','ack')+' '+btn('Tải lại','copy')+'</aside>':'')+errBox+
- (view==='entry'?entryPanel(rows):view==='his'?importPanel(data):view==='setup'?settingsPanel(data.settings):view==='summary'?summaryPanel(data):logPanel(book))+
+ (book.analysis?'<aside>Bản phân tích chỉ đọc · v'+book.version+' · Đối chiếu với sổ nguồn trước khi sử dụng. Tiếp tục nhập ở sổ gốc.</aside>':'')+
+ (view==='paper'?paperPanel():view==='entry'?entryPanel(rows):view==='his'?importPanel(data):view==='setup'?settingsPanel(data.settings):view==='summary'?summaryPanel(data):logPanel(book))+
  '<footer>Tệp nội bộ · Tự khóa sau 15 phút không thao tác · Dữ liệu chưa bấm lưu sẽ mất khi khóa.</footer>';
  for(const b of app.querySelectorAll('[data-view]'))b.onclick=()=>move(b.dataset.view);
  for(const b of app.querySelectorAll('[data-table]'))b.onclick=()=>move('entry',b.dataset.table);
@@ -129,7 +132,7 @@ function render(){
 }
 function discard(){return !dirty||confirm('Có thay đổi chưa lưu. Bỏ các thay đổi này?');}
 function move(where,key=table){
- if(busy||!discard())return;
+ if(busy||(session.book.analysis&&!['paper','summary'].includes(where))||!discard())return;
  if(['entry','his'].includes(where)&&!nowData().settings.ethics_ref)return;
  view=where;table=key;staged=null;edit='';query='';page=0;dirty=false;render();window.scrollTo(0,0);
 }
@@ -193,6 +196,28 @@ function bindSettings(){
 function counts(values){
  return '<div class="metrics">'+Object.entries(values).map(([label,value])=>'<div><small>'+esc(label)+'</small><strong>'+n(value)+'</strong></div>').join('')+'</div>';
 }
+function currentPaper(){
+ const b=session.book;
+ return studyReport(b.data,{version:b.version,at:date(b.archive?.at||b.history.at(-1).at),result:b.analysis});
+}
+function paperPanel(){
+ const m=currentPaper();
+ return '<section class="panel"><div class="heading no-print"><div><div class="eyebrow">KẾT QUẢ &amp; BÀN LUẬN</div><strong>'+esc(m.status)+'</strong></div><div class="actions">'+btn('Xuất Word','word',true)+btn('Tải các bảng CSV','csvout')+btn('In / PDF','print')+'</div></div>'+
+ '<aside class="no-print">Bản thảo lấy từ những dòng đã lưu. Tệp xuất chứa số liệu tổng hợp chưa mã hóa, chỉ lưu tại nơi được phép. Các phân tích hiệu chỉnh cần gói R và bản chẩn đoán phù hợp.</aside>'+reportHtml(m)+'</section>';
+}
+async function exportPaper(cmd){
+ const word=cmd==='word',ext=word?'.docx':'.zip',filename='Ngoai-tru-v'+session.book.version+'-GD'+(session.book.analysis?.release_stage||0)+ext;
+ const m=currentPaper(),blob=zipTextFiles(word?wordReport(m):csvReport(m));
+ if(!confirm('Bản xuất có số liệu gộp chưa che ô nhỏ và không có mật khẩu. Chỉ lưu vào thư mục nội bộ đã được duyệt. Tiếp tục?'))return;
+ if(!manual){
+  const dest=await window.showSaveFilePicker({suggestedName:filename,types:[{description:word?'Bản thảo Word':'Các bảng CSV',accept:{[word?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/zip']:[ext]}}]});
+  if(!dest.name.toLowerCase().endsWith(ext)||(await dest.getFile()).size)throw Error('Hãy chọn tên tệp mới, đúng đuôi '+ext+'.');
+  const w=await dest.createWritable({mode:'exclusive'});
+  try{await w.write(blob);await w.close();}catch(e){try{await w.abort();}catch{}throw e;}
+  if((await dest.getFile()).size!==blob.size)throw Error('Chưa xác minh được bản xuất.');
+  status('Đã xuất '+dest.name+' từ phiên bản '+m.version+'.');
+ }else{download(filename,blob,word?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/zip');status('Đã yêu cầu tải tệp. Kiểm tra nơi lưu.');}
+}
 function summaryPanel(d){
  const s=analyze(d),q=d.quality;
  return '<section class="panel"><div class="eyebrow">GIAI ĐOẠN 0 · TÍNH KHẢ THI</div><h1>Tiến độ nhập liệu</h1>'+
@@ -247,6 +272,8 @@ async function preview(source){
 function doAction(cmd){
  if(busy)return;
  if(cmd==='close')return closeBook();
+ if(cmd==='word'||cmd==='csvout')return work(()=>exportPaper(cmd));
+ if(cmd==='print'){window.print();return;}
  if(cmd==='clear')return move('entry');
  if(cmd==='patients'||cmd==='visit')return move('entry',cmd==='patients'?'patients':'visits');
  if(cmd==='ack'){exportDue=false;$('#app > aside')?.remove();return;}
@@ -270,20 +297,11 @@ function doAction(cmd){
 }
 if(!desktop)landing();
 else{
+ let collapsed=[];
+ window.addEventListener('beforeprint',()=>{collapsed=[...document.querySelectorAll('.tw-paper details:not([open])')];for(const el of collapsed)el.open=true;});
+ window.addEventListener('afterprint',()=>{for(const el of collapsed)el.open=false;collapsed=[];});
  welcome();
  for(const t of ['pointerdown','keydown','input','wheel'])document.addEventListener(t,resetIdle,{passive:true});
  window.addEventListener('beforeunload',e=>{if(dirty||busy||exportDue){e.preventDefault();e.returnValue='';}});
  window.addEventListener('pagehide',()=>{if(session&&!busy)closeBook(true);});
-}
-
-function zipTextFiles(files){
- const enc=new TextEncoder(),parts=[],dirs=[];let offset=0;
- const crc=bytes=>{let c=0xffffffff;for(const b of bytes){c^=b;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;};
- const header=(n,fill)=>{const b=new Uint8Array(n);fill(new DataView(b.buffer));return b;};
- for(const [name,text] of Object.entries(files)){
-  const filename=enc.encode(name),body=enc.encode(text),hash=crc(body),local=header(30,v=>{v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint32(14,hash,true);v.setUint32(18,body.length,true);v.setUint32(22,body.length,true);v.setUint16(26,filename.length,true);});
-  parts.push(local,filename,body);const directory=header(46,v=>{v.setUint32(0,0x02014b50,true);v.setUint16(4,20,true);v.setUint16(6,20,true);v.setUint32(16,hash,true);v.setUint32(20,body.length,true);v.setUint32(24,body.length,true);v.setUint16(28,filename.length,true);v.setUint32(42,offset,true);});dirs.push(directory,filename);offset+=local.length+filename.length+body.length;
- }
- const size=dirs.reduce((n,x)=>n+x.length,0),n=Object.keys(files).length,end=header(22,v=>{v.setUint32(0,0x06054b50,true);v.setUint16(8,n,true);v.setUint16(10,n,true);v.setUint32(12,size,true);v.setUint32(16,offset,true);});
- return new Blob([...parts,...dirs,end],{type:'application/zip'});
 }

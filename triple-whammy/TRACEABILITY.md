@@ -1,6 +1,6 @@
 # Phạm vi nghiệm thu Triple Whammy ngoại trú
 
-Đối chiếu ngày 13/12/2026. Đề cương 1.4 là nguồn thiết kế, kèm SAP 1.2, biểu mẫu 1.0, đề cương nghiên cứu con 1.1 và khung bảng/hình 1.0. Khung kết quả còn ghi đề cương 1.3. Cần thống nhất phiên bản khi ký. Kho này chỉ chứa mã và dữ liệu thử.
+Đối chiếu ngày 14/12/2026. Đề cương 1.4 là nguồn thiết kế, kèm SAP 1.2, biểu mẫu 1.0, đề cương nghiên cứu con 1.1 và khung bảng/hình 1.0. Khung kết quả còn ghi đề cương 1.3. Cần thống nhất phiên bản khi ký. Kho này chỉ chứa mã và dữ liệu thử.
 
 ## Từ nguồn đến kiểm thử
 
@@ -37,11 +37,11 @@ Giai đoạn là mốc sớm nhất có thể mở. Số đếm khả thi gộp 
 |---|---|---|---|
 | Hình 1 | 0 | Cửa sổ phần A | Mô tả thiết kế, thiếu hình xuất bản |
 | Hình 2 | 1 | deriveCohort, người và đợt | Có số đếm, cần đối chiếu từng lý do loại |
-| Bảng 1 | 1 | Tập A-chính trước và sau OW | Thiếu bảng đặc điểm nền đầy đủ |
-| Bảng 2 | 2 | Chẩn đoán xét nghiệm, A-chính | Có tỷ lệ, RR, RD. Thiếu toàn bộ phân bố thời điểm |
+| Bảng 1 | 1 | Tập A-chính trước và sau OW | Có mô tả theo từng mức và tứ phân vị sau trọng số. Cần bổ sung toàn bộ đặc điểm đơn chỉ số |
+| Bảng 2 | 2 | Chẩn đoán xét nghiệm, A-chính | Có tỷ lệ, RR, RD. Có số đếm theo ngày. Chưa phân tầng theo phòng khám |
 | Bảng 3 | 4 | main, secondary, từng mẫu số đánh giá được | Có RR, RD và kết cục phụ khi đủ dữ liệu |
 | Hình 3 | 4 | followup, ngày 0–30 | Đồ thị điều trị ban đầu, bảng theo phác đồ khi được duyệt |
-| Hình 4 | 4 | Tầng phân nhóm | Chờ mô hình theo tầng |
+| Hình 4 | 4 | Tầng phân nhóm | Đã dựng đồ thị KTC theo tầng ước lượng được. Cần nghiệm thu độc lập |
 | Bảng 4 | 5 | sensitivity, từng tập thay thế | Một phần độ nhạy, chưa bao phủ mọi định nghĩa |
 | Bảng 5 | 3 | controls, A-chính | Có ước lượng chẩn đoán khi đủ hiệp biến |
 | Bảng 6 | 5 | nested, tập bắt cặp B1–B3 | Cần tệp ứng viên độc lập và dung sai theo dõi |
@@ -50,11 +50,11 @@ Giai đoạn là mốc sớm nhất có thể mở. Số đếm khả thi gộp 
 | Bảng S3 | 5 | qba, mẫu V1/V2 đã duyệt | Có kịch bản riêng, chưa tự suy tiên nghiệm |
 | Bảng S4 | 0 | Thử nghiệm đích | Chờ đối chiếu trình bày |
 | Bảng S5 | 0 | A8 | Chờ danh mục cơ sở |
-| Bảng S6 | 4 | Theo dõi phần A | Có mốc kiểm duyệt, chưa tổng hợp đủ lý do |
+| Bảng S6 | 4 | Theo dõi phần A | Có số đếm chuyển thuốc, tử vong, thiếu xét nghiệm. Chưa tổng hợp đủ lý do |
 | Bảng S7 | 4 | topical, NSAID toàn thân và bôi | Có ước lượng khi hai nhánh đủ dữ liệu |
 | Bảng S8 | 4 | Ba quần thể đối chiếu | Chưa ước lượng tương tác |
-| Bảng S9 | 4 | Phân nhóm | Chờ tái ước lượng theo tầng và kiểm định |
-| Bảng S10 | 5 | Các ca và chứng đã bắt cặp | Chờ tập nguy cơ được duyệt |
+| Bảng S9 | 4 | Phân nhóm | Tái ước lượng theo tầng đã xác định. Tương tác với tầng tham chiếu cấu hình trước và không dùng chung chứng. Còn thiếu tầng có thành viên thay đổi khi điền khuyết |
+| Bảng S10 | 5 | Các ca và chứng đã bắt cặp | Có bảng theo ca và chứng khi có tập nguy cơ được duyệt |
 | Bảng S11 | 5 | Các ca và chứng theo thời gian, loại thuốc | Thiếu phân tầng đầy đủ |
 | Bảng S12 | 5 | V1 theo tầng, thành phần và nhánh | Số đếm và PPV bảng cũ. Thiếu hiệu chỉnh xác suất xác minh của sổ mới |
 | Bảng S13 | 5 | V2 sàng lọc, đủ tiêu chuẩn, hoàn tất | Có số đếm, thiếu phân tích không đáp ứng |
@@ -63,11 +63,17 @@ Giai đoạn là mốc sớm nhất có thể mở. Số đếm khả thi gộp 
 | Hình S1 | 1 | PS theo nhánh | Bảng tần số theo khoảng, thiếu hình xuất bản |
 | Hình S2 | 1 | Các biến ngoài mô hình | Bảng trung bình và tối đa của trị tuyệt đối SMD |
 | Hình S3 | 0 | Đoàn hệ B | Chờ chốt thiết kế chi tiết |
-| Hình S4 | 2 | Thời điểm xét nghiệm đầu | Có first_test_day, thiếu đồ thị |
-| Hình S5 | 5 | Độ nhạy và QBA | Chờ đủ ước lượng và KTC |
+| Hình S4 | 2 | Thời điểm xét nghiệm đầu | Số người theo ngày đầu xét nghiệm. Cần hoàn thiện đồ thị |
+| Hình S5 | 5 | Độ nhạy và QBA | Có biểu đồ các ước lượng độ nhạy với KTC. Chờ đủ kịch bản sai lệch |
 | Hình S6 | 5 | Tham số điểm lật | Cần tiên nghiệm và hình được kiểm định |
-| Hình S7 | 5 | Mẫu V1 và V2 | Có số đếm, chưa có lưu đồ cuối |
+| Hình S7 | 5 | Mẫu V1 và V2 | Có bảng theo tiến độ từ sổ vai trò. Chưa có lưu đồ cuối |
 
 ## Giới hạn phát hành
 
 Bản thử chỉ thao tác với dữ liệu giả lập. Chưa có đăng nhập của bệnh viện, khóa danh mục và SAP thật, chạy thử khôi phục trên máy đích hoặc nghiệm thu độc lập. Không chia sẻ số liệu hay tệp kết quả ra ngoài khi chưa có quy định che ô nhỏ. Chưa dùng các kịch bản để kết luận về hiệu quả, nguy cơ hay điều trị.
+
+## Bổ sung bản thảo ngày 14/12/2026
+
+Trình tạo public/report.mjs dùng chung cho HTML trong máy và ứng dụng máy chủ. Tệp analysis/publication.R tính phân vị có trọng số theo hàm phân phối thực nghiệm, phân bố thời gian xét nghiệm và phân nhóm. Mô hình phân tầng cố định cơ sở spline toàn mẫu, giải riêng các khối của mô hình tương tác đầy đủ. Đối chiếu các khối này với đặc tả thống kê trước khi dùng. Không gộp tương tác so với chứng dùng chung. Trình chạy local/analyze.mjs kiểm tra sổ nguồn và phân tích chẩn đoán, xuất bản sao mã hóa chỉ đọc. Sổ gốc có thể tiếp tục thay đổi. Biên bản khóa phiên bản phân tích do nhóm duyệt và lưu tại cơ sở.
+
+Kiểm thử tests/report.test.mjs kiểm tra cập nhật, mẫu số rỗng, từ chối phiên bản sai, khoảng tin cậy thiếu và sai số bootstrap. Kiểm thử analysis/test-core.R chạy hàm so sánh trên 400 quan sát tổng hợp đầy đủ, 1.000 lần lấy mẫu lại. Chưa nghiệm thu với MICE có thiếu dữ liệu, tập B thực tế, mô hình đa sai lệch, máy Windows đích và ca thật. Sổ một máy không triển khai phân quyền nghiên cứu con. Bảng S8, biên bản S15, một số nội dung S11–S14, đồ thị và độ nhạy còn cần dữ liệu và mô hình bổ sung. Việc có trong danh mục 32 đầu ra không chứng minh đã hoàn tất từng mục.

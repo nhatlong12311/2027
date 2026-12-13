@@ -50,7 +50,7 @@ fit_nested <- function(d,covars,tolerance,seed,penalty_ref=NULL) {
   b<-coef(fit);se<-sqrt(diag(vcov(fit)));ix<-grep("^expo",names(b))
   list(status="computed_review_required",sets=length(unique(x$set_id)),cases=sum(x$case),controls=sum(x$case==0),constant_terms=setdiff(covars,terms),estimates=lapply(ix,function(j)list(term=names(b)[j],or=exp(b[j]),lower=exp(b[j]-qnorm(.975)*se[j]),upper=exp(b[j]+qnorm(.975)*se[j]))))
  }
- list(status="review_required",matched_sets=length(unique(paste(z$definition,z$set_id))),sets_without_controls=matched$dropped,results=lapply(c("B1","B2","B3"),function(def)list(definition=def,combined=one(def))),note="Prepared source candidates must be independently verified; cases and future cases allowed as earlier controls. Combined exposure vs both_none; repeated-control inference and sparse Firth fits require review.")
+ list(status="review_required",baseline=riskset_description(z),matched_sets=length(unique(paste(z$definition,z$set_id))),sets_without_controls=matched$dropped,results=lapply(c("B1","B2","B3"),function(def)list(definition=def,combined=one(def))),note="Prepared source candidates must be independently verified; cases and future cases allowed as earlier controls. Combined exposure vs both_none; repeated-control inference and sparse Firth fits require review.")
 }
 
 # For exactly one case per set, the conditional likelihood is a product of

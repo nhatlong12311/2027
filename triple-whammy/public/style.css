@@ -74,3 +74,16 @@ fieldset{border:0;margin:0;padding:0;min-width:0}fieldset:disabled{opacity:.78}.
 #review .field input{min-width:0}
 #review .repeat fieldset button{align-self:end}
 @media(max-width:640px){#review .fields{grid-template-columns:minmax(0,1fr)}#identity,#identity select{width:100%}#back{font-size:12px;padding:7px}}
+.tw-paper{font-size:16px;max-width:958px;margin:12px auto;border-top:4px solid #196757;padding:24px 6px;color:#193931}
+.tw-paper h1{font-size:clamp(24px,3vw,35px);line-height:1.23;max-width:840px;margin:14px 0 18px}
+.tw-paper h2{margin:28px 0 12px;font-size:21px}
+.tw-paper p{max-width:82ch;line-height:1.67;margin:9px 0;color:inherit}
+.tw-paper section:nth-of-type(2){border-left:4px solid #9bb9aa;padding-left:18px}
+.tw-paper details{border-top:1px solid #c7d9cf;padding:12px 0}
+.tw-paper summary{cursor:pointer;font-weight:650;color:#125849;font-size:15px}
+.tw-paper td,.tw-paper th{white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.tw-paper table{min-width:600px;width:100%;font-variant-numeric:tabular-nums}
+.tw-paper .scroll{overflow:auto}
+.tw-paper small{font-size:12px;font-weight:650;color:#436e62}
+.tw-paper .fine{font-size:13px;color:#4d665f}
+.tw-paper .scroll tbody tr:nth-child(even){background:#f6faf8}

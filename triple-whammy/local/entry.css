@@ -77,3 +77,5 @@ th{font-size:13px;background:#f0f5f0}
 hr{border:none;border-top:1px solid var(--border);margin:25px 0}
 @media(max-width:1000px){.fields,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.landing{gap:5%}.bar{align-items:flex-start}.layout{grid-template-columns:202px minmax(0,1fr);gap:12px}.panel{padding:20px}}
 @media(max-width:760px){.landing,.layout{grid-template-columns:1fr;gap:22px;margin-top:24px}.intro h1{font-size:39px}.intro h1 br{display:none}.intro h1 br:after{content:" "}.side{display:flex;gap:6px;overflow:auto;padding:8px}.side button{white-space:nowrap;gap:8px}.side .eyebrow{display:none}.fields{grid-template-columns:1fr}.switch button,nav button,button{padding:8px 10px}.brand{font-size:19px}.brand small{font-size:9px}.heading input{width:100%}.pill{font-size:12px}.actions{gap:6px}header{padding:15px 0}.panel{padding:16px}.intro>p:not(.fine){font-size:16px}}
+.kit{margin:14px 0;padding:14px 18px;color:var(--muted);font-size:14px}.kit summary{cursor:pointer;font-weight:650}.kit a{color:var(--green)}
+.sample{color:#176351;font-weight:600;font-size:14px}

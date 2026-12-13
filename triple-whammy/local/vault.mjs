@@ -23,7 +23,7 @@ export async function freshBook(password,actor,ethics=''){
  return {key:await derive(password,salt),salt,book:{id:crypto.randomUUID(),version:0,data,history}};
 }
 export function revised(session,data,actor,action){
- check(!session.book.data.settings.locked,'Sổ đã khóa.');
+ check(!session.book.analysis&&!session.book.data.settings.locked,'Sổ đã khóa.');
  const clean=validateData(data);
  if(!clean.settings.ethics_ref&&clean.tables.patients.length)throw Error('Cần ghi tham chiếu phê duyệt trước khi lưu dữ liệu nghiên cứu.');
  if(session.book.data.tables.patients.length&&clean.settings.ethics_ref!==session.book.data.settings.ethics_ref)throw Error('Không thay tham chiếu khi sổ đã có hồ sơ.');
@@ -48,6 +48,10 @@ export async function unseal(buffer,password){
  }catch{throw Error(bad);}
  check(book&&Number.isSafeInteger(book.version)&&book.version>=0&&Array.isArray(book.history)&&book.history.length===book.version+1&&book.id,bad);
  book.data=validateData(book.data);
+ if(book.analysis){
+  const hash=Array.from(await digest(enc.encode(JSON.stringify(book.data))),v=>v.toString(16).padStart(2,'0')).join('');
+  check(book.analysis.source_hash===hash&&book.analysis.source_version===book.version&&book.analysis.schema==='TW-analysis-1','Bản phân tích không khớp dữ liệu. Hãy chạy lại trên sổ gốc.');
+ }
  return {key,salt,book,fingerprint:await digest(raw)};
 }
 export async function readBook(file,password){

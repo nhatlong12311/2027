@@ -11,6 +11,14 @@ Nguồn: đề cương v1.4 ngày 13/12/2026 do người dùng cung cấp. Thư 
 
 Sổ mã hóa cục bộ (AES-GCM 256, PBKDF2-SHA256, 600.000 vòng), tối đa 64 MiB. Không đồng bộ, không gửi tệp qua mạng, không lưu dữ liệu nghiên cứu trong bộ nhớ lưu trữ của trình duyệt. Mã người nhập do người dùng khai báo. Sổ phục vụ nhập và kiểm tra số đếm gộp, chỉ nhận kết quả tổng hợp V1/V2 đã đối chiếu. Quy trình phân quyền, làm mù, khóa dữ liệu và phân tích chính thức vẫn cần hệ thống cơ sở đã được duyệt. Không đưa sổ hoặc dữ liệu nghiên cứu lên GitHub.
 
+## Tự cập nhật kết quả và bàn luận
+
+Mở **Kết quả & bàn luận** trong sổ HTML. Ứng dụng dựng lại bản thảo từ dữ liệu đã lưu khi xem hoặc xuất. Nếu đã có sổ, mở lại tệp .twdb. [Bản minh họa có ca giả lập](https://nhatlong12311.github.io/2027/ngoai-tru/#ban-thao) hoàn toàn tách khỏi sổ thật. [Tải bộ phân tích ngoại tuyến cho IT](https://nhatlong12311.github.io/2027/ngoai-tru/nhap-lieu/Phan-tich-noi-bo.zip) và xem [hướng dẫn](local/HUONG-DAN.md).
+
+Giai đoạn 0 tính lưu đồ, mốc cỡ mẫu, tỷ lệ xét nghiệm và AKI gộp khi xác định được mẫu số. Bản thảo nêu nguyên nhân chưa thể tính và các điểm có thể gây sai lệch. Phần diễn giải được tạo theo quy tắc từ dữ liệu và bằng chứng đã đối chiếu. Không gửi hồ sơ cho dịch vụ tạo văn bản. Sau phân tích R có kiểm tra nguồn, bản kết quả chỉ đọc bổ sung chẩn đoán ở giai đoạn 3, nguy cơ chính và phụ ở giai đoạn 4, phân tích mở rộng ở giai đoạn 5. Bản thảo ghi tách số đếm thô và ước lượng sau trọng số. Mỗi lần sửa dữ liệu cần chạy lại phân tích R khi muốn báo cáo kết quả hiệu chỉnh. Xuất Word có bảng chỉnh sửa được, CSV và bản in giữ đồ thị. Các bản xuất này chưa mã hóa và chưa che ô nhỏ, chỉ dùng trong phạm vi được phép.
+
+Bằng chứng tham khảo để đối chiếu trong phần bàn luận được trích từ tóm tắt của [Lapi 2013](https://pubmed.ncbi.nlm.nih.gov/23299844/), [Dreischulte 2015](https://pubmed.ncbi.nlm.nih.gov/25874600/) và [Calvo 2023](https://pubmed.ncbi.nlm.nih.gov/36960493/). Tỷ số tốc độ, tỷ số chênh và tỷ số nguy cơ có mẫu số khác nhau. Bằng chứng này không thay cho kết quả từ dữ liệu bệnh viện.
+
 ## Thử trực tiếp trên website
 
 1. Mở [sổ ngoại trú](https://nhatlong12311.github.io/2027/ngoai-tru/), chọn **Nhập dữ liệu** rồi **Thử với 3 ca giả lập**. Đối chiếu số ca thiếu nền, xét nghiệm trùng và cảnh báo. Chỉ áp dụng nếu muốn thay bộ giả lập đang xem.

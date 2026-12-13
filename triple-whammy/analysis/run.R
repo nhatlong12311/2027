@@ -7,6 +7,7 @@ source(file.path(here,"nested.R"))
 source(file.path(here,"protocol.R"))
 source(file.path(here,"qba.R"))
 source(file.path(here,"followup.R"))
+source(file.path(here,"publication.R"))
 if(!requireNamespace("jsonlite",quietly=TRUE))stop("Install the reviewed jsonlite package")
 packet<-jsonlite::fromJSON(args[1],simplifyVector=TRUE)
 cfg<-jsonlite::fromJSON(args[2],simplifyVector=TRUE)
@@ -48,8 +49,10 @@ comparison <- function(control,boot=FALSE) {
   control_checks<-setNames(lapply(c("nc_lab","nc_care","hyperkalemia","pc_gi"),calc),c("nc_lab","nc_care","hyperkalemia","pc_gi"))
   # Prior AKI control: refit without prior_aki and terms containing it.
   prior_fits<-lapply(completed,sap_fit,spec=spec,added=model$added[!grepl("prior_aki",model$added)],exclude="prior_aki",drop_interactions=isTRUE(cfg$drop_interactions))
-  control_checks$nc_prior<-pool_effect(lapply(prior_fits,effect_ow,y=x$nc_prior))
+  control_checks$nc_prior<-if(anyNA(x$nc_prior))list(status="not_estimable")else pool_effect(lapply(prior_fits,effect_ow,y=x$nc_prior))
   diag<-list(missingness=missing,imputations=length(completed),balance=model$diagnostics,balance_rounds=model$rounds,residual_imbalance=model$residual,knots=spec$knots,clinic_grouping=spec$mapping$clinic$levels,selected_terms=model$added,planned_m=spec$m,testing=list(unweighted_control=t0,unweighted_systemic=t1,weighted=tests,tested14=calc("tested14"),any_info=calc("any_info"),flag=abs(tests$rd$estimate)>.05||!is.finite(tests$rr$estimate)||tests$rr$estimate<.8||tests$rr$estimate>1.25),controls=control_checks)
+  diag$baseline<-baseline_report(completed,fits)
+  diag$test_days<-testing_report(x)
   if(stage=="diagnostics")return(list(status="diagnostics_only",diagnostics=diag))
   main<-calc("aki");main$evalue<-evalue(main$rr$estimate,main$rr$lower,main$rr$upper);secondary<-setNames(lapply(c("aki_creat","aki_stage2","hospital_aki","primary_admission","acute_dialysis","hyperkalemia","aki14"),calc),c("aki_creat","aki_stage2","hospital_aki","primary_admission","acute_dialysis","hyperkalemia","aki14"))
   enabled<-list(cox=ref_ok(cfg$cox_ties)&&cfg$cox_ties%in%c("breslow","efron"),
@@ -90,10 +93,14 @@ comparison <- function(control,boot=FALSE) {
   }
   fu<-if(boot)followup_report(x,fits,cfg,enabled,late,draws[,5:11,drop=FALSE])else NULL
   ans<-list(status="computed_review_required",confirmatory=control=="paracetamol"&&cfg$diagnostic_grade=="pass",diagnostics=diag,main=main,secondary=secondary,followup=fu,bootstrap=bootstrap)
+  if(control=="paracetamol"){
+    ans$followup_counts<-followup_counts(x)
+    ans$groups<-subgroup_report(x,completed,spec,cfg,model$added)
+  }
   if(late)ans$sensitivity<-sensitivity
   ans
 }
-result<-list(schema="TW-analysis-1",stage=stage,source_version=packet$source_version,source_hash=packet$source_hash,sap_ref=cfg$sap_ref,registration_ref=cfg$registration_ref,diagnostic_grade=if(stage=="final")cfg$diagnostic_grade else NULL,generated_at=format(Sys.time(),tz="UTC",usetz=TRUE),software=list(R=R.version.string,packages=lapply(c("jsonlite","mice","survival"),function(p)if(requireNamespace(p,quietly=TRUE))as.character(packageVersion(p))else "not installed")),method="SAP 1.2 fixed four-knot natural cubic splines; arm-specific chained imputation; prespecified interactions; overlap weighting; two blinded balance rounds; stacked sandwich and Rubin pooling",primary=comparison("paracetamol",stage=="final"),topical=comparison("topical",stage=="final"),limitations=c("Needs independent numerical/SAP verification; no automatic causal conclusion","Secondary outcomes with unresolved status are not estimated","IPCW history and Cox ties require prior specification. Full subgroup interactions, independent B candidate construction and probabilistic joint misclassification model require separate reviewed modules; testing weights and deterministic QBA scenarios are available"))
+result<-list(schema="TW-analysis-1",stage=stage,source_version=packet$source_version,source_hash=packet$source_hash,sap_ref=cfg$sap_ref,registration_ref=cfg$registration_ref,diagnostic_grade=if(stage=="final")cfg$diagnostic_grade else NULL,generated_at=format(Sys.time(),tz="UTC",usetz=TRUE),software=list(R=R.version.string,packages=lapply(c("jsonlite","mice","survival"),function(p)if(requireNamespace(p,quietly=TRUE))as.character(packageVersion(p))else "not installed")),method="SAP 1.2 fixed four-knot natural cubic splines; arm-specific chained imputation; prespecified interactions; overlap weighting; two blinded balance rounds; stacked sandwich and Rubin pooling",primary=comparison("paracetamol",stage=="final"),topical=tryCatch(comparison("topical",stage=="final"),error=function(e)list(status="review_model_or_sparse_levels")),limitations=c("Needs independent numerical/SAP verification; no automatic causal conclusion","Secondary outcomes with unresolved status are not estimated","IPCW history and Cox ties require prior specification. Full subgroup interactions, independent B candidate construction and probabilistic joint misclassification model require separate reviewed modules; testing weights and deterministic QBA scenarios are available"))
 result$release_stage<-if(late)5 else if(stage=='final')4 else 3
 if(late){
  result$validation<-packet$validation
