@@ -7,7 +7,7 @@ if(resolve(dir).startsWith(resolve(publicDir)))throw Error('Data directory must 
 mkdirSync(dir,{recursive:true,mode:0o700});const dbpath=join(dir,'triple-whammy.sqlite');const db=new DatabaseSync(dbpath);chmodSync(dbpath,0o600);
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS workspace (id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL,payload TEXT NOT NULL); CREATE TABLE IF NOT EXISTS audit (version INTEGER PRIMARY KEY,actor TEXT NOT NULL,at TEXT NOT NULL);');
 const blank=emptyData();blank.settings.ethics_ref=ethics;db.prepare('INSERT OR IGNORE INTO workspace VALUES(1,0,?)').run(JSON.stringify(blank));
-const assets={'/':'index.html','/index.html':'index.html','/app.mjs':'app.mjs','/schema.mjs':'schema.mjs','/engine.mjs':'engine.mjs','/style.css':'style.css'};
+const assets={'/':'index.html','/index.html':'index.html','/app.mjs':'app.mjs','/schema.mjs':'schema.mjs','/engine.mjs':'engine.mjs','/form-a.mjs':'form-a.mjs','/style.css':'style.css'};
 const same=(a,b)=>{const x=Buffer.from(a||''),y=Buffer.from(b||'');return x.length===y.length&&timingSafeEqual(x,y);};
 const json=(res,status,obj)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(obj));};
 const load=()=>{const r=db.prepare('SELECT version,payload FROM workspace WHERE id=1').get();return {version:r.version,data:JSON.parse(r.payload)};};

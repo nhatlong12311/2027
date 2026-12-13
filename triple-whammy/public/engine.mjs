@@ -48,14 +48,14 @@ function deriveCohort(data,{demo=false}={}){
   const p=b.patient,rx=b.prescriptions,vis=new Map(b.visits.map(v=>[v.id,v])),groups=new Map();
   for(const r of rx){const d=day(r.date);if(!groups.has(d))groups.set(d,[]);groups.get(d).push(r);}
   // Part B is source-cohort feasibility only, never an invented matched OR.
-  if(configured){const possible=rx.filter(r=>(background(r.group).ace||background(r.group).diur)&&vis.get(r.visit_id)?.setting==='outpatient'&&within(day(r.date),from,to)&&day(p.data_from)<=day(r.date)-365&&baseline(b.labs,day(r.date)).value!==null).sort((a,c)=>day(a.date)-day(c.date));if(possible.length)bPotential.push(pid);}
+  if(configured){const possible=rx.filter(r=>(background(r.group).ace||background(r.group).diur)&&vis.get(r.visit_id)?.setting==='outpatient'&&(!r.rx_setting||r.rx_setting==='outpatient')&&within(day(r.date),from,to)&&day(p.data_from)<=day(r.date)-365&&baseline(b.labs,day(r.date)).value!==null).sort((a,c)=>day(a.date)-day(c.date));if(possible.length)bPotential.push(pid);}
   if(!configured)continue;
   let firstEligible=false,earlierPending=false;
   for(const [index,rr] of [...groups.entries()].sort((a,b)=>a[0]-b[0])){
    if(!within(index,from,to)||!rr.some(r=>analgesics.has(r.group)))continue;
    const arm=armFor(rr),base=baseline(b.labs,index),review=b.reviews.find(r=>r.part==='A'&&day(r.index_date)===index);
    const reasons=[],wait=[];const fail=(condition,label)=>{if(condition)reasons.push(label);},need=(condition,label)=>{if(condition)wait.push(label);};
-   fail(!arm,'Không thuộc nhánh chính/phụ');fail(!rr.filter(r=>analgesics.has(r.group)).every(r=>vis.get(r.visit_id)?.setting==='outpatient'),'Đơn không từ ngoại trú');
+   fail(!arm,'Không thuộc nhánh chính/phụ');fail(!rr.filter(r=>analgesics.has(r.group)).every(r=>vis.get(r.visit_id)?.setting==='outpatient'&&(!r.rx_setting||r.rx_setting==='outpatient')),'Đơn không từ ngoại trú');
    fail(day(p.data_from)>index-365,'Thiếu 365 ngày dữ liệu nền');fail(!stableUse(rx,index,'ace'),'Chưa đủ đơn ACEi/ARB ổn định');fail(!stableUse(rx,index,'diur'),'Chưa đủ đơn lợi tiểu ổn định');
    fail(rx.some(r=>analgesics.has(r.group)&&within(day(r.date),index-90,index-1)),'Có thuốc nghiên cứu trong rửa trôi 90 ngày');fail(base.value===null,'Thiếu creatinine nền');
    fail(rr.some(r=>['OPIOID','PARACETAMOL_OPIOID'].includes(r.group)),'Opioid ngày chỉ số');fail(rr.some(r=>vis.get(r.visit_id)?.acute_illness==='yes'),'Bệnh cấp tính ngày chỉ số');
@@ -65,7 +65,7 @@ function deriveCohort(data,{demo=false}={}){
    fail(b.admissions.some(a=>within(dOf(a.admit_time),index-30,index-1)&&[a.primary_icd,a.secondary_icd].some(x=>hasCode(x,AKI))),'Mã AKI trong 30 ngày trước');
    fail(base.value!==null&&b.labs.some(l=>l.kind==='creatinine'&&within(dOf(l.sample_time),index-7,index)&&scr(l)>=1.5*base.value),'AKI hiện hữu −7 đến 0');
    need(!review||review.verified!=='yes','Thiếu phiếu rà soát A tại ngày chỉ số');
-   if(review){fail(num(review.age)<18,'Tuổi dưới 18');fail(num(review.egfr)<15,'eGFR dưới 15');for(const [k,l] of [['renal_history_clear','Lọc máu chu kỳ / ghép thận'],['no_prior_aki','AKI 30 ngày trước'],['not_pregnant','Mang thai']]){fail(review[k]==='no',l);need(review[k]==='unknown','Chưa xác minh: '+l);}}
+   if(review){need(num(review.age)===null,'Thiếu tuổi tại ngày chỉ số');need(num(review.egfr)===null,'Thiếu eGFR nền');fail(num(review.age)!==null&&num(review.age)<18,'Tuổi dưới 18');fail(num(review.egfr)!==null&&num(review.egfr)<15,'eGFR dưới 15');for(const [k,l] of [['renal_history_clear','Lọc máu chu kỳ / ghép thận'],['no_prior_aki','AKI 30 ngày trước'],['not_pregnant','Mang thai']]){fail(review[k]==='no',l);need(review[k]==='unknown','Chưa xác minh: '+l);}}
    const complete=configured&&through>=index+30&&day(p.data_through)>=index+30;
    let status=reasons.length?'excluded':wait.length?'pending':firstEligible?'later_episode':'eligible';
    // Earlier unresolved candidates must be resolved before later first episode is counted.
