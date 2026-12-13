@@ -30,13 +30,16 @@ export function normalizeRow(table,row,{demo=false}={}){
   if(v){if(field.type==='code'&&!codeOk(v))throw Error(field.label+': chỉ mã nghiên cứu A-Z, số, _ hoặc -.');if(field.type==='number'&&(num(v)===null||Number(v)<0))throw Error(field.label+': số không âm.');if(field.type==='date'&&day(v)===null)throw Error(field.label+': YYYY-MM-DD hợp lệ.');if(field.type==='datetime'&&stamp(v)===null)throw Error(field.label+': YYYY-MM-DD hoặc YYYY-MM-DDTHH:mm giờ Việt Nam.');if(field.type==='select'&&!field.options.includes(v))throw Error(field.label+': giá trị ngoài danh mục.');}
   out[field.key]=v;
  }
- if(demo&&!String(table==='patients'?out.id:out.patient_id).startsWith('SIM-'))throw Error('Bản Pages chỉ nhận mã giả lập SIM-. Không nhập hồ sơ thật.');
+ const patientCode=String(table==='patients'?out.id:out.patient_id);
+ if(demo&&!patientCode.startsWith('SIM-'))throw Error('Bản Pages chỉ nhận mã giả lập SIM-. Không nhập hồ sơ thật.');
+ if(!demo&&patientCode.startsWith('SIM-'))throw Error('Không nhập mã minh họa SIM- vào kho nghiên cứu.');
  if(table==='prescriptions'){if(out.days&&(!Number.isInteger(Number(out.days))||Number(out.days)<1||Number(out.days)>3650))throw Error('Số ngày kê phải là số nguyên dương.');if(out.group==='NSAID_SYSTEMIC'&&!['oral','injection','rectal'].includes(out.route))throw Error('NSAID toàn thân cần đường uống/tiêm/đặt.');if(out.group==='NSAID_TOPICAL'&&out.route!=='topical')throw Error('NSAID bôi cần đường bôi.');}
  if(table==='labs'&&out.kind==='creatinine'&&(!(Number(out.value)>0)||!['umol/L','µmol/L','mg/dL'].includes(out.unit)))throw Error('Creatinine cần giá trị dương, đơn vị umol/L hoặc mg/dL.');
  if(table==='labs'&&out.kind==='potassium'&&(!(Number(out.value)>0)||out.unit!=='mmol/L'))throw Error('Kali cần giá trị dương, mmol/L.');
  if(table==='admissions'&&out.discharge_time&&stamp(out.discharge_time)<stamp(out.admit_time))throw Error('Ra viện trước vào viện.');
  if(table==='patients'&&day(out.data_from)>day(out.data_through))throw Error('Khoảng dữ liệu bị đảo.');
  if(table==='reviews'&&(Number(out.age)>130||Number(out.egfr)>250))throw Error('Tuổi/eGFR ngoài phạm vi rà soát.');
+ if(table==='validation_outcome'&&out.algorithm==='negative_without_reference'&&out.reference!=='indeterminate')throw Error('Không có chuẩn tham chiếu: phải ghi không xác định.');
  if(table==='validation_exposure'&&out.completed==='yes'&&(out.consent!=='yes'||!['written','witnessed_phone'].includes(out.consent_mode)||Math.abs(day(out.interview_date)-day(out.index_date)-30)>5))throw Error('Phỏng vấn hoàn tất cần chấp thuận riêng và ngày 30 ± 5.');
  return out;
 }

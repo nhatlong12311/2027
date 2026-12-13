@@ -12,3 +12,5 @@ Theo mục 13, dữ liệu nghiên cứu ở máy chủ cơ sở sau phê duyệ
 
 ## Kiểm thử
 `node --test triple-whammy/tests/*.test.mjs` từ root. `node triple-whammy/build.mjs auc-research/dist/pages/ngoai-tru` ghép riêng tài nguyên tĩnh vào artifact Pages hiện tại; không sửa Vancomycin.
+
+Kiểm tra bổ sung: thiếu giờ/nơi xét nghiệm khiến kết cục chưa xác định nếu chưa có bằng chứng AKI khác; không đồng nhất với không xét nghiệm. Template ZIP chứa 9 CSV trống. Máy chủ không nhận mã SIM-, từ chối kho Vancomycin, kiểm tra khóa và chống ghi đè; kiểm thử HTTP/SQLite thực tế bằng fixture cách ly. Bản Pages không gọi API, không dùng bộ nhớ bền vững. Sao lưu nội bộ phải lưu tại vị trí được duyệt.

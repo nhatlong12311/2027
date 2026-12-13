@@ -1,0 +1,27 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {mkdtemp,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';import {fileURLToPath} from 'node:url';import {spawn} from 'node:child_process';import {createServer} from 'node:net';
+import {emptyData,validateData} from '../public/schema.mjs';import {demoData,analyze,outcome} from '../public/engine.mjs';import {day} from '../public/schema.mjs';
+test('uncertain inpatient time remains unresolved, not an invented negative AKI',()=>{const idx=day('2026-06-01'),b={admissions:[{id:'H',admit_time:'2026-06-02',primary_icd:'I10'}],labs:[{id:'L',kind:'creatinine',sample_time:'2026-06-02',value:'160',unit:'umol/L',setting:'inpatient',admission_id:'H'}],procedures:[]};const r=outcome(b,idx,100,true);assert.equal(r.aki,null);assert.equal(r.unclearMeasurement,true);b.admissions[0].primary_icd='N17.9';assert.equal(outcome(b,idx,100,true).aki,true);assert.throws(()=>validateData(demoData()),/minh họa/);});
+test('Pages demo renders protocol and changes pooled progress on edit, no persistent storage or network',async()=>{
+ const nodes=new Map(),navs=[],actions=[];const node=s=>{if(!nodes.has(s))nodes.set(s,{innerHTML:'',textContent:'',content:'demo'});return nodes.get(s);};
+ globalThis.document={querySelector:node,querySelectorAll:s=>s==='[data-view]'?navs:s==='[data-action]'?actions:[]};globalThis.fetch=async()=>{throw Error('Demo cannot fetch data')};Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw Error('Demo cannot store data')}});
+ for(const k of ['overview','data','progress','validation','report','settings'])navs.push({dataset:{view:k}});
+ const {initialization}=await import('../public/app.mjs');await initialization;assert.match(node('#app').innerHTML,/Triple Whammy/);assert.match(node('#app').innerHTML,/2 \/ 215/);
+ for(const n of navs){n.onclick();assert.match(node('#app').innerHTML,/DỮ LIỆU GIẢ LẬP/);assert.doesNotMatch(node('#app').innerHTML,/undefined<\/|NaN/);}
+ navs.find(n=>n.dataset.view==='progress').onclick();assert.match(node('#app').innerHTML,/che kết cục theo nhánh/);assert.doesNotMatch(node('#app').innerHTML,/Đối chiếu thô · CHỈ GIẢ LẬP/);
+});
+test('institution-only server: authorization, schema isolation, persist, CAS, lock and restart',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'tw-ci-')),listener=createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
+ const path=fileURLToPath(new URL('../server.mjs',import.meta.url)),origin='https://tw-institution.example',secret='synthetic-ci-only-proxy-secret-not-production',env={...process.env,TW_DATA_DIR:dir,TW_PROXY_SECRET:secret,TW_APPROVED_ACTORS:'test-actor',TW_ETHICS_REF:'SYNTHETIC-CI-ONLY',TW_PUBLIC_ORIGIN:origin,TW_PORT:String(port)},base='http://127.0.0.1:'+port,headers={'x-tw-actor':'test-actor','x-tw-proxy-secret':secret,Origin:origin,'Content-Type':'application/json'};
+ let child;const start=async()=>{child=spawn(process.execPath,[path],{env,stdio:'ignore'});for(let i=0;i<80;i++){try{const r=await fetch(base+'/api/state',{headers});if(r.ok)return;}catch{}await new Promise(r=>setTimeout(r,40));}throw Error('Pilot server did not start');},stop=async()=>{if(child&&child.exitCode===null){child.kill();await new Promise(r=>child.once('exit',r));}child=null;};
+ try{await start();assert.equal((await fetch(base+'/api/state')).status,403);assert.equal((await fetch(base+'/api/state',{headers:{...headers,'x-tw-actor':'other'}})).status,403);
+  const h=await fetch(base+'/',{headers});assert.match(await h.text(),/name="tw-mode" content="institution"/);
+  const initial=await (await fetch(base+'/api/state',{headers})).json(),put=(v,d,originValue=origin)=>fetch(base+'/api/state',{method:'PUT',headers:{...headers,Origin:originValue},body:JSON.stringify({expectedVersion:v,data:d})});
+  assert.equal(initial.version,0);assert.equal(initial.data.settings.ethics_ref,'SYNTHETIC-CI-ONLY');
+  const fixture=structuredClone(initial.data);fixture.tables.patients.push({id:'TW-CI-ONLY',sex:'male',data_from:'2025-01-01',data_through:'2026-12-01'});
+  assert.equal((await put(0,fixture,'https://bad.example')).status,403);assert.equal((await put(0,{records:[]})).status,400);
+  assert.equal((await put(0,demoData())).status,400);const r=await put(0,fixture);assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).version,1);assert.equal((await put(0,fixture)).status,409);
+  await stop();await start();const saved=await (await fetch(base+'/api/state',{headers})).json();assert.equal(saved.data.tables.patients[0].id,'TW-CI-ONLY');assert.equal(saved.version,1);
+  saved.data.settings.locked=true;assert.equal((await put(1,saved.data)).status,400);for(const k of ['dictionary_ref','registration_ref','sap_ref','independent_check_ref','diagnostic_ref'])saved.data.settings[k]='SYNTHETIC-CI';
+  assert.equal((await put(1,saved.data)).status,200);assert.equal((await put(2,saved.data)).status,400);
+ }finally{await stop();await rm(dir,{recursive:true,force:true});}
+});

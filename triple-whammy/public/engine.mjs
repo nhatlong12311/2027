@@ -31,6 +31,8 @@ export function outcome(bundle,index,base,complete=true,horizon=30){
  const stage=aki?(acuteDialysis||max!==null&&(max/base>=3||max>=353.6)?3:max!==null&&max/base>=2?2:hits.length?1:null):null;
  const hyper=bundle.labs.some(l=>l.kind==='potassium'&&l.unit==='mmol/L'&&Number(l.value)>=5.5&&within(dOf(l.sample_time),index+1,index+horizon))||bundle.admissions.some(a=>within(dOf(a.admit_time),index+1,index+horizon)&&[a.primary_icd,a.secondary_icd].some(x=>hasCode(x,new Set(['E87.5']))));
  const eventDays=[...hits.map(x=>dOf(x.sample_time)-index),...hosp.map(a=>dOf(a.admit_time)-index)];
+ const unclear=bundle.labs.some(l=>l.kind==='creatinine'&&within(dOf(l.sample_time),index+1,index+horizon)&&(l.setting==='unknown'||l.setting==='discharge'||l.setting==='inpatient'&&(l.sample_time.length<=10||!adm.get(l.admission_id)||adm.get(l.admission_id).admit_time.length<=10)));
+ if(unclear&&!aki)return {observed:false,aki:null,tested:null,stage:null,unclearMeasurement:true};
  return {observed:true,aki,tested:follow.length>0,creatinineCriterion:hits.length>0,hospitalCriterion:hosp.length>0,primaryAdmission:hosp.some(a=>hasCode(a.primary_icd,AKI)),acuteDialysis,hyperkalemia:hyper,stage,eventDay:eventDays.length?Math.min(...eventDays):null,noRecordedTestOrHospital:!follow.length&&!hosp.length,firstTestDay:follow.length?dOf(follow[0].sample_time)-index:null};
 }
 function groupPeople(tables){
@@ -48,7 +50,7 @@ export function analyze(data,{demo=false}={}){
   // Part B is source-cohort feasibility only, never an invented matched OR.
   if(configured){const possible=rx.filter(r=>(background(r.group).ace||background(r.group).diur)&&vis.get(r.visit_id)?.setting==='outpatient'&&within(day(r.date),from,to)&&day(p.data_from)<=day(r.date)-365&&baseline(b.labs,day(r.date)).value!==null).sort((a,c)=>day(a.date)-day(c.date));if(possible.length)bPotential.push(pid);}
   if(!configured)continue;
-  let firstEligible=false;
+  let firstEligible=false,earlierPending=false;
   for(const [index,rr] of [...groups.entries()].sort((a,b)=>a[0]-b[0])){
    if(!within(index,from,to)||!rr.some(r=>analgesics.has(r.group)))continue;
    const arm=armFor(rr),base=baseline(b.labs,index),review=b.reviews.find(r=>r.part==='A'&&day(r.index_date)===index);
@@ -67,8 +69,8 @@ export function analyze(data,{demo=false}={}){
    const complete=configured&&through>=index+30&&day(p.data_through)>=index+30;
    let status=reasons.length?'excluded':wait.length?'pending':firstEligible?'later_episode':'eligible';
    // Earlier unresolved candidates must be resolved before later first episode is counted.
-   if(status==='eligible'&&candidates.some(c=>c.patient===pid&&c.status==='pending')){status='pending';wait.push('Đợt trước chưa xác định đủ tiêu chuẩn');}
-   if(status==='eligible')firstEligible=true;
+   if(status==='eligible'&&earlierPending){status='pending';wait.push('Đợt trước chưa xác định đủ tiêu chuẩn');}
+   if(status==='eligible')firstEligible=true;if(status==='pending')earlierPending=true;
    const item={patient:pid,index:iso(index),arm,status,reason:reasons[0]||wait[0]||'',reasons,wait,baseline:base,complete};
    candidates.push(item);if(status==='excluded')inc(exclusions,item.reason);if(status==='pending')inc(pending,item.reason);
    if(status==='eligible')selected.push({...item,outcome:outcome(b,index,base.value,complete),age:num(review.age),egfr:num(review.egfr)});
@@ -78,7 +80,7 @@ export function analyze(data,{demo=false}={}){
  const counts=Object.fromEntries(ARMS.map(a=>[a,selected.filter(x=>x.arm===a).length]));
  const v1=t.validation_outcome.filter(x=>x.algorithm!=='negative_without_reference'&&x.reference!=='indeterminate'),v2=t.validation_exposure.filter(x=>x.completed==='yes'&&x.consent==='yes');
  // Before registration and diagnostics, return ONLY arm sizes separately from pooled event counts. No linked patient/arm/outcome rows in UI.
- const result={configured,rows:Object.fromEntries(Object.keys(TABLES).map(k=>[k,t[k].length])),patients:people.size,candidates:candidates.length,selected:selected.length,counts,primary:primary.length,complete:completed.length,followupPending:primary.length-completed.length,events:completed.filter(x=>x.outcome.aki).length,tests:completed.filter(x=>x.outcome.tested).length,noRecorded:completed.filter(x=>x.outcome.noRecordedTestOrHospital).length,excluded:candidates.filter(x=>x.status==='excluded').length,pending:candidates.filter(x=>x.status==='pending').length,later:candidates.filter(x=>x.status==='later_episode').length,exclusions,pendingReasons:pending,bPotential:bPotential.length,validation:{v1:v1.length,v1NoReference:t.validation_outcome.filter(x=>x.algorithm==='negative_without_reference').length,v2:v2.length},assumedDays:t.prescriptions.filter(x=>!x.days).length,unknownDrugs:t.prescriptions.filter(x=>x.group==='UNMAPPED').length,inpatientTimeUnclear:t.labs.filter(x=>x.setting==='inpatient'&&(x.sample_time.length<=10||!t.admissions.find(a=>a.id===x.admission_id&&a.admit_time.length>10))).length};
+ const result={configured,rows:Object.fromEntries(Object.keys(TABLES).map(k=>[k,t[k].length])),patients:people.size,candidates:candidates.length,selected:selected.length,counts,primary:primary.length,complete:completed.length,followupPending:primary.filter(x=>!x.complete).length,outcomePending:primary.filter(x=>x.complete&&!x.outcome.observed).length,events:completed.filter(x=>x.outcome.aki).length,tests:completed.filter(x=>x.outcome.tested).length,noRecorded:completed.filter(x=>x.outcome.noRecordedTestOrHospital).length,excluded:candidates.filter(x=>x.status==='excluded').length,pending:candidates.filter(x=>x.status==='pending').length,later:candidates.filter(x=>x.status==='later_episode').length,exclusions,pendingReasons:pending,bPotential:bPotential.length,validation:{v1:v1.length,v1NoReference:t.validation_outcome.filter(x=>x.algorithm==='negative_without_reference').length,v2:v2.length},assumedDays:t.prescriptions.filter(x=>!x.days).length,unknownDrugs:t.prescriptions.filter(x=>x.group==='UNMAPPED').length,inpatientTimeUnclear:countUnclearInpatient(t)};
  // Raw estimates only for synthetic demonstration after simulated gate; never present as adjusted SAP result.
  if(demo&&s.locked&&s.registration_ref&&s.diagnostic_ref){result.syntheticComparison=['systemic','paracetamol'].map(arm=>{const a=completed.filter(x=>x.arm===arm),events=a.filter(x=>x.outcome.aki).length;return {arm,n:a.length,events,risk:a.length?events/a.length:null};});}
  return result;
@@ -99,3 +101,5 @@ export function demoData(){
  }
  return validateData(d,{demo:true});
 }
+
+function countUnclearInpatient(t){const a=new Map(t.admissions.map(x=>[x.id,x]));return t.labs.filter(x=>x.setting==='inpatient'&&(x.sample_time.length<=10||!(a.get(x.admission_id)?.admit_time?.length>10))).length;}
