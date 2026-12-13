@@ -6,10 +6,12 @@ source(file.path(here,"core.R"))
 source(file.path(here,"nested.R"))
 source(file.path(here,"protocol.R"))
 source(file.path(here,"qba.R"))
+source(file.path(here,"followup.R"))
 if(!requireNamespace("jsonlite",quietly=TRUE))stop("Install the reviewed jsonlite package")
 packet<-jsonlite::fromJSON(args[1],simplifyVector=TRUE)
 cfg<-jsonlite::fromJSON(args[2],simplifyVector=TRUE)
 stage<-packet$stage
+late<-identical(stage,"final") && ref_ok(cfg$stage5_ref)
 if(!stage%in%c("diagnostics","final"))stop("Invalid stage")
 if(!identical(packet$settings$sap_ref,cfg$sap_ref)||!identical(packet$settings$registration_ref,cfg$registration_ref))stop("SAP/registration mismatch")
 if(stage=="final"&&(!isTRUE(packet$settings$locked)||!identical(packet$settings$diagnostic_ref,cfg$diagnostic_ref)||!cfg$diagnostic_grade%in%c("pass","moderate","fail")))stop("Final gate/diagnostic grade missing")
@@ -50,33 +52,50 @@ comparison <- function(control,boot=FALSE) {
   diag<-list(missingness=missing,imputations=length(completed),balance=model$diagnostics,balance_rounds=model$rounds,residual_imbalance=model$residual,knots=spec$knots,clinic_grouping=spec$mapping$clinic$levels,selected_terms=model$added,planned_m=spec$m,testing=list(unweighted_control=t0,unweighted_systemic=t1,weighted=tests,tested14=calc("tested14"),any_info=calc("any_info"),flag=abs(tests$rd$estimate)>.05||!is.finite(tests$rr$estimate)||tests$rr$estimate<.8||tests$rr$estimate>1.25),controls=control_checks)
   if(stage=="diagnostics")return(list(status="diagnostics_only",diagnostics=diag))
   main<-calc("aki");main$evalue<-evalue(main$rr$estimate,main$rr$lower,main$rr$upper);secondary<-setNames(lapply(c("aki_creat","aki_stage2","hospital_aki","primary_admission","acute_dialysis","hyperkalemia","aki14"),calc),c("aki_creat","aki_stage2","hospital_aki","primary_admission","acute_dialysis","hyperkalemia","aki14"))
-  sensitivity<-list(tested_only=tryCatch(calc("aki",x$tested==1),error=function(e)list(status="not_estimable")),exclude_day1_2=tryCatch(calc("aki_after_day2",!is.na(x$aki_after_day2)),error=function(e)list(status="not_estimable")))
+  enabled<-list(cox=ref_ok(cfg$cox_ties)&&cfg$cox_ties%in%c("breslow","efron"),
+                pp=control=="paracetamol"&&ref_ok(cfg$pp_history_ref))
+  sensitivity<-NULL
+  if(late)sensitivity<-list(tested_only=tryCatch(calc("aki",x$tested==1),error=function(e)list(status="not_estimable")),exclude_day1_2=tryCatch(calc("aki_after_day2",!is.na(x$aki_after_day2)),error=function(e)list(status="not_estimable")))
+  if(late){
+   sensitivity$aki90<-calc("aki90")
+   sensitivity$complete_cases<-tryCatch({
+    cc<-droplevels(x[complete.cases(x[,SAP_PS,drop=FALSE]),,drop=FALSE])
+    ccfit<-sap_fit(cc,spec,added=model$added,drop_interactions=isTRUE(cfg$drop_interactions))
+    pool_effect(list(effect_ow(ccfit,cc$aki)))
+   },error=function(e)list(status="not_estimable"))
+  }
   # Entire PS/MI pipeline resampled by unique patient; repeat even when complete-case.
   tw<-function(ff,zz,yy,tt)tryCatch(sap_tested(zz,ff,yy,tt,spec),error=function(e)c(logrr=NA_real_,rd=NA_real_))
-  twpoint<-colMeans(do.call(rbind,lapply(seq_along(fits),function(j)tw(fits[[j]],completed[[j]],x$aki,x$tested))))
+  if(late)twpoint<-colMeans(do.call(rbind,lapply(seq_along(fits),function(j)tw(fits[[j]],completed[[j]],x$aki,x$tested))))
   bootstrap<-list(status="not_run")
   if(boot){
     set.seed(cfg$seed); seeds<-sample.int(.Machine$integer.max,cfg$bootstrap)
-    draws<-matrix(NA_real_,cfg$bootstrap,4)
+    draws<-matrix(NA_real_,cfg$bootstrap,11)
     for(b in seq_len(cfg$bootstrap)){
       set.seed(seeds[b]);ii<-sample.int(nrow(x),replace=TRUE)
       z<-x[ii,,drop=FALSE]
       draws[b,]<-tryCatch({
         zz<-sap_impute(z,spec$m,cfg$maxit,seeds[b]);ff<-sap_balance_fit(zz,spec,cfg,added=model$added)$fits;ee<-lapply(ff,effect_ow,y=z$aki)
-        c(mean(vapply(ee,\(q)q$logrr,0.0)),mean(vapply(ee,\(q)q$rd,0.0)),colMeans(do.call(rbind,lapply(seq_along(ff),function(j)tw(ff[[j]],zz[[j]],z$aki,z$tested)))))
-      },error=function(e)rep(NA_real_,4))
+        c(mean(vapply(ee,\(q)q$logrr,0.0)),mean(vapply(ee,\(q)q$rd,0.0)),
+          if(late)colMeans(do.call(rbind,lapply(seq_along(ff),function(j)tw(ff[[j]],zz[[j]],z$aki,z$tested))))else c(NA_real_,NA_real_),
+          followup_components(z,ff,cfg,enabled,late))
+      },error=function(e)rep(NA_real_,11))
     }
-    ok<-complete.cases(draws[,1:2,drop=FALSE]);frac<-mean(ok)
+    ok<-is.finite(draws[,1])&is.finite(draws[,2]);frac<-mean(ok)
     bootstrap<-list(requested=cfg$bootstrap,successful=sum(ok),fraction=frac,status=if(frac>=cfg$bootstrap_min_success)"available" else "insufficient_success",
       rr_ci=if(frac>=cfg$bootstrap_min_success)exp(quantile(draws[ok,1],c(.025,.975),names=FALSE)) else NULL,
       rd_ci=if(frac>=cfg$bootstrap_min_success)quantile(draws[ok,2],c(.025,.975),names=FALSE) else NULL)
-    tok<-complete.cases(draws[,3:4,drop=FALSE]);tf<-mean(tok)
-    sensitivity$testing_weighted<-list(status=if(tf>=cfg$bootstrap_min_success)'available' else 'not_estimable',rr=exp(twpoint[1]),rd=twpoint[2],requested=cfg$bootstrap,successful=sum(tok),rr_ci=if(tf>=cfg$bootstrap_min_success)exp(quantile(draws[tok,3],c(.025,.975),names=FALSE))else NULL,rd_ci=if(tf>=cfg$bootstrap_min_success)quantile(draws[tok,4],c(.025,.975),names=FALSE)else NULL)
+    tok<-is.finite(draws[,3])&is.finite(draws[,4]);tf<-mean(tok)
+    if(late)sensitivity$testing_weighted<-list(status=if(tf>=cfg$bootstrap_min_success)'available' else 'not_estimable',rr=exp(twpoint[1]),rd=twpoint[2],requested=cfg$bootstrap,successful=sum(tok),rr_ci=if(tf>=cfg$bootstrap_min_success)exp(quantile(draws[tok,3],c(.025,.975),names=FALSE))else NULL,rd_ci=if(tf>=cfg$bootstrap_min_success)quantile(draws[tok,4],c(.025,.975),names=FALSE)else NULL)
   }
-  list(status="computed_review_required",confirmatory=control=="paracetamol"&&cfg$diagnostic_grade=="pass",diagnostics=diag,main=main,secondary=secondary,sensitivity=sensitivity,bootstrap=bootstrap)
+  fu<-if(boot)followup_report(x,fits,cfg,enabled,late,draws[,5:11,drop=FALSE])else NULL
+  ans<-list(status="computed_review_required",confirmatory=control=="paracetamol"&&cfg$diagnostic_grade=="pass",diagnostics=diag,main=main,secondary=secondary,followup=fu,bootstrap=bootstrap)
+  if(late)ans$sensitivity<-sensitivity
+  ans
 }
-result<-list(schema="TW-analysis-1",stage=stage,source_version=packet$source_version,source_hash=packet$source_hash,sap_ref=cfg$sap_ref,registration_ref=cfg$registration_ref,diagnostic_grade=if(stage=="final")cfg$diagnostic_grade else NULL,generated_at=format(Sys.time(),tz="UTC",usetz=TRUE),software=list(R=R.version.string,packages=lapply(c("jsonlite","mice","survival"),function(p)if(requireNamespace(p,quietly=TRUE))as.character(packageVersion(p))else "not installed")),method="SAP 1.2 fixed four-knot natural cubic splines; arm-specific chained imputation; prespecified interactions; overlap weighting; two blinded balance rounds; stacked sandwich and Rubin pooling",primary=comparison("paracetamol",stage=="final"),topical=comparison("topical",stage=="final"),limitations=c("Needs independent numerical/SAP verification; no automatic causal conclusion","Secondary outcomes with unresolved status are not estimated","IPCW, Cox, full subgroup interactions, independent B candidate construction and probabilistic joint misclassification model require separate reviewed modules; testing weights and deterministic QBA scenarios are available"))
-if(stage=='final'&&!is.null(cfg$stage5_ref)&&nzchar(cfg$stage5_ref)){
+result<-list(schema="TW-analysis-1",stage=stage,source_version=packet$source_version,source_hash=packet$source_hash,sap_ref=cfg$sap_ref,registration_ref=cfg$registration_ref,diagnostic_grade=if(stage=="final")cfg$diagnostic_grade else NULL,generated_at=format(Sys.time(),tz="UTC",usetz=TRUE),software=list(R=R.version.string,packages=lapply(c("jsonlite","mice","survival"),function(p)if(requireNamespace(p,quietly=TRUE))as.character(packageVersion(p))else "not installed")),method="SAP 1.2 fixed four-knot natural cubic splines; arm-specific chained imputation; prespecified interactions; overlap weighting; two blinded balance rounds; stacked sandwich and Rubin pooling",primary=comparison("paracetamol",stage=="final"),topical=comparison("topical",stage=="final"),limitations=c("Needs independent numerical/SAP verification; no automatic causal conclusion","Secondary outcomes with unresolved status are not estimated","IPCW history and Cox ties require prior specification. Full subgroup interactions, independent B candidate construction and probabilistic joint misclassification model require separate reviewed modules; testing weights and deterministic QBA scenarios are available"))
+result$release_stage<-if(late)5 else if(stage=='final')4 else 3
+if(late){
  result$validation<-packet$validation
  result$qba<-if(is.null(cfg$qba_input_json)||!nzchar(cfg$qba_input_json))list(status="pending_reviewed_V1_V2_input")else run_qba(jsonlite::fromJSON(cfg$qba_input_json),result$primary,cfg$seed)
  result$nested<-if(is.null(cfg$b_candidates_csv)||!nzchar(cfg$b_candidates_csv))list(status='pending_independent_risk_set_input')else fit_nested(read.csv(cfg$b_candidates_csv,na.strings=c('','NA')),as.character(cfg$b_covariates),cfg$b_followup_tolerance_days,cfg$seed)

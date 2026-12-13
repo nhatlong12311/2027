@@ -52,3 +52,28 @@ q<-list(systemic=list(N=1000,a=80,n2=250,tp=70,fp=10,fn2=c(8,3,0),tn2=c(92,97,50
 z<-qba_pv(q,.1,100000L,7L);stopifnot(z$valid==100000,length(z$interval)==3,z$interval[1]<z$interval[2],z$interval[2]<z$interval[3])
 o<-qba_otc(2,0,0,1000000,1,1,100000L,7L);stopifnot(abs(o$interval[2]-2)<1e-4)
 cat("PASS 100000-draw SAP predictive value / OTC scenarios\n")
+
+source("triple-whammy/analysis/followup.R")
+stopifnot(!ref_ok(NULL),!ref_ok(NA_character_),!ref_ok("   "),ref_ok("synthetic"))
+u<-data.frame(A=c(0,0,1,1),aki=c(1,0,1,0),event_day=c(4,NA,9,NA),
+              cens_day=c(4,6,NA,NA),visit_days=c("1,3","","8",""),pain_days=c("3","","",""))
+w<-list(A=u$A,w=c(.25,.75,.75,.25))
+v<-ow_curve(u,w);stopifnot(nrow(v)==31,v[4,1]==0,v[5,1]==.25,v[9,2]==0,v[10,2]==.75)
+l<-pp_days(u);stopifnot(nrow(l)==49,sum(l$cens)==2,sum(l$event)==1,l$new_visit[1]==0,l$new_visit[2]==1,l$new_pain[3]==0,l$new_pain[4]==1)
+r<-followup_report(u,list(w),list(bootstrap_min_success=.9),list(cox=FALSE,pp=FALSE),FALSE,matrix(NA_real_,2,7))
+stopifnot(is.null(r$per_protocol_sensitivity),r$curve$systemic[31]==.75)
+u$event_day[1]<-31;stopifnot(inherits(try(ow_curve(u,w),silent=TRUE),"try-error"))
+set.seed(898)
+nfu<-2400L
+u<-data.frame(A=rep(0:1,each=nfu/2),aki=rep(c(1,0,0),length.out=nfu),visit_days="",pain_days="",cens_day=NA_real_)
+u$event_day<-ifelse(u$aki==1,sample.int(30,nfu,replace=TRUE),NA_real_)
+w<-list(A=u$A,w=rep(.5,nfu),X=matrix(1,nfu,1))
+z<-pp_estimate(u,w);stopifnot(all(is.finite(z[1:2])),all(is.na(z[3:6])),abs(z[2])<.01)
+u$visit_days<-as.character(sample.int(28,nfu,replace=TRUE));u$pain_days<-as.character(sample.int(29,nfu,replace=TRUE))
+u$cens_day[seq(1,nfu/2,5)]<-sample.int(30,nfu/10,replace=TRUE)
+stopifnot(all(is.finite(pp_estimate(u,w,late=TRUE))))
+if(requireNamespace("survival",quietly=TRUE)){
+ b<-ow_cox(u,w,"breslow");stopifnot(is.finite(b),abs(b)<.2)
+ cat("PASS weighted Cox on synthetic follow-up\n")
+}
+cat("PASS OW curve, censoring at first switch, prior-day history and IPCW models\n")

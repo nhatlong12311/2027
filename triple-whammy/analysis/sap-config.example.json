@@ -81,5 +81,7 @@
   "drop_interactions": false,
   "amendment_ref": "",
   "stage5_ref": "",
+  "cox_ties": "",
+  "pp_history_ref": "",
   "qba_input_json": ""
 }

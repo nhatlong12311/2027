@@ -88,10 +88,16 @@ function renderAnalysis(reportOnly=false){
 async function refreshAnalysis(){if(demo)return;try{const r=await fetch('./api/analysis',{cache:'no-store'});analysisState=r.ok?await r.json():null;}catch{analysisState=null;}}
 
 function renderSupplement(a){
+ const f=a.primary?.followup;
+ const risk=v=>Number.isFinite(v)?fmt(100*v)+'%':'—';
+ const est=x=>Number.isFinite(x?.estimate)?fmt(x.estimate)+(x.ci?' ['+x.ci.map(fmt).join(' – ')+']':' · thiếu KTC'):'Chưa ước lượng';
+ const curves=Array.isArray(f?.curve)?f.curve:[];
+ const follow=curves.length?'<h3>Hình 3 · Tần suất tích lũy AKI</h3>'+curveFigure(curves)+'<p>HR Cox có trọng số · '+est(f.cox)+' · RR theo phác đồ · '+est(f.per_protocol?.rr)+'</p>'+simpleTable(['Ngày','NSAID','Chứng','Phác đồ NSAID','Phác đồ chứng'],curves.filter(x=>[1,7,14,21,30].includes(x.day)).map(x=>[x.day,risk(x.systemic),risk(x.control),risk(f.per_protocol?.curve?.[x.day]?.systemic),risk(f.per_protocol?.curve?.[x.day]?.control)])):'';
+ if(a.release_stage!==5)return follow+'<p class="notice">Độ nhạy, V1/V2, phần B và QBA đang chờ mở giai đoạn 5.</p>';
  const val=a.validation?.arms||[],nested=a.nested;
  const rows=val.map(x=>[labels[x.arm],x.positiveReviewed,fmt(x.ppv?.estimate*100),x.negativeReviewed,fmt(x.reviewedNegativeAkiFraction?.estimate*100),x.interviews,fmt(x.outsideNsaid?.estimate*100)]);
  const b=[];for(const def of nested?.results||[]){for(const e of def.combined?.estimates||[])b.push([def.definition,'So với cả hai thuốc nền / không NSAID',def.combined.sets,e.term,fmt(e.or),fmt(e.lower)+' – '+fmt(e.upper)]);}
- return '<h3>Xác thực V1/V2</h3>'+simpleTable(['Nhánh','Dương rà soát','PPV %','Âm có thông tin','Tỷ lệ AKI trong âm rà soát %','Phỏng vấn','NSAID ngoài đơn %'],rows.map(r=>r.map(x=>x==='NaN'?'—':x)))+'<p class="muted">Không suy độ nhạy toàn phần từ nhóm không có chuẩn tham chiếu.</p><h3>Bệnh-chứng lồng</h3>'+(b.length?simpleTable(['Bộ ca','Thuốc nền','Bộ bắt cặp','Phơi nhiễm','OR','KTC 95%'],b):'<p>'+esc(nested?.status||'Chưa có đầu vào tập nguy cơ đã kiểm định')+'</p>')+'<h3>Phân tích sai lệch</h3><p>'+ (a.bias_scenarios?.length?esc(a.bias_scenarios.length)+' kịch bản do SAP cung cấp, xem JSON. Chỉ là phân tích kịch bản, chưa phải mô hình sai lệch xác suất hoàn chỉnh.':'Chưa cung cấp tham số đã xác nhận.')+'</p>';
+ return follow+'<h3>Xác thực V1/V2</h3>'+simpleTable(['Nhánh','Dương rà soát','PPV %','Âm có thông tin','Tỷ lệ AKI trong âm rà soát %','Phỏng vấn','NSAID ngoài đơn %'],rows.map(r=>r.map(x=>x==='NaN'?'—':x)))+'<p class="muted">Không suy độ nhạy toàn phần từ nhóm không có chuẩn tham chiếu.</p><h3>Bệnh-chứng lồng</h3>'+(b.length?simpleTable(['Bộ ca','Thuốc nền','Bộ bắt cặp','Phơi nhiễm','OR','KTC 95%'],b):'<p>'+esc(nested?.status||'Chưa có đầu vào tập nguy cơ đã kiểm định')+'</p>')+'<h3>Phân tích sai lệch</h3><p>'+ (a.bias_scenarios?.length?esc(a.bias_scenarios.length)+' kịch bản do SAP cung cấp, xem JSON. Chỉ là phân tích kịch bản, chưa phải mô hình sai lệch xác suất hoàn chỉnh.':'Chưa cung cấp tham số đã xác nhận.')+'</p>';
 }
 
 function renderFormA(){
@@ -173,3 +179,10 @@ function qualitySummary(qa,t){
  '</tbody></table></div></details></section>';
 }
 function fmtRaw(n){return Number.isFinite(+n)?String(+n):'0';}
+
+function curveFigure(rows){
+ if(!rows.every(r=>Number.isFinite(r.day)&&Number.isFinite(r.systemic)&&Number.isFinite(r.control)))return '';
+ const max=Math.max(.001,...rows.flatMap(r=>[r.systemic,r.control]));
+ const line=(arm,color)=>'<path fill="none" stroke="'+color+'" stroke-width="2.5" d="M64 199'+rows.map(r=>' H'+(64+18*r.day)+' V'+(199-174*r[arm]/max)).join('')+'"/>';
+ return '<figure><svg viewBox="0 0 640 235" role="img" aria-label="Tần suất tích lũy AKI theo ngày và điều trị ban đầu"><path d="M64 25V199H604" fill="none" stroke="#746d63"/><text x="2" y="29">'+fmt(max*100)+'%</text><text x="30" y="203">0%</text>'+[0,7,14,21,30].map(x=>'<text x="'+(64+18*x)+'" text-anchor="middle" y="221">'+x+'</text>').join('')+line('control','#ab5923')+line('systemic','#185b4d')+'</svg><figcaption><b style="color:#185b4d">NSAID toàn thân</b> · <b style="color:#ab5923">Paracetamol</b> · Ngày từ khi khởi trị</figcaption></figure>';
+}
