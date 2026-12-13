@@ -80,5 +80,6 @@
   "linear_fallback": [],
   "drop_interactions": false,
   "amendment_ref": "",
-  "stage5_ref": ""
+  "stage5_ref": "",
+  "qba_input_json": ""
 }

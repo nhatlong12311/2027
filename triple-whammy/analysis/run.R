@@ -5,6 +5,7 @@ here<-dirname(normalizePath(sub("^--file=","",grep("^--file=",commandArgs(),valu
 source(file.path(here,"core.R"))
 source(file.path(here,"nested.R"))
 source(file.path(here,"protocol.R"))
+source(file.path(here,"qba.R"))
 if(!requireNamespace("jsonlite",quietly=TRUE))stop("Install the reviewed jsonlite package")
 packet<-jsonlite::fromJSON(args[1],simplifyVector=TRUE)
 cfg<-jsonlite::fromJSON(args[2],simplifyVector=TRUE)
@@ -72,11 +73,12 @@ comparison <- function(control,boot=FALSE) {
     tok<-complete.cases(draws[,3:4,drop=FALSE]);tf<-mean(tok)
     sensitivity$testing_weighted<-list(status=if(tf>=cfg$bootstrap_min_success)'available' else 'not_estimable',rr=exp(twpoint[1]),rd=twpoint[2],requested=cfg$bootstrap,successful=sum(tok),rr_ci=if(tf>=cfg$bootstrap_min_success)exp(quantile(draws[tok,3],c(.025,.975),names=FALSE))else NULL,rd_ci=if(tf>=cfg$bootstrap_min_success)quantile(draws[tok,4],c(.025,.975),names=FALSE)else NULL)
   }
-  list(status="computed_review_required",diagnostics=diag,main=main,secondary=secondary,sensitivity=sensitivity,bootstrap=bootstrap)
+  list(status="computed_review_required",confirmatory=control=="paracetamol"&&cfg$diagnostic_grade=="pass",diagnostics=diag,main=main,secondary=secondary,sensitivity=sensitivity,bootstrap=bootstrap)
 }
-result<-list(schema="TW-analysis-1",stage=stage,source_version=packet$source_version,source_hash=packet$source_hash,sap_ref=cfg$sap_ref,registration_ref=cfg$registration_ref,diagnostic_grade=if(stage=="final")cfg$diagnostic_grade else NULL,generated_at=format(Sys.time(),tz="UTC",usetz=TRUE),method="SAP 1.2 fixed four-knot natural cubic splines; arm-specific chained imputation; prespecified interactions; overlap weighting; two blinded balance rounds; stacked sandwich and Rubin pooling",primary=comparison("paracetamol",stage=="final"),topical=comparison("topical",stage=="final"),limitations=c("Needs independent numerical/SAP verification; no automatic causal conclusion","Secondary outcomes with unresolved status are not estimated","IPCW, Cox, full subgroup interactions, independent B candidate construction and probabilistic joint misclassification model require separate reviewed modules; testing weights and deterministic QBA scenarios are available"))
+result<-list(schema="TW-analysis-1",stage=stage,source_version=packet$source_version,source_hash=packet$source_hash,sap_ref=cfg$sap_ref,registration_ref=cfg$registration_ref,diagnostic_grade=if(stage=="final")cfg$diagnostic_grade else NULL,generated_at=format(Sys.time(),tz="UTC",usetz=TRUE),software=list(R=R.version.string,packages=lapply(c("jsonlite","mice","survival"),function(p)if(requireNamespace(p,quietly=TRUE))as.character(packageVersion(p))else "not installed")),method="SAP 1.2 fixed four-knot natural cubic splines; arm-specific chained imputation; prespecified interactions; overlap weighting; two blinded balance rounds; stacked sandwich and Rubin pooling",primary=comparison("paracetamol",stage=="final"),topical=comparison("topical",stage=="final"),limitations=c("Needs independent numerical/SAP verification; no automatic causal conclusion","Secondary outcomes with unresolved status are not estimated","IPCW, Cox, full subgroup interactions, independent B candidate construction and probabilistic joint misclassification model require separate reviewed modules; testing weights and deterministic QBA scenarios are available"))
 if(stage=='final'&&!is.null(cfg$stage5_ref)&&nzchar(cfg$stage5_ref)){
  result$validation<-packet$validation
+ result$qba<-if(is.null(cfg$qba_input_json)||!nzchar(cfg$qba_input_json))list(status="pending_reviewed_V1_V2_input")else run_qba(jsonlite::fromJSON(cfg$qba_input_json),result$primary,cfg$seed)
  result$nested<-if(is.null(cfg$b_candidates_csv)||!nzchar(cfg$b_candidates_csv))list(status='pending_independent_risk_set_input')else fit_nested(read.csv(cfg$b_candidates_csv,na.strings=c('','NA')),as.character(cfg$b_covariates),cfg$b_followup_tolerance_days,cfg$seed)
  result$bias_scenarios<-if(is.null(cfg$bias_scenarios_csv)||!nzchar(cfg$bias_scenarios_csv)||is.null(result$primary$main))NULL else misclassification_scenarios(result$primary$main$risk1,result$primary$main$risk0,read.csv(cfg$bias_scenarios_csv))
 }

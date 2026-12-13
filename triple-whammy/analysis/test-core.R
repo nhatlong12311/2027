@@ -46,3 +46,9 @@ stopifnot(is.na(pool_effect(list(list(logrr=0,var_logrr=.1,rd=.01,var_rd=.01,ris
 v<-p;v$sbp[1:630]<-NA;stopifnot(mi_count(v)==35)
 v<-p;v$age<-rep(c(60,61),length.out=n);stopifnot(inherits(try(sap_spec(v,cfg),silent=TRUE),"try-error"))
 cat("PASS SAP 1.2: four fixed knots, term selection, unweighted SMD denominator, MI count, NNH gate, prior-AKI exclusion\n")
+
+source("triple-whammy/analysis/qba.R")
+q<-list(systemic=list(N=1000,a=80,n2=250,tp=70,fp=10,fn2=c(8,3,0),tn2=c(92,97,50),w2=c(.4,.4,.2)),control=list(N=1000,a=40,n2=200,tp=35,fp=5,fn2=c(4,2,0),tn2=c(96,98,50),w2=c(.4,.4,.2)),kappa_ratio_par=c(.8,.95,1.05,1.2))
+z<-qba_pv(q,.1,100000L,7L);stopifnot(z$valid==100000,length(z$interval)==3,z$interval[1]<z$interval[2],z$interval[2]<z$interval[3])
+o<-qba_otc(2,0,0,1000000,1,1,100000L,7L);stopifnot(abs(o$interval[2]-2)<1e-4)
+cat("PASS 100000-draw SAP predictive value / OTC scenarios\n")

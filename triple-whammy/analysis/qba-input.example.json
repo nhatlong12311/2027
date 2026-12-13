@@ -1,0 +1,60 @@
+{
+  "approval_ref": "",
+  "v1": {
+    "systemic": {
+      "N": null,
+      "a": null,
+      "n2": null,
+      "tp": null,
+      "fp": null,
+      "fn2": [
+        null,
+        null,
+        null
+      ],
+      "tn2": [
+        null,
+        null,
+        null
+      ],
+      "w2": [
+        null,
+        null,
+        null
+      ]
+    },
+    "control": {
+      "N": null,
+      "a": null,
+      "n2": null,
+      "tp": null,
+      "fp": null,
+      "fn2": [
+        null,
+        null,
+        null
+      ],
+      "tn2": [
+        null,
+        null,
+        null
+      ],
+      "w2": [
+        null,
+        null,
+        null
+      ]
+    },
+    "kappa_ratio_par": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "v2": {
+    "confirmed": null,
+    "possible": null,
+    "n": null
+  }
+}

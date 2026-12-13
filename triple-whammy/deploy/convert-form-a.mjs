@@ -1,0 +1,6 @@
+import {readFile,writeFile} from 'node:fs/promises';import {join,resolve} from 'node:path';import {convertFormA,COLUMNS} from '../public/form-a.mjs';import {analyze} from '../public/engine.mjs';
+const [input,output,ethics]=process.argv.slice(2);if(!input||!output||!ethics)throw Error('Usage: node --max-old-space-size=8192 deploy/convert-form-a.mjs approved-input-dir approved-output-dir ETHICS_REF');
+const p=resolve(input),out=resolve(output),load=n=>readFile(join(p,n),'utf8');
+const texts=Object.fromEntries(await Promise.all(Object.keys(COLUMNS).map(async k=>[k,await load(k+'.csv')]))),a=JSON.parse(await load('A0.json')),d=JSON.parse(await load('A8.json')),r=convertFormA(texts,a,d);r.data.settings.ethics_ref=ethics;
+await writeFile(join(out,'tw-snapshot.json'),JSON.stringify({version:1,data:r.data}),{flag:'wx',mode:0o600});
+await writeFile(join(out,'tw-feasibility.json'),JSON.stringify({quality:r.quality,summary:analyze(r.data)},null,2),{flag:'wx',mode:0o600});console.log('Saved approved local snapshot and pooled feasibility. No network calls.');

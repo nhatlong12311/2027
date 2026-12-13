@@ -1,0 +1,22 @@
+# Linux institution host only; a hospital-managed authenticated HTTPS reverse proxy is REQUIRED.
+services:
+  triple-whammy:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    network_mode: host
+    env_file:
+      - ${TW_ENV_FILE:?Set path to private institutional env file}
+    environment:
+      TW_DATA_DIR: /var/lib/tw
+      TW_SAP_CONFIG: /config/sap.json
+      TW_PORT: "8791"
+      TMPDIR: /var/lib/tw
+    volumes:
+      - ${TW_APPROVED_DATA_DIR:?Set encrypted approved storage}:/var/lib/tw
+      - ${TW_APPROVED_CONFIG_DIR:?Set approved SAP directory}:/config:ro
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    restart: unless-stopped

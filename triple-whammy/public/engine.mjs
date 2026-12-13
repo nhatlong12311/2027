@@ -23,7 +23,7 @@ export function outcome(bundle,index,base,complete=true,horizon=30){
  if(!complete||!(base>0))return {observed:false,aki:null,tested:null,stage:null};
  const adm=new Map(bundle.admissions.map(x=>[x.id,x]));
  const all=bundle.labs.filter(x=>x.kind==='creatinine'&&eligibleLab(x,adm)).sort((a,b)=>stamp(a.sample_time)-stamp(b.sample_time));
- const follow=all.filter(x=>within(dOf(x.sample_time),index+1,index+horizon)),ratioHits=follow.filter(x=>scr(x)>=1.5*base);
+ const follow=all.filter(x=>within(dOf(x.sample_time),index+1,index+horizon)),ratioHits=follow.filter(x=>scr(x)>=1.5*base-1e-9);
  const absoluteHits=follow.filter(x=>x.sample_time.length>10&&all.some(y=>y.id!==x.id&&y.sample_time.length>10&&stamp(y.sample_time)<stamp(x.sample_time)&&stamp(x.sample_time)-stamp(y.sample_time)<=172800000&&scr(x)-scr(y)>=26.5-1e-9));
  const hosp=bundle.admissions.filter(a=>within(dOf(a.admit_time),index+1,index+horizon)&&(hasCode(a.primary_icd,AKI)||hasCode(a.secondary_icd,AKI)));
  const acuteDialysis=bundle.procedures.some(p=>p.kind==='acute_dialysis'&&within(day(p.date),index+1,index+horizon));

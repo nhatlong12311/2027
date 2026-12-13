@@ -1,0 +1,9 @@
+import {existsSync,readFileSync,statSync,accessSync,constants} from 'node:fs';import {spawnSync} from 'node:child_process';import {isAbsolute,resolve} from 'node:path';import {fileURLToPath} from 'node:url';
+const required=['TW_DATA_DIR','TW_PROXY_SECRET','TW_APPROVED_ACTORS','TW_ETHICS_REF','TW_PUBLIC_ORIGIN','TW_SAP_CONFIG'];
+const missing=required.filter(k=>!process.env[k]);if(missing.length)throw Error('Missing deployment settings: '+missing.join(', '));
+if(Number(process.versions.node.split('.')[0])<24)throw Error('Node 24+ required');
+const dir=process.env.TW_DATA_DIR,config=process.env.TW_SAP_CONFIG;if(!isAbsolute(dir)||!existsSync(dir)||!statSync(dir).isDirectory()||!isAbsolute(config)||!existsSync(config))throw Error('Use existing institution data directory and SAP config absolute paths');
+accessSync(dir,constants.R_OK|constants.W_OK);if(process.env.TW_PROXY_SECRET.length<32||!process.env.TW_PUBLIC_ORIGIN.startsWith('https://'))throw Error('Trusted proxy secret and HTTPS origin required');
+const root=resolve(fileURLToPath(new URL('../',import.meta.url)));if(resolve(dir).startsWith(root+'/public')||resolve(config).startsWith(root+'/public'))throw Error('No sensitive files under public');
+const cfg=JSON.parse(readFileSync(config,'utf8'));if(!cfg.sap_ref||!cfg.registration_ref||!Number.isInteger(cfg.maxit)||cfg.maxit<1||!Number.isFinite(cfg.seed)||!Number.isInteger(cfg.bootstrap)||cfg.bootstrap<1000||!(cfg.bootstrap_min_success>0&&cfg.bootstrap_min_success<=1))throw Error('Complete approved SAP config before production pilot');
+const r=spawnSync(process.env.TW_RSCRIPT||'Rscript',['-e','stopifnot(all(sapply(c("jsonlite","mice","survival"), requireNamespace, quietly=TRUE))); cat(R.version.string)'],{encoding:'utf8'});if(r.status!==0)throw Error('R/jsonlite/mice/survival installation required');console.log('Preflight passed: Node '+process.versions.node+'; '+r.stdout+'. Confirm IT controls separately.');
