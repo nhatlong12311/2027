@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Tra mã thuốc • Triple whammy</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6f8;font:15px/1.5 system-ui,Arial,sans-serif;color:#1b3349;margin:0}main{max-width:1270px;padding:32px 32px 16px;margin:auto}
+h1{margin:6px 0 4px;line-height:1.2;font-size:clamp(24px,3vw,34px);letter-spacing:-.8px}p{margin:7px 0 14px;color:#466075}small{color:#146457;font-weight:700;letter-spacing:1.3px}section{background:white;border:1px solid #dbe4ea;border-radius:13px;margin:21px 0 12px;overflow:hidden}
+.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar{padding:15px 18px}.row1{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+button,input,select{font:inherit;padding:9px 12px;border:1px solid #bdcbd5;border-radius:7px;background:white;color:inherit;max-width:100%}button,select{cursor:pointer}button{font-weight:600}button:hover{background:#ebf3f6}button:disabled{cursor:default;opacity:.5}button.primary{background:#126458;color:#fff;border:1px solid #126458}button.primary:hover{background:#0c5147}input:focus,button:focus,select:focus{outline:3px solid #9ad6cc;outline-offset:2px}
+#query{flex:1;min-width:215px}#notice{font-weight:600;margin:12px 0;color:#1b4a61;overflow-wrap:anywhere}
+.tag{padding:4px 8px;border-radius:6px;display:inline-block;font-size:13px;font-weight:650}
+.m0{background:#dff3eb;color:#105e4e}.m1{background:#ffe8df;color:#9c301d}.m2{background:#e2eefa;color:#1f5285}.m3{background:#fff1cc;color:#734213}.m4{background:#eff2f6;color:#344b64}
+.scroll{overflow:auto;max-height:56vh;min-height:180px}table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;text-align:left;min-width:935px}td,th{padding:11px 12px;vertical-align:top;border-bottom:1px solid #e6ecf0;overflow-wrap:anywhere}th{color:white;background:#193750;position:sticky;top:0;z-index:1;font-size:13px}td:first-child{white-space:pre;font-weight:680}td:nth-child(2){width:28%;max-width:340px}td:nth-child(3){width:21%;max-width:256px}td:nth-child(4){width:17%}td:last-child,th:last-child{text-align:right}tr:hover{background:#f3f8fa}#pages{margin-left:auto}#summary{padding:0 18px 13px;font-size:14px;font-weight:600;color:#365269}
+#help{font-size:14px;margin-top:10px}details{font-size:14px;color:#365269;margin-top:17px}summary{cursor:pointer;font-weight:600}#origin{font-size:13px}#modes{max-width:270px}#clear[hidden],[hidden]{display:none!important}.light{color:#607487;font-weight:400;font-size:13px}#filename{overflow-wrap:anywhere}
+@media(max-width:680px){main{padding:20px 13px}section{margin-top:10px}.bar{padding:12px}.row1,.flex{gap:8px}button,input,select{font-size:14px;padding:8px}#query{flex-basis:100%}#pages{margin-left:0}.scroll{max-height:52vh}}
+
+#origin{font-size:15px;margin:15px 0 0;color:#22625c}#notice{color:#43586e;font-weight:500}h2{font-size:18px;margin:0 auto 0 0}#sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:1px;background:#dae6e8}#sums>div{display:flex;flex-direction:column;background:#eff6f5;padding:12px 18px;font-size:14px}#sums .tw{background:#ffebe1;color:#943516}#sums strong{font-size:25px}#limits{font-size:14px;margin:0}select#method{max-width:265px}code{font-weight:600} .bar{line-height:1.45}
+</style></head>
+<body><main>
+<small>NGHIÊN CỨU NGOẠI TRÚ &nbsp; / &nbsp; TRIPLE WHAMMY</small>
+<h1>Tra thuốc và sàng lọc y lệnh</h1>
+<p>Chọn danh mục đã phân nhóm trên máy, sau đó chọn y lệnh hoặc báo cáo kho. Dữ liệu chỉ được xử lý trong thẻ trình duyệt này.</p>
+<div class="row1">
+<input type="file" id="catalog" accept=".xlsx" hidden>
+<input type="file" id="rx" accept=".xlsx" hidden>
+<button id="pick" class="primary">1. Chọn danh mục thuốc</button>
+<button id="import" disabled>2. Chọn y lệnh hoặc báo cáo kho</button>
+<button id="clear" hidden>Về danh mục</button><button id="forget" hidden>Xóa phiên</button>
+</div>
+<p id="origin"></p>
+<div id="notice" role="status" aria-live="polite">Cần tệp Excel có trang Bảng mã. Xem cấu trúc danh mục bên dưới.</div>
+<section id="patients" hidden>
+<div class="bar flex"><h2>Phân nhóm theo mã y tế</h2>
+<select id="method" aria-label="Cách xác định dùng đồng thời">
+<option value="overlap">Trùng thời gian dự kiến</option><option value="day">Cùng ngày kê</option><option value="order">Cùng ID y lệnh</option>
+</select>
+<button id="tw" class="primary">Tải mốc triple whammy</button><button id="all">Tải cả 5 nhóm</button>
+</div><div id="sums"></div><p class="bar" id="limits"></p>
+</section>
+<section id="lookup" hidden>
+<div class="flex bar">
+<input type="search" id="query" aria-label="Tìm mã, tên thuốc hoặc hoạt chất" placeholder="Tìm mã, tên thuốc hoặc hoạt chất…">
+<select id="modes" aria-label="Lọc tình trạng"><option value="*">Tất cả mã</option><option value="track">Thuộc nhóm theo dõi</option><option value="review">Cần đối chiếu</option><option value="new">Mã mới hoặc khác dữ liệu</option><option value="NXT">Theo báo cáo kho</option><option value="T1">Mã bổ sung (T1)</option></select>
+<select id="role" aria-label="Lọc theo thành phần"><option value="-1">Tất cả thành phần</option><option value="0">ACEI</option><option value="1">ARB</option><option value="2">Lợi tiểu</option><option value="3">NSAID toàn thân</option><option value="4">Paracetamol</option><option value="5">NSAID bôi</option></select>
+<button id="save">Xuất CSV đã lọc</button></div>
+<div id="summary"></div>
+<div class="scroll" id="box"><table><thead><tr><th>Mã dược</th><th>Tên thuốc hoặc vật tư</th><th>Hoạt chất</th><th>Nhóm theo dõi</th><th>Đối chiếu</th><th id="count">SL xuất</th></tr></thead><tbody id="list"></tbody></table></div>
+<div class="flex bar"><span id="range"></span><div id="pages" class="flex"><button id="prev">Trang trước</button><button id="next">Trang sau</button></div></div></section>
+<p id="help">Đủ hai nhóm nền khi có ACEI hoặc ARB và lợi tiểu. Nếu có thêm NSAID toàn thân, kể cả khi kèm paracetamol, xếp vào triple whammy. NSAID bôi được tính riêng.</p>
+<details open><summary>Chuẩn bị tệp Excel và đọc kết quả</summary>
+<p><b>Danh mục</b> dùng tệp Danh_muc_Triple_Whammy.xlsx đã lưu trên máy. Có thể tạo tệp tương đương với trang <b>Bảng mã</b>. Mười cột đầu theo thứ tự gồm Mã dược, Tên thuốc, Hoạt chất, Nhóm theo dõi, ACEI, ARB, Lợi tiểu, NSAID toàn thân, Para, NSAID bôi. Sáu cột cuối dùng 1 hoặc 0. Để trống cả sáu khi chưa xác minh.</p>
+<p><b>Y lệnh</b> có Mã dược, Tên dược, Mã y tế, Ngày y lệnh, ID y lệnh và Số ngày. Với báo cáo kho hoặc bảng không có mã bệnh nhân hay ngày kê, chỉ tra nhóm thuốc. Đọc trang phù hợp đầu tiên của tệp .xlsx.</p>
+<p>Mỗi người được xếp một nhóm trong từng cách đếm. Ưu tiên triple whammy, para kèm NSAID bôi, chỉ para, chỉ NSAID bôi rồi chỉ hai nhóm nền. Nếu có nhiều mốc cùng nhóm, lấy ngày sớm nhất. Viên phối hợp được tính đủ các thành phần theo danh mục.</p>
+<p>Mã mới, sai tên hoặc chưa rõ hoạt chất cần kiểm tra trước khi kết luận. Số lượng bệnh nhân chỉ dựa trên thuốc đã khớp. Chọn <b>Tải mốc triple whammy</b> để chuyển CSV sang công cụ creatinin. CSV bệnh nhân có mã và ngày, chỉ lưu nội bộ.</p>
+</details></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('vi-VN');
+const fail=s=>{throw new Error(s)},tell=(_,s)=>{$('notice').textContent=s};
+const fold=x=>String(x??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d');
+const simple=x=>fold(x).replace(/[^a-z0-9]/g,''), key=x=>String(x??'').trim().toUpperCase();
+let file,parts,strings=[],processed=0,main=[],view=[],page=0,mode='base',source='',skipped=0;
+let db=new Map(),catalog=[],cohort=null;
+const reader=new TextDecoder('utf-8');
+const bytes=async (p,n)=>new DataView(await file.slice(p,p+n).arrayBuffer());
+async function archive(){
+ const start=Math.max(0,file.size-65557),d=await bytes(start,file.size-start);
+ let p=d.byteLength-22;
+ while(p>=0&&d.getUint32(p,true)!==0x06054b50)p--;
+ if(p<0)fail('Tệp không đúng định dạng .xlsx hoặc đã được đặt mật khẩu.');
+ const off=d.getUint32(p+16,true),length=d.getUint32(p+12,true);
+ if(length>30000000||off+length>file.size)fail('Tệp ZIP64 hoặc tệp không hợp lệ. Hãy lưu lại dưới dạng .xlsx thông thường.');
+ const book=await bytes(off,length);parts=new Map();
+ for(let i=0;i+46<=length && book.getUint32(i,true)===0x02014b50;){
+   const u=k=>book.getUint16(i+k,true),l=k=>book.getUint32(i+k,true);
+   const name=reader.decode(new Uint8Array(book.buffer,i+46,u(28)));
+   parts.set(name,{start:l(42),size:l(20),unpacked:l(24),method:u(10)});
+   i+=46+u(28)+u(30)+u(32);
+ }
+ if(!parts.has('xl/workbook.xml'))fail('Không tìm thấy sổ Excel chuẩn trong tệp.');
+}
+async function stream(path){
+ const a=parts.get(path);
+ if(!a)fail('Thiếu thành phần của tệp Excel.');
+ const d=await bytes(a.start,30);
+ if(d.getUint32(0,true)!==0x04034b50)fail('Cấu trúc tệp Excel không hợp lệ.');
+ const start=a.start+30+d.getUint16(26,true)+d.getUint16(28,true);
+ let data=file.slice(start,start+a.size).stream();
+ if(a.method===8){
+  try{data=data.pipeThrough(new DecompressionStream('deflate-raw'))}catch{fail('Hãy dùng phiên bản Chrome, Edge hoặc Safari mới để đọc tệp nén.')}
+ } else if(a.method!==0)fail('Kiểu nén của tệp chưa được hỗ trợ.');
+ return data
+}
+async function xml(path){
+ if((parts.get(path)?.unpacked||0)>12000000)fail('Thông tin cấu trúc Excel quá lớn.');
+ const value=await new Response(await stream(path)).text();
+ if(/<!DOCTYPE/i.test(value))fail('Tệp có cấu trúc XML không hỗ trợ.');
+ return new DOMParser().parseFromString(value,'application/xml')
+}
+const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};
+function decode(s){
+ return s.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);/gi,(_,n)=>entities[n]??String.fromCodePoint(n[1]==='x'?parseInt(n.slice(2),16):Number(n.slice(1)))).replace(/_x([\da-f]{4})_/gi,(_,n)=>String.fromCharCode(parseInt(n,16))).trim()
+}
+function stringVal(s){
+ let text='';
+ for(const t of s.replace(/<rPh\b[^>]*>[\s\S]*?<\/rPh>/g,'').matchAll(/<t\b[^>]*?(?:\/>|>([\s\S]*?)<\/t>)/g))text+=t[1]??'';
+ return decode(text)
+}
+async function scan(path,tag,callback){
+ const data=(await stream(path)).pipeThrough(new TextDecoderStream()).getReader();
+ const re=new RegExp('<(?:[\\w.-]+:)?'+tag+'\\b([^>]*?)(?:/>|>([\\s\\S]*?)</(?:[\\w.-]+:)?'+tag+'>)','g');
+ let buf='',n=0,stamp=performance.now();
+ try{
+   while(true){
+    const {done,value}=await data.read();if(done)break;
+    buf+=value;re.lastIndex=0;
+    let m,last=0;
+    while((m=re.exec(buf))){
+      last=re.lastIndex;n++;
+      const body=(m[2]||'').replace(/<(\/?)[\w.-]+:/g,'<$1');
+      if(callback(body,m[1],n)===false)return;
+    }
+    buf=buf.slice(last);
+    if(buf.length>32000000)fail('Không thể tách hàng trong trang tính này.');
+    if(performance.now()-stamp>160){
+     tell('status',tag==='si'?'Đang đọc bảng chuỗi văn bản… '+fmt(n):'Đang đọc các dòng thuốc… '+fmt(processed));
+     await new Promise(ok=>setTimeout(ok,0));stamp=performance.now()
+    }
+   }
+ }finally{await data.cancel().catch(()=>{})}
+}
+const colName=i=>(i>=26?colName(Math.floor(i/26)-1):'')+String.fromCharCode(65+i%26);
+function rowData(body,wanted){
+ const row=[];let i=-1;
+ for(const m of body.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){
+  const a=m[1],r=/\br=["']([A-Z]+)\d+["']/.exec(a);
+  if(r){i=0;for(const c of r[1])i=i*26+c.charCodeAt(0)-64;i--}else i++;
+  if(i>16383||!m[2]||(wanted&&!wanted.has(i)))continue;
+  const t=/\bt=["'](\w+)["']/.exec(a)?.[1],v=/<v\b[^>]*>([^<]*)<\/v>/.exec(m[2])?.[1];
+  row[i]=t==='e'?'':t==='s'?(v==null?'':strings[Number(v)]??''):t==='inlineStr'?stringVal(m[2]):decode(v||'')
+ }
+ return row
+}
+const rowno=(a,n)=>Number(/\br=["'](\d+)["']/.exec(a)?.[1]||n);
+
+
+function labNorm(value) {
+  return String(value??'').trim().toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function labDate(value,date1904=false) {
+  const s=String(value??'').trim();
+  if(!s)return null;
+  if(/^\d{1,7}(?:[.,]\d+)?$/.test(s)){
+    const n=Math.floor(Number(s.replace(',','.')))+(date1904?1462:0);
+    return n>=1&&n<=2958465?n:null;
+  }
+  const d=s.match(/^(\d{1,4})\s*[.\/-]\s*(\d{1,2})\s*[.\/-]\s*(\d{1,4})(?=$|[T\s])/i)
+    ||s.match(/^(?:\d{1,2}:\d\d(?::\d\d)?\s+)(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/)
+    ||s.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if(!d)return null;
+  const iso=d[1].length===4, year=iso?d[1]:d[3];
+  if(year.length!==2&&year.length!==4)return null;
+  const y=+year+(year.length===2?2000:0),m=+d[2],day=+(iso?d[3]:d[1]);
+  const dt=new Date(Date.UTC(y,m-1,day));
+  if(y<1900||y>9999||dt.getUTCMonth()+1!==m||dt.getUTCDate()!==day||dt.getUTCFullYear()!==y)return null;
+  return dt.getTime()/86_400_000+25569-(y===1900&&m<3?1:0);
+}
+function labCode(value) {
+  const raw=String(value??'').trim().replace(/^'(?=\d)/,'');
+  if(!/^\d+(?:[.\s-]+\d+)*$/.test(raw))return raw;
+  const s=raw.replace(/^(\d+)\.0$/,'$1').replace(/[.\s-]/g,'');
+  return s.padStart(8,'0');
+}
+function makeCohort() {
+  const people = new Map();
+  const priority = [0, 1, 5, 3, 4, 2];
+  const clean = x => String(x ?? '').trim();
+
+  function add({patient, order, day, days, code, name, flags}) {
+    const id = clean(patient);
+    if (!id || !Number.isInteger(day) || day < 1 || day > 2958465) return;
+    const [acei, arb, diuretic, nsaid, para, topical] = flags;
+    const mask = (acei || arb ? 1 : 0) | (diuretic ? 2 : 0) |
+                 (nsaid ? 4 : 0) | (para ? 8 : 0) | (topical ? 16 : 0);
+    if (!mask) return;
+    // Missing duration is evidence only for the prescription date.
+    const end = Number.isInteger(days) && days > 0 ? Math.min(day + days - 1, 2958465) : day;
+    if (!people.has(id)) people.set(id, []);
+    people.get(id).push({day, end, order: clean(order), drug: clean(name) || clean(code), mask});
+  }
+
+  function finish() {
+    const result = {order: [], day: [], overlap: []};
+    for (const [patient, lines] of people) {
+      const best = {order: null, day: null, overlap: null};
+      function consider(method, date, evidence) {
+        let mask = 0, end = Infinity;
+        for (const line of evidence) {
+          mask |= line.mask;
+          end = Math.min(end, line.end);
+        }
+        if ((mask & 3) !== 3) return;
+        const group = mask & 4 ? 2 : mask & 8 ? (mask & 16 ? 4 : 3) : mask & 16 ? 5 : 1;
+        if (best[method] && priority[best[method].group] >= priority[group]) return;
+        const joined = k => [...new Set(evidence.map(r => r[k]).filter(Boolean))].join(' | ');
+        best[method] = {patient, group, date, end, drugs: joined('drug'), orders: joined('order')};
+      }
+
+      // All groups are evaluated in date order, so ties keep their earliest date.
+      lines.sort((a, b) => a.day - b.day);
+      let active = [];
+      for (let i = 0; i < lines.length;) {
+        const date = lines[i].day, today = [], byOrder = new Map();
+        while (i < lines.length && lines[i].day === date) {
+          const line = lines[i++];
+          today.push(line);
+          if (!line.order) continue;
+          if (!byOrder.has(line.order)) byOrder.set(line.order, []);
+          byOrder.get(line.order).push(line);
+        }
+        for (const order of byOrder.values()) consider('order', date, order);
+        consider('day', date, today);
+        // Only a new prescription can increase a group's priority.
+        active = active.filter(line => line.end >= date).concat(today);
+        consider('overlap', date, active);
+      }
+      for (const method of Object.keys(best)) if (best[method]) result[method].push(best[method]);
+    }
+    for (const rows of Object.values(result)) rows.sort((a, b) => a.date - b.date || a.patient.localeCompare(b.patient));
+    return result;
+  }
+
+  return {add, finish};
+}
+
+
+const normal=x=>fold(x).replace(/[^a-z0-9αβ]+/g,' ').trim();
+function getmatch(c,t,ing='',route='',unit=''){
+ const row=db.get(c);
+ const hold=reason=>({code:c,name:t,ing,source:row?.[12]||'',group:'Cần đối chiếu',flags:Array(6).fill(null),reason,kind:3,newer:true,review:true,unit,route});
+ if(!c)return hold('Thiếu mã');
+ if(!row)return hold('Mã mới');
+ if(!t)return hold('Thiếu tên');
+ const test=normal(t);
+ if(![row[1],row[14]].filter(Boolean).some(s=>normal(s)===test||normal(s.split(' (')[0])===test))return hold('Tên khác danh mục');
+ if(ing&&(!row[2]||simple(ing)!==simple(row[2])))return hold('Cần so hoạt chất');
+ if(unit&&row[11]&&simple(row[11])!==simple(unit))return hold('Khác đơn vị');
+ const rr=normal(route), local=/boi|ngoai da|thoa|xoa|dung ngoai|gel/.test(rr),eye=/nho mat|nhan khoa|tra mat/.test(rr);
+ if((row[9]&&(eye||(/uong|tiem|truyen/.test(rr)&&!local)))||((row[7]||row[8]||row[4]||row[5]||row[6])&&(eye||local))||((/bronuck|acular/.test(test))&&/uong|tiem|truyen|boi/.test(rr)))return hold('Khác đường dùng');
+ const flags=row.slice(4,10),review=flags[0]==null;
+ return {code:c,name:t,ing:ing||row[2]||'',source:row[12],group:row[3],flags,reason:review?(row[3]==='Cần xác minh'?'Xem lưu ý trong Excel':'Chưa rõ hoạt chất'):row[12]==='NXT'?'Khớp mã kho':'Theo danh mục',kind:review?3:flags[3]?1:flags[4]||flags[5]?2:flags.includes(1)?0:4,newer:false,review,unit:unit||row[11]||'',route};
+}
+function header(row){
+ const n=Array.from(row,simple);
+ const find=(...tests)=>n.findIndex(a=>tests.includes(a));
+ if(n[0]?.startsWith('tenthuocvattu')&&n[1]==='stt'&&n[2]==='maduoc'&&n[3]==='hoatchat'&&n[10]?.includes('luong'))return {c:1,t:2,h:3,r:-1,u:4,q:10,typ:'stock'};
+ const c=find('maduoc','mathuoc','mabd','maduocpham','drugcode','mabietduoc','maduocbv','mavtyt'),t=find('tenduoc','tenthuoc','tenbietduoc','tenduocpham','drugname','tenhanghoa','tenthuochoacvattu');
+ if(c<0||t<0)return null;
+ return {c,t,h:find('hoatchat','tenhoatchat','thanhphanhoatchat'),r:find('duongdung','cachdungthuoc','duongsudung'),u:find('dvt','donvitinh'),q:-1,typ:'orders',patient:find('mayte','myt','mabenhnhan','mabn','manguoibenh','manghiencuu'),order:find('idylenh','maylenh','madonthuoc','madon','iddonthuoc'),date:find('ngayylenh','ngayke','ngaykedon','ngaychidinh','ngaykham'),duration:find('songay','songaydung','songaythuoc')};
+}
+async function openBook(isCatalog){
+ processed=0;skipped=0;await archive();
+ const wb=await xml('xl/workbook.xml'),rels=await xml('xl/_rels/workbook.xml.rels');
+ const paths=new Map();
+ for(const rel of rels.getElementsByTagNameNS('*','Relationship')){
+   if(rel.getAttribute('TargetMode')==='External')continue;
+   const target=rel.getAttribute('Target')||'';
+   paths.set(rel.getAttribute('Id'),(target.startsWith('/')?target.slice(1):'xl/'+target).replaceAll('/./','/'));
+ }
+ strings=[];
+ if(parts.has('xl/sharedStrings.xml'))await scan('xl/sharedStrings.xml','si',s=>{strings.push(stringVal(s))});
+ for(const sheet of wb.getElementsByTagNameNS('*','sheet')){
+   const path=paths.get(sheet.getAttribute('r:id')||Array.from(sheet.attributes).find(a=>a.localName==='id')?.value);
+   if(!path?.includes('worksheets/')||!parts.has(path))continue;
+   const sheetName=sheet.getAttribute('name');
+   if(isCatalog){
+    if(simple(sheetName)!=='bangma')continue;
+    const newDb=new Map();let inTable=false;
+    await scan(path,'row',(body,attrs,n)=>{
+     const row=rowData(body),c=key(row[0]);
+     if(!inTable){
+      if(simple(c)!=='maduoc')return;
+      const expected=[['acei'],['arb'],['loitieu'],['nsaidtoanthan'],['para','paracetamol'],['nsaidboi']];
+      if(!expected.every((valid,i)=>valid.includes(simple(row[i+4]))))fail('Kiểm tra lại tiêu đề sáu cột E–J của Bảng mã.');
+      inTable=true;return
+     }
+     if(!c)return;
+     const line=rowno(attrs,n),bits=Array.from({length:6},(_,i)=>String(row[i+4]??'').trim());
+     if(newDb.has(c)||!row[1])fail('Mã lặp hoặc thiếu tên tại dòng '+line+'.');
+     if(bits.some(Boolean)&&bits.some(v=>!['0','1'].includes(v)))fail('Cờ thành phần chưa đủ hoặc sai quy ước tại dòng '+line+'.');
+     const flags=bits.map(v=>v===''?null:Number(v));
+     const categories=['ACEI','ARB','Lợi tiểu','NSAID toàn thân','Paracetamol','NSAID bôi'];
+     const group=flags[0]===null?'Cần xác minh':row[3]||categories.filter((_,i)=>flags[i]).join(' + ')||'Ngoài nhóm theo dõi';
+     newDb.set(c,[c,row[1],row[2]||'',group,...flags,row[10]!==undefined&&Number.isFinite(+row[10])?+row[10]:null,row[11]||'',row[12]||'',null,row[14]||'']);
+    });
+    if(!newDb.size)fail('Chưa đọc được mã dược trong trang Bảng mã.');
+    db=newDb;catalog=Array.from(db.values());base();return
+   }
+   let hdr=null,wanted,missing=0,oneDay=0,unknown=0,noID=0;
+   const rows=new Map(),codes=new Set(),bundle=makeCohort();
+   const epoch=/^(1|true)$/i.test(wb.getElementsByTagNameNS('*','workbookPr')[0]?.getAttribute('date1904')||'');
+   await scan(path,'row',(body,attr,n)=>{
+    const row=rowData(body,wanted);
+    if(!hdr){
+     hdr=header(row);
+     if(hdr)wanted=new Set([0,...Object.values(hdr).filter(i=>Number.isInteger(i)&&i>=0)]);
+     return n<120||!!hdr;
+    }
+    const stock=hdr.typ==='stock';
+    if(stock&&!/^\d+$/.test(row[0]||''))return;
+    const c=key(row[hdr.c]),t=row[hdr.t]||'',ing=row[hdr.h]||'',unit=row[hdr.u]||'',route=row[hdr.r]||'';
+    if(!c&&!t){if(row[0]&&/^\d+$/.test(row[0]))skipped++;return}
+    if(simple(c)==='maduoc'&&simple(t)==='tenduoc')return;
+    const id=JSON.stringify([c,t,ing,route,unit]);
+    if(!rows.has(id))rows.set(id,{...getmatch(c,t,ing,route,unit),qty:0});
+    const rec=rows.get(id);
+    rec.qty+=stock?Number(row[hdr.q]||0):1;
+    if(c)codes.add(c);
+    processed++;
+    if(stock||hdr.patient<0||hdr.date<0)return;
+    if(rec.review){unknown++;return}
+    if(!rec.flags.includes(1))return;
+    const patient=String(row[hdr.patient]||'').trim(),day=labDate(row[hdr.date],epoch),order=row[hdr.order]||'';
+    if(!patient||!day){missing++;return}
+    const v=Number(row[hdr.duration]),days=Number.isInteger(v)&&v>0?v:null;
+    if(!days)oneDay++;
+    if(!order)noID++;
+    bundle.add({patient,order,day,days,code:c,name:t,flags:rec.flags});
+   });
+   if(hdr&&rows.size){
+    mode=hdr.typ;main=[...rows.values()];main.sort((a,b)=>Number(b.newer)-Number(a.newer)||Number(b.flags.includes(1))-Number(a.flags.includes(1))||Number(b.review)-Number(a.review)||a.code.localeCompare(b.code));
+    source=file.name+' · '+sheetName;
+    tell(0,source+'   /   '+fmt(processed)+' dòng · '+fmt(codes.size)+' mã'+(skipped?' · '+fmt(skipped)+' dòng trống tên và mã':''));
+    if(mode==='orders'&&hdr.patient>=0&&hdr.date>=0){
+      cohort=bundle.finish();
+      $('method').value='overlap';$('patients').hidden=false;summary();
+      $('limits').textContent=[
+        'Tính một lần mỗi mã y tế theo phương pháp đã chọn. Các bộ lọc thuốc bên dưới chỉ áp dụng cho bảng thuốc.',
+        unknown?fmt(unknown)+' dòng chưa rõ thuốc được tách ra để đối chiếu. Có thể bỏ sót phối hợp.':'',
+        missing?fmt(missing)+' dòng liên quan thiếu mã người bệnh hoặc ngày hợp lệ.':'',
+        oneDay?fmt(oneDay)+' dòng liên quan thiếu số ngày hợp lệ, chỉ tính vào ngày kê.':'',
+        noID?fmt(noID)+' dòng liên quan thiếu ID y lệnh, chỉ xét theo ngày và khoảng dùng.':''
+      ].filter(Boolean).join(' ');
+    }else if(mode==='orders')tell(0,$('notice').textContent+'. Thiếu cột mã y tế hoặc ngày kê, chỉ tra được nhóm thuốc.');
+    $('clear').hidden=false;reset();return;
+   }
+ }
+ fail(isCatalog?'Chưa tìm thấy trang Bảng mã. Chọn tệp danh mục đã phân nhóm.':'Không thấy cột Mã dược và Tên dược hoặc mẫu kho NXT trong 120 dòng đầu.');
+}
+const groups=['Chỉ hai thuốc nền','Triple whammy','Hai thuốc + para','Hai thuốc + para + NSAID bôi','Hai thuốc + NSAID bôi'];
+function summary(){
+ const records=cohort[$('method').value];$('sums').replaceChildren();
+ groups.forEach((label,i)=>{
+  const node=document.createElement('div'),n=document.createElement('strong');
+  n.textContent=fmt(records.filter(r=>r.group===i+1).length);node.append(n,label);if(i===1)node.className='tw';$('sums').append(node);
+ });
+ $('tw').disabled=!records.some(r=>r.group===2);$('all').disabled=!records.length;
+}
+function patientFile(tripleOnly){
+ const method=$('method').value,lines=cohort[method].filter(r=>!tripleOnly||r.group===2);
+ const display=n=>new Date((n-25569)*86_400_000).toISOString().slice(0,10).split('-').reverse().join('/');
+ const header=['Mã y tế',tripleOnly?'Ngày triple whammy':'Bắt đầu trùng','Nhóm','Đến hết ngày dự kiến','Các thuốc liên quan','ID y lệnh','Cách tính'];
+ download([header,...lines.map(r=>[r.patient,display(r.date),groups[r.group-1],display(r.end),r.drugs,r.orders,$('method').selectedOptions[0].text])],(tripleOnly?'Moc_triple_whammy_':'Nhom_thuoc_')+method);
+}
+function base(){
+ mode='base';main=catalog.map(r=>({...getmatch(r[0],r[1]),qty:r[10]}));
+ cohort=null;$('clear').hidden=true;$('patients').hidden=true;$('forget').hidden=!catalog.length;$('import').disabled=!catalog.length;
+ $('lookup').hidden=!catalog.length;
+ tell(0,catalog.length?'Đã nạp '+fmt(catalog.length)+' mã thuốc. Chọn tệp y lệnh để sàng lọc hoặc nhập từ khóa để tra từng thuốc.':'Chọn danh mục có trang Bảng mã để bắt đầu.');
+ reset();if(!catalog.length)$('origin').textContent='';
+}
+function reset(){
+ $('query').value='';$('modes').value='*';$('role').value='-1';
+ $('count').textContent=mode==='orders'?'Dòng kê':'SL xuất';
+ const num=f=>new Set(main.filter(f).map(x=>x.code).filter(Boolean)).size;
+ $('origin').textContent=mode==='base'?'332 mã theo dõi trong kho · 80 mã theo dõi bổ sung từ tháng 01':fmt(num(x=>x.flags.includes(1)))+' mã theo dõi  ·  '+fmt(num(x=>x.review))+' mã cần đối chiếu';
+ refine()
+}
+function refine(){
+ const mode=$('modes').value,idx=Number($('role').value),q=fold($('query').value.trim());
+ view=main.filter(r=>(mode==='*'||mode===r.source||mode==='review'&&r.review||mode==='new'&&r.newer||mode==='track'&&r.flags.includes(1))&&(idx<0||r.flags[idx]===1)&&(!q||fold([r.code,r.name,r.ing,r.group].join(' ')).includes(q)));
+ page=0;render();
+}
+function td(tr,s,cls){
+ const x=document.createElement('td');tr.append(x);
+ const y=document.createElement('span');x.append(y);
+ if(cls)y.className=cls;y.textContent=s;
+}
+function render(){
+ const start=page*50,end=Math.min(start+50,view.length);
+ $('list').replaceChildren();$('box').scrollTop=0;
+ for(const r of view.slice(start,end)){
+   const tr=document.createElement('tr');
+   td(tr,r.code||'—');td(tr,r.name||'—');td(tr,r.ing||'—');td(tr,r.group,'tag m'+r.kind);
+   td(tr,r.reason);td(tr,r.qty==null?'—':fmt(r.qty));$('list').append(tr);
+ }
+ $('summary').textContent=fmt(view.length)+' dòng kết quả · '+fmt(new Set(view.map(r=>r.code).filter(Boolean)).size)+' mã khác nhau';
+ $('range').textContent=view.length?fmt(start+1)+'–'+fmt(end)+' / '+fmt(view.length):'Không có kết quả phù hợp.';
+ $('prev').disabled=page===0;$('next').disabled=end===view.length;$('save').disabled=!view.length;
+}
+function save(){
+ const lines=[['Mã dược','Tên dược','Hoạt chất','Nhóm theo dõi','ACEI','ARB','Lợi tiểu','NSAID toàn thân','Paracetamol','NSAID bôi','Căn cứ','Nguồn','ĐVT','Đường dùng',$('count').textContent],...view.map(r=>[r.code,r.name,r.ing,r.group,...r.flags,r.reason,r.source,r.unit,r.route,r.qty])];
+ download(lines,'Doi_chieu_nhom_thuoc');
+}
+function download(lines,filename){
+ const field=x=>{let s=String(x??'');if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
+ const data='\uFEFF'+lines.map(l=>l.map(field).join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download=filename+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);
+}
+$('query').oninput=refine;$('modes').onchange=refine;$('role').onchange=refine;
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
+$('method').onchange=summary;
+$('all').onclick=()=>patientFile(false);$('tw').onclick=()=>patientFile(true);
+$('clear').onclick=base;
+$('forget').onclick=()=>{db.clear();catalog=[];source='';$('limits').textContent='';$('sums').replaceChildren();base()};
+$('pick').onclick=()=>$('catalog').click();
+$('import').onclick=()=>$('rx').click();
+for(const id of ['rx','catalog'])$(id).onchange=async()=>{
+ const f=$(id).files[0];if(!f)return;
+ file=f;$(id).value='';$('import').disabled=true;$('pick').disabled=true;$('clear').hidden=true;$('forget').hidden=true;
+ $('lookup').hidden=true;$('patients').hidden=true;cohort=null;$('origin').textContent='';
+ tell(0,'Đang đọc tệp trên thiết bị…');
+ try{await openBook(id==='catalog')}catch(e){
+  if(id==='catalog'){catalog=[];db.clear()}
+  base();tell(0,'Không nhập được tệp. '+e.message);
+ }finally{file=null;strings=[];parts=null;$('pick').disabled=false;$('import').disabled=!catalog.length;$('forget').hidden=!catalog.length;$('lookup').hidden=!catalog.length}
+};
+</script></body></html>

@@ -1,0 +1,7 @@
+# Chỉ giữ mã nguồn, tài liệu và kiểm thử giả lập.
+*
+!.gitignore
+!README.md
+!creatinin.html
+!tra-nhom-thuoc.html
+!kiem-thu.test.mjs

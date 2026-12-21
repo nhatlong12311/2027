@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Creatinin | Theo dõi một tháng</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6f8;font:15px/1.5 system-ui,Arial,sans-serif;color:#1b3349;margin:0}main{max-width:1270px;padding:32px 32px 16px;margin:auto}
+h1{margin:6px 0 4px;line-height:1.2;font-size:clamp(24px,3vw,34px);letter-spacing:-.8px}p{margin:7px 0 14px;color:#466075}small{color:#146457;font-weight:700;letter-spacing:1.3px}section{background:white;border:1px solid #dbe4ea;border-radius:13px;margin:21px 0 12px;overflow:hidden}
+.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar{padding:15px 18px}.row1{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+button,input,select{font:inherit;padding:9px 12px;border:1px solid #bdcbd5;border-radius:7px;background:white;color:inherit;max-width:100%}button,select{cursor:pointer}button{font-weight:600}button:hover{background:#ebf3f6}button:disabled{cursor:default;opacity:.5}button.primary{background:#126458;color:#fff;border:1px solid #126458}button.primary:hover{background:#0c5147}input:focus,button:focus,select:focus{outline:3px solid #9ad6cc;outline-offset:2px}
+#query{flex:1;min-width:215px}#notice{font-weight:600;margin:12px 0;color:#1b4a61;overflow-wrap:anywhere}
+.tag{padding:4px 8px;border-radius:6px;display:inline-block;font-size:13px;font-weight:650}
+.m0{background:#dff3eb;color:#105e4e}.m1{background:#ffe8df;color:#9c301d}.m2{background:#e2eefa;color:#1f5285}.m3{background:#fff1cc;color:#734213}.m4{background:#eff2f6;color:#344b64}
+.scroll{overflow:auto;max-height:56vh;min-height:180px}table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;text-align:left;min-width:935px}td,th{padding:11px 12px;vertical-align:top;border-bottom:1px solid #e6ecf0;overflow-wrap:anywhere}th{color:white;background:#193750;position:sticky;top:0;z-index:1;font-size:13px}td:first-child{white-space:pre;font-weight:680}td:nth-child(2){width:28%;max-width:340px}td:nth-child(3){width:21%;max-width:256px}td:nth-child(4){width:17%}td:last-child,th:last-child{text-align:right}tr:hover{background:#f3f8fa}#pages{margin-left:auto}#summary{padding:0 18px 13px;font-size:14px;font-weight:600;color:#365269}
+#help{font-size:14px;margin-top:10px}details{font-size:14px;color:#365269;margin-top:17px}summary{cursor:pointer;font-weight:600}#origin{font-size:13px}#modes{max-width:270px}#clear[hidden],[hidden]{display:none!important}.light{color:#607487;font-weight:400;font-size:13px}#filename{overflow-wrap:anywhere}
+@media(max-width:680px){main{padding:20px 13px}section{margin-top:10px}.bar{padding:12px}.row1,.flex{gap:8px}button,input,select{font-size:14px;padding:8px}#query{flex-basis:100%}#pages{margin-left:0}.scroll{max-height:52vh}}
+
+main{max-width:1130px}.config{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px 18px}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600}select{font-weight:400;width:100%}#msg{background:#e7f3ef;padding:13px 15px;border-radius:8px;margin:18px 0;overflow-wrap:anywhere;white-space:pre-line}
+h2{font-size:18px;margin:0 0 12px}.sub{color:#556778;font-size:14px}
+button{font-size:15px}th,td{white-space:normal!important;width:auto!important;text-align:left!important}table{min-width:820px}
+a{color:#116458;text-underline-offset:3px}.steps{display:grid;grid-template-columns:1fr 1fr;gap:16px}.steps section{margin:0;display:flex;align-items:flex-start;flex-direction:column}.steps button{margin-top:auto}#info{font-weight:500;color:#126458;overflow-wrap:anywhere}.top{justify-content:space-between}#reset{font-size:14px;padding:6px 12px}.steps p{font-size:14px}#msg{margin:14px 0} @media(max-width:740px){.steps{grid-template-columns:1fr;gap:12px}.steps section{padding:14px}}
+</style></head><body><main>
+<div class="flex top"><small>TRIPLE WHAMMY &nbsp; / &nbsp; THEO DÕI MỘT THÁNG</small><button id="reset">Xóa dữ liệu đã mở</button></div>
+<h1>Lọc creatinin theo mã y tế</h1>
+<p>Chọn hai tệp trên thiết bị. Công cụ xử lý ngay trong trình duyệt, không tải dữ liệu lên máy chủ.</p>
+<div class="steps"><section class="bar">
+<h2>1. Mốc triple whammy</h2>
+<p>Chọn Excel hoặc CSV UTF-8 có cột <b>Mã y tế</b> và <b>Ngày triple whammy</b> hoặc <b>Bắt đầu trùng</b>. Ưu tiên trang “Triple whammy” rồi đến “Mốc theo dõi”.</p>
+<input type="file" accept=".xlsx,.csv" hidden id="indexFile"><button id="chooseIndex" class="primary">Chọn danh sách mốc</button>
+<p id="info" aria-live="polite">Chưa chọn danh sách.</p></section>
+<section class="bar"><h2>2. Kết quả xét nghiệm</h2>
+<p>Chọn Excel có mã y tế, ngày, tên xét nghiệm và kết quả. Có thể dùng bảng có cột creatinin riêng. Kiểm tra lại trang và cột được gợi ý trước khi lọc.</p>
+<input id="file" type="file" accept=".xlsx" hidden><button class="primary" id="choose" disabled>Chọn tệp xét nghiệm .xlsx</button>
+<p class="sub">Đọc một trang dữ liệu mỗi lần.</p></section></div>
+<div id="msg" role="status" aria-live="polite">Chọn danh sách triple whammy để bắt đầu.</div>
+<section id="config" class="bar" hidden>
+<h2>Kiểm tra các cột trước khi lọc</h2>
+<div class="config"><label>Trang dữ liệu<select id="sheet"></select></label><label>Dòng tiêu đề<select id="head"></select></label></div>
+<div class="config" id="selectors" style="margin-top:12px"></div>
+<p class="sub">Ưu tiên ngày lấy mẫu. Nếu mỗi xét nghiệm nằm ở một cột, chọn cột creatinin ở mục Kết quả và để Tên xét nghiệm ở chế độ đọc tiêu đề. Công cụ xử lý từng trang riêng.</p>
+<button class="primary" id="run">Lọc kết quả</button></section>
+<section hidden id="result">
+<div class="bar"><h2 id="title"></h2><div class="flex"><button id="download" class="primary">Tải các lần xét nghiệm</button><button id="review">Tải dòng cần kiểm tra</button></div></div>
+<div class="scroll"><table><thead><tr><th>Mã y tế</th><th>Ngày TW</th><th>Ngày XN</th><th>Số ngày sau TW</th><th>Kết quả</th><th>Đơn vị</th><th>Tên xét nghiệm</th><th>Dòng gốc</th></tr></thead><tbody id="list"></tbody></table></div>
+<p class="bar sub">Bảng xem trước tối đa 100 dòng. File CSV giữ toàn bộ các lần xét nghiệm, kể cả nhiều lần cùng ngày.</p></section>
+<p class="sub">Tính từ ngày bắt đầu triple whammy (TW) đến hết ngày tương ứng tháng sau. Nếu tháng sau thiếu ngày đó, lấy ngày cuối tháng. Cùng mã và ngày chỉ tính một mốc. Khi các khoảng theo dõi chồng lên nhau, một xét nghiệm có thể xuất hiện ở từng mốc phù hợp.</p>
+<p class="sub">Nếu danh sách có cột nhóm, chỉ giữ dòng ghi “Triple whammy” hoặc “TW”. Nếu không, tệp mốc chỉ nên chứa các lần triple whammy. Mã dạng số ngắn hơn tám chữ số được thêm số 0 ở đầu. Không dùng khi số 0 đầu phân biệt hai mã.</p>
+<p class="sub"> Tên xét nghiệm chỉ ghi “Creatinin” được tạm tính là creatinin máu nếu không ghi loại mẫu khác. Loại riêng creatinin niệu, tỷ số albumin/creatinin, eGFR và CK. Giữ nguyên kết quả và đơn vị gốc.</p>
+<p class="sub">Kết quả tải về chứa mã y tế và ngày theo dõi. Chỉ lưu ở nơi được phép xử lý dữ liệu bệnh nhân. Không có kết quả phù hợp trong tệp chưa đủ để kết luận bệnh nhân không làm xét nghiệm.</p>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString("vi-VN"),tell=(_,s)=>$('msg').textContent=s,fail=s=>{throw new Error(s)};
+let file,parts,strings=[],processed=0,tabs=[],oldDates=false,found=[],check=[];
+let base=new Map(), firstDay, lastDay, countStarts;
+function monthEnd(day){
+ const day0=new Date((day-25569)*86_400_000);
+ const y=day0.getUTCFullYear(),m=day0.getUTCMonth()+1;
+ const cap=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+ return Date.UTC(y,m,Math.min(day0.getUTCDate(),cap))/86_400_000+25569;
+}
+function clearLab(){
+ $('config').hidden=true;$('result').hidden=true;
+ $('list').replaceChildren();$('sheet').replaceChildren();$('head').replaceChildren();
+ for(const s of document.querySelectorAll('#selectors select'))s.replaceChildren();
+ file=null;parts=null;strings=[];tabs=[];found=[];check=[];processed=0;oldDates=false;
+}
+function clearAll(){
+ clearLab();base.clear();countStarts=0;firstDay=Infinity;lastDay=-Infinity;
+ $('info').textContent='Chưa chọn danh sách.';$('choose').disabled=true;
+ $('run').textContent='Lọc kết quả';tell(0,'Chọn danh sách triple whammy để bắt đầu.');
+}
+function identifyIndex(row,twSheet){
+ const flat=Array.from(row,v=>labNorm(v).replaceAll(' ',''));
+ const code=labGuess(row).code;
+ const group=flat.findIndex(v=>/^(nhom|nhomphoihop|nhomthuoc|nhomphanloai|nhombenhnhan|nhomcungngay|phanloai|group)$/.test(v));
+ let date=flat.findIndex(v=>/^(ngay|moc|ngaybatdau|ngayxuathien|ngaygio|ngaydautien|batdau|ngayghinhan|thoigianbatdau)(triplewhammy|tw)(dautien|daidien|dau|ngay|t0)?$/.test(v));
+ if(date<0)date=flat.findIndex(v=>/^(ngay)?batdautrung(thuoc|lap)?$|^(twdate|indexdate|ngaymoc|moctheodoi|ngaytrungthuoc|ngaykhoiphat)$/.test(v));
+ const specific=date>=0;
+ if(date<0&&twSheet)date=flat.findIndex(v=>/^(ngay|ngaybatdau|batdau|ngayke|ngaykethuoc|ngayylenh|ngaychidinh|date)$/.test(v));
+ return code<0||date<0?null:{code,date,group,specific};
+}
+function csvIndex(text){
+ text=text.replace(/^\uFEFF/,'');
+ const first=text.split(/\r?\n/,1)[0];
+ const sep=[',',';','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+ const rows=[];let row=[],v='',quoted=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'&&quoted&&text[i+1]==='"'){v+='"';i++}
+  else if(c==='"'&&(quoted||v===''))quoted=!quoted;
+  else if(c===sep&&!quoted){row.push(v.trim());v=''}
+  else if((c==='\n'||c==='\r')&&!quoted){
+    if(c==='\r'&&text[i+1]==='\n')i++;
+    row.push(v.trim());rows.push(row);row=[];v='';
+  }else v+=c;
+ }
+ if(quoted)fail('CSV có dấu ngoặc kép chưa đóng.');
+ if(row.length||v)rows.push([...row,v.trim()]);
+ return rows;
+}
+async function openIndex(input){
+ clearAll();file=input;
+ const csv=/\.csv$/i.test(input.name);
+ let selected=null;
+ const inspect=(row,n,name,path,priority)=>{
+  const idx=identifyIndex(row,priority>0);if(!idx)return;
+  const score=priority+Number(idx.specific);
+  if(!selected||score>selected.score)selected={...idx,n,name,path,score};
+ };
+ let rows;
+ if(csv){
+  rows=csvIndex(await file.text());
+  rows.slice(0,100).forEach((row,i)=>inspect(row,i+1,'CSV',null,0));
+ }else{
+  for(const {name,path} of await listSheets()){
+   const priority=({triplewhammy:6,moctheodoi:4,tw:2})[labNorm(name).replaceAll(' ','')]||0;
+   await scan(path,'row',(body,attr,k)=>{inspect(rowData(body),rowno(attr,k),name,path,priority);return k<100});
+  }
+ }
+ if(!selected)fail('Không tìm thấy hai cột Mã y tế và Ngày triple whammy hoặc Bắt đầu trùng trong 100 dòng đầu. Kiểm tra lại danh sách mốc.');
+ const ids=new Map(),h=selected;
+ let invalid=0,duplicates=0,other=0;
+ function collect(row,n){
+  if(n<=h.n)return;
+  const code=labCode(row[h.code]),date=labDate(row[h.date],oldDates);
+  if(!code&&!date)return;
+  if(h.group>=0&&!/^(tw|triplewhammy)(?:$|\d|cung|khac|co|trung)/.test(labNorm(row[h.group]).replaceAll(' ',''))){other++;return}
+  if(!code||!date||date<61||date>2958434){invalid++;return}
+  if(!ids.has(code))ids.set(code,new Map());
+  const dates=ids.get(code);
+  if(dates.has(date)){duplicates++;return}
+  dates.set(date,n);
+  firstDay=Math.min(firstDay,date);lastDay=Math.max(lastDay,monthEnd(date));countStarts++;
+ }
+ if(csv)rows.forEach((r,i)=>collect(r,i+1));
+ else{
+  const want=new Set([h.code,h.date,h.group]);
+  await scan(h.path,'row',(body,attr,k)=>collect(rowData(body,want),rowno(attr,k)));
+ }
+ if(!ids.size)fail('Danh sách chưa có mốc hợp lệ. Kiểm tra mã, ngày và nhóm triple whammy.');
+ for(const [code,m] of ids)base.set(code,Array.from(m,([day,line])=>[day,monthEnd(day),line]).sort((a,b)=>a[0]-b[0]));
+ const info=[h.name+' · '+fmt(ids.size)+' mã y tế, '+fmt(countStarts)+' mốc.','Từ '+dateStr(firstDay)+' đến '+dateStr(lastDay)+'.'];
+ if(duplicates)info.push('Đã gộp '+fmt(duplicates)+' dòng trùng mã và ngày.');
+ if(invalid)info.push('Bỏ qua '+fmt(invalid)+' dòng thiếu mã hoặc ngày hợp lệ.');
+ if(other)info.push('Bỏ qua '+fmt(other)+' dòng không ghi nhóm triple whammy.');
+ $('info').textContent=info.join(' ');$('run').textContent='Lọc theo '+fmt(ids.size)+' mã y tế';
+ file=null;parts=null;strings=[];oldDates=false;
+ tell(0,'Đã nhận mốc theo dõi. Chọn tệp xét nghiệm có ngày lấy mẫu hoặc ngày xét nghiệm.');
+}
+
+const reader=new TextDecoder('utf-8');
+const bytes=async (p,n)=>new DataView(await file.slice(p,p+n).arrayBuffer());
+async function archive(){
+ const start=Math.max(0,file.size-65557),d=await bytes(start,file.size-start);
+ let p=d.byteLength-22;
+ while(p>=0&&d.getUint32(p,true)!==0x06054b50)p--;
+ if(p<0)fail('Tệp không đúng định dạng .xlsx hoặc đã được đặt mật khẩu.');
+ const off=d.getUint32(p+16,true),length=d.getUint32(p+12,true);
+ if(length>30000000||off+length>file.size)fail('Tệp ZIP64 hoặc tệp không hợp lệ. Hãy lưu lại dưới dạng .xlsx thông thường.');
+ const book=await bytes(off,length);parts=new Map();
+ for(let i=0;i+46<=length && book.getUint32(i,true)===0x02014b50;){
+   const u=k=>book.getUint16(i+k,true),l=k=>book.getUint32(i+k,true);
+   const name=reader.decode(new Uint8Array(book.buffer,i+46,u(28)));
+   parts.set(name,{start:l(42),size:l(20),unpacked:l(24),method:u(10)});
+   i+=46+u(28)+u(30)+u(32);
+ }
+ if(!parts.has('xl/workbook.xml'))fail('Không tìm thấy sổ Excel chuẩn trong tệp.');
+}
+async function stream(path){
+ const a=parts.get(path);
+ if(!a)fail('Thiếu thành phần của tệp Excel.');
+ const d=await bytes(a.start,30);
+ if(d.getUint32(0,true)!==0x04034b50)fail('Cấu trúc tệp Excel không hợp lệ.');
+ const start=a.start+30+d.getUint16(26,true)+d.getUint16(28,true);
+ let data=file.slice(start,start+a.size).stream();
+ if(a.method===8){
+  try{data=data.pipeThrough(new DecompressionStream('deflate-raw'))}catch{fail('Hãy dùng phiên bản Chrome, Edge hoặc Safari mới để đọc tệp nén.')}
+ } else if(a.method!==0)fail('Kiểu nén của tệp chưa được hỗ trợ.');
+ return data
+}
+async function xml(path){
+ if((parts.get(path)?.unpacked||0)>12000000)fail('Thông tin cấu trúc Excel quá lớn.');
+ const value=await new Response(await stream(path)).text();
+ if(/<!DOCTYPE/i.test(value))fail('Tệp có cấu trúc XML không hỗ trợ.');
+ return new DOMParser().parseFromString(value,'application/xml')
+}
+const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};
+function decode(s){
+ return s.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);/gi,(_,n)=>entities[n]??String.fromCodePoint(n[1]==='x'?parseInt(n.slice(2),16):Number(n.slice(1)))).replace(/_x([\da-f]{4})_/gi,(_,n)=>String.fromCharCode(parseInt(n,16))).trim()
+}
+function stringVal(s){
+ let text='';
+ for(const t of s.replace(/<rPh\b[^>]*>[\s\S]*?<\/rPh>/g,'').matchAll(/<t\b[^>]*?(?:\/>|>([\s\S]*?)<\/t>)/g))text+=t[1]??'';
+ return decode(text)
+}
+async function scan(path,tag,callback){
+ const data=(await stream(path)).pipeThrough(new TextDecoderStream()).getReader();
+ const re=new RegExp('<(?:[\\w.-]+:)?'+tag+'\\b([^>]*?)(?:/>|>([\\s\\S]*?)</(?:[\\w.-]+:)?'+tag+'>)','g');
+ let buf='',n=0,stamp=performance.now();
+ try{
+   while(true){
+    const {done,value}=await data.read();if(done)break;
+    buf+=value;re.lastIndex=0;
+    let m,last=0;
+    while((m=re.exec(buf))){
+      last=re.lastIndex;n++;
+      const body=(m[2]||'').replace(/<(\/?)[\w.-]+:/g,'<$1');
+      if(callback(body,m[1],n)===false)return;
+    }
+    buf=buf.slice(last);
+    if(buf.length>32000000)fail('Không thể tách hàng trong trang tính này.');
+    if(performance.now()-stamp>160){
+     tell('status',tag==='si'?'Đang đọc bảng chuỗi văn bản… '+fmt(n):'Đang đọc dữ liệu… '+fmt(processed));
+     await new Promise(ok=>setTimeout(ok,0));stamp=performance.now()
+    }
+   }
+ }finally{await data.cancel().catch(()=>{})}
+}
+const colName=i=>(i>=26?colName(Math.floor(i/26)-1):'')+String.fromCharCode(65+i%26);
+function rowData(body,wanted){
+ const row=[];let i=-1;
+ for(const m of body.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){
+  const a=m[1],r=/\br=["']([A-Z]+)\d+["']/.exec(a);
+  if(r){i=0;for(const c of r[1])i=i*26+c.charCodeAt(0)-64;i--}else i++;
+  if(i>16383||!m[2]||(wanted&&!wanted.has(i)))continue;
+  const t=/\bt=["'](\w+)["']/.exec(a)?.[1],v=/<v\b[^>]*>([^<]*)<\/v>/.exec(m[2])?.[1];
+  row[i]=t==='e'?'':t==='s'?(v==null?'':strings[Number(v)]??''):t==='inlineStr'?stringVal(m[2]):decode(v||'')
+ }
+ return row
+}
+const rowno=(a,n)=>Number(/\br=["'](\d+)["']/.exec(a)?.[1]||n);
+
+function labNorm(value) {
+  return String(value??'').trim().toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function labDate(value,date1904=false) {
+  const s=String(value??'').trim();
+  if(!s)return null;
+  if(/^\d{1,7}(?:[.,]\d+)?$/.test(s)){
+    const n=Math.floor(Number(s.replace(',','.')))+(date1904?1462:0);
+    return n>=1&&n<=2958465?n:null;
+  }
+  const d=s.match(/^(\d{1,4})\s*[.\/-]\s*(\d{1,2})\s*[.\/-]\s*(\d{1,4})(?=$|[T\s])/i)
+    ||s.match(/^(?:\d{1,2}:\d\d(?::\d\d)?\s+)(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/)
+    ||s.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if(!d)return null;
+  const iso=d[1].length===4, year=iso?d[1]:d[3];
+  if(year.length!==2&&year.length!==4)return null;
+  const y=+year+(year.length===2?2000:0),m=+d[2],day=+(iso?d[3]:d[1]);
+  const dt=new Date(Date.UTC(y,m-1,day));
+  if(y<1900||y>9999||dt.getUTCMonth()+1!==m||dt.getUTCDate()!==day||dt.getUTCFullYear()!==y)return null;
+  return dt.getTime()/86_400_000+25569-(y===1900&&m<3?1:0);
+}
+function labCode(value) {
+  const raw=String(value??'').trim().replace(/^'(?=\d)/,'');
+  if(!/^\d+(?:[.\s-]+\d+)*$/.test(raw))return raw;
+  const s=raw.replace(/^(\d+)\.0$/,'$1').replace(/[.\s-]/g,'');
+  return s.padStart(8,'0');
+}
+function labType(value) {
+  const s=labNorm(value);
+  if(!s||/\b(?:egfr|gfr|mdrd|ckd epi|do loc cau than|muc loc cau than|creatine? kinase|creatinin[e]? kinase|creatin phosphokinase|ck mb|cpk)\b/.test(s))return 'other';
+  if(/\b(?:uacr|u acr|acr|upcr|ucr|ucre|ucrea|ucreatinine?|urinecreatinine?|albumin cr|protein cr)\b/.test(s))return 'urine';
+  if(!/\b(?:creatinine?|creatininemau|creatininmau|screatinine?|scr|s cr|screa|crea|cre|creat|crcl|clcr)\b/.test(s))return 'other';
+  if(/\b(?:nuoc tieu|nieu|urine|urinary|urin|nt|u cre[a]?|u creatinine?|albumin|microalbumin|protein|24h|24 gio)\b/.test(s))return 'urine';
+  if(/\b(?:thanh thai|clearance|crcl|clcr|he so thanh loc|cockcroft|ratio|ty so|ti so|ti le|ty le|dich|nao tuy|phan|choc do|tham phan|loc mang bung|sua|dam|vi khuan|khang thuoc|do loang|tham chieu|gioi han|binh thuong)\b/.test(s))return 'review';
+  if(/\b(?:creatinine?|creatininemau|creatininmau|screatinine?|scr|s cr|screa|crea|creat)\b/.test(s)
+    ||/^(?:(?:dinh luong|xn|xet nghiem|s) )?cre(?:$| (?:mau|huyet|serum|blood|plasma|mg|umol|mol|mmol)\b)/.test(s))return 'blood';
+  return 'review';
+}
+function labGuess(row) {
+  const text=Array.from(row,labNorm),flat=text.map(s=>s.replace(/ /g,''));
+  const find=(...rules)=>{
+    for(const re of rules){const i=flat.findIndex(s=>re.test(s));if(i>=0)return i}
+    return -1;
+  };
+  const code=find(/^(?:mayte|mayt|maytebn|masoyte|myt|maytebenhnhan|maytecuabenhnhan|patientid|patientcode|medicalrecordnumber|medicalid)$/, /^(?:mayte|masoyte|myt)/, /^(?:mabn|mabenhnhan|manguoibenh|manb|mabenhnhanid|mabnngoaitru|pid)$/);
+  const date=find(/^(?:ngay|tg|thoigian|ngaygio)(?:laymau|laybenhp[h]?am|laybp|laybenhphamxn|laymauxn)/,/^(?:sampledate|collectiondate|specimencollection|collectedat|samplecollectiondate|specimendate)$/, /^(?:ngay|tg|thoigian|ngaygio)(?:xetnghiem|xn|thuchien|th|lamxn|lamxetnghiem|do|chaymay|ptich|phantich)$/, /^(?:testdate|performedat|datetime|ngay|date)$/, /^(?:ngay|tg|thoigian|ngaygio)(?:nhanmau|nhanbp|nhanbenhpham|tiepnhanmau|tiepnhanbp)/, /^(?:ngay|tg|thoigian|ngaygio)(?:co|tra|duyet|in|xacnhan)?(?:kq|ketqua|hoantat|hoanthanh|duyet|tra)/, /^(?:resultdate|reporteddate|reportdate|ngaygio)$/, /^(?:ngay|tg|thoigian|ngaygio)(?:chidinh|cd|ralenh|raYlenh|ylenh|yeucau|kham|tiepnhan|dk|dangky)/i);
+  let assay=find(/^(?:tenchiso|tenxetnghiem|tenxn|tenchitieu|tenchitietxn|tenchitietxetnghiem|tenchitietdichvu|tenketqua|tenkq|tenxetnghiemchitiet|tenxetnghiemcon|tenthongso|tenchisosinhhoa|tenchisolab|tenchisoxn|testname|analyte)$/, /^(?:chiso|chisoxn|chisoxetnghiem|xetnghiem|xn|chitieu|thongso|test|assay)$/, /^(?:tendichvu|dichvu|tendv|tendvkt|tendichvukythuat|tendichvuxetnghiem|tencls|tencanlamsang|tenchidinh|tendichvucls|tenkythuat|tendvcls|tenloaixetnghiem|madichvu|maxn)$/);
+  let value=find(/^(?:ketqua|ketquaxn|ketquaxetnghiem|ketquado|ketquakham|ketquachitiet|kq|kqxn|giatriketqua|giatrikq|giatri|triso|result|value|testresult|resultvalue|ketquasothuc|ketquasohoc|ketquatinh|ketquachiso|kqchitiet|ketquacls)$/, /^(?:ketqua|kq)(?:so|chinh|1|dinhluong|thuchien|lan1|giatri|xetnghiem|xn|may|lis|text|trave)/);
+  const unit=find(/^(?:donvi|donvitinh|donvido|dvt|unit|units|dvdo|donvixn|donvichiso|donviketqua|donvikq|dv)$/);
+  const specimen=find(/^(?:loaibenhpham|benhpham|loaimaubenhpham|loaimau|loaimauxn|tenbenhpham|maubenhpham|mauxetnghiem|tenloaimau|tenloaibenhpham|specimen|specimentype|sample|sampletype)$/);
+  const wide=text.findIndex(s=>labType(s)==='blood'&&!/\b(?:ngay|thoi gian|don vi|so lan|tham chieu|khoang|nguong|dinh danh)\b/.test(s));
+  if(wide>=0&&(assay<0||value<0)){assay=-1;value=wide}
+  return {code,date,assay,value,unit,specimen};
+}
+
+const dateStr=n=>new Date((n-25569)*86_400_000).toISOString().slice(0,10).split('-').reverse().join('/');
+const fields={code:"Mã y tế",date:"Ngày lấy mẫu hoặc xét nghiệm",assay:"Tên xét nghiệm",value:"Kết quả",unit:"Đơn vị",specimen:"Loại mẫu"};
+for(const [k,v] of Object.entries(fields)){
+ const label=document.createElement('label'),s=document.createElement('select');label.textContent=v;s.id=k;s.onchange=()=>{$('result').hidden=true};label.append(s);$('selectors').append(label)
+}
+const titleRow=()=>tabs[+$('sheet').value].rows[+$('head').value];
+function setCols(){
+ const {row,guess}=titleRow();$('result').hidden=true;
+ for(const k of Object.keys(fields)){
+  const s=$(k);s.replaceChildren();s.add(new Option(k==='assay'?'Đọc tên ở tiêu đề cột kết quả':k==='unit'||k==='specimen'?'Không có cột riêng':'Chọn cột…','-1'));
+  row.forEach((v,i)=>{if(v)s.add(new Option(colName(i)+' · '+String(v).slice(0,85),i))});s.value=String(guess[k]);
+ }
+}
+function setSheet(){
+ const t=tabs[+$('sheet').value],s=$('head');s.replaceChildren();t.rows.forEach(({n,row},i)=>s.add(new Option('Dòng '+n+' · '+row.filter(Boolean).slice(0,4).join(' / ').slice(0,80),i)));
+ s.value=t.best;setCols()
+}
+async function listSheets(){
+ const sheets=[];
+ await archive();
+ const book=await xml('xl/workbook.xml'),rel=await xml('xl/_rels/workbook.xml.rels'),paths=new Map();
+ oldDates=/^(true|1)$/i.test(book.getElementsByTagNameNS('*','workbookPr')[0]?.getAttribute('date1904')||'');
+ for(const x of rel.getElementsByTagNameNS('*','Relationship')){
+  if(x.getAttribute('TargetMode')==='External')continue;
+  const target=x.getAttribute('Target')||'';
+  paths.set(x.getAttribute('Id'),(target.startsWith('/')?target.slice(1):'xl/'+target).replaceAll('/./','/'));
+ }
+ strings=[];tabs=[];$('sheet').replaceChildren();processed=0;
+ if(parts.has('xl/sharedStrings.xml'))await scan('xl/sharedStrings.xml','si',s=>{strings.push(stringVal(s))});
+ for(const sheet of book.getElementsByTagNameNS('*','sheet')){
+  const path=paths.get(Array.from(sheet.attributes).find(a=>a.localName==='id')?.value);
+  if(!path?.includes('worksheets/')||!parts.has(path))continue;
+  sheets.push({path,name:sheet.getAttribute('name')});
+ }
+ return sheets;
+}
+async function openFile(){
+ for(const {name,path} of await listSheets()){
+  const rows=[];let score=-1,best=0;
+  await scan(path,'row',(body,attr,idx)=>{
+   const row=rowData(body);
+   if(row.filter(Boolean).length>=2){
+    const guess=labGuess(row),rank=Object.values(guess).filter(i=>i>=0).length+Number(guess.code>=0)+Number(guess.date>=0);
+    if(rank>score){score=rank;best=rows.length}rows.push({row,n:rowno(attr,idx),guess})
+   }
+   return rows.length<40&&idx<150
+  });
+  if(rows.length){$('sheet').add(new Option(name,tabs.length));tabs.push({path,rows,best,score})}
+ }
+ if(!tabs.length)fail('Không tìm thấy dòng tiêu đề. Hãy kiểm tra lại tệp.');
+ $('sheet').value=tabs.findIndex(t=>t.score===Math.max(...tabs.map(a=>a.score)));setSheet();$('config').hidden=false;
+ tell(0,file.name+' · '+tabs.length+' trang dữ liệu. Kiểm tra lại trang, cột mã và cột ngày bên dưới.')
+}
+function analyze(row,h,n,head,tabname){
+ const code=labCode(row[h.code]),dd=labDate(row[h.date],oldDates),tw=base.get(code);
+ if(!tw)return {dd};
+ const assay=h.assay<0?head[h.value]:row[h.assay],value=row[h.value]||'',sample=row[h.specimen]||'',unit=row[h.unit]||'';
+ if(h.assay<0&&!value)return {dd};
+ const kind=labType((assay||'')+' '+sample);
+ if(kind==='urine'||kind==='other')return {dd};
+ const why=!dd?'Kiểm tra ngày':kind==='review'?'Kiểm tra loại mẫu hoặc tên xét nghiệm':!value?'Thiếu kết quả':'';
+ const records=tw.filter(([start,end])=>!dd||(dd>=start&&dd<=end)).map(([start,end,line])=>[code,dateStr(start),dd?dateStr(dd):row[h.date]||'',dd?dd-start:'',value,unit,assay,n,dateStr(end),sample,tabname,head[h.date],row[h.date],why,line]);
+ return {dd,records,why};
+}
+async function run(){
+ found=[];check=[];processed=0;$('result').hidden=true;
+ const h=Object.fromEntries(Object.keys(fields).map(k=>[k,Number($(k).value)])),a=Object.values(h).filter(v=>v>=0);
+ if(h.code<0||h.date<0||h.value<0)fail('Chọn đủ cột mã y tế, ngày và kết quả trước khi lọc.');
+ if(new Set(a).size!==a.length)fail('Có hai trường đang chọn cùng một cột. Vui lòng kiểm tra lại.');
+ const hdr=titleRow(),tab=tabs[+$('sheet').value],want=new Set(a),tabname=$('sheet').selectedOptions[0].text;
+ if(h.assay<0&&labType(hdr.row[h.value])!=='blood')fail('Cần chọn cột tên xét nghiệm hoặc cột kết quả có tiêu đề creatinin máu.');
+ let low=Infinity,high=-Infinity,invalid=0,matched=0;
+ await scan(tab.path,'row',(body,attr,pos)=>{
+  const n=rowno(attr,pos);if(n<=hdr.n)return;
+  const row=rowData(body,want);if(!row.some(Boolean))return;
+  processed++;const {dd,records,why}=analyze(row,h,n,hdr.row,tabname);
+  if(base.has(labCode(row[h.code])))matched++;
+  if(dd&&dd>=61&&dd<=2958465){low=Math.min(low,dd);high=Math.max(high,dd)}else invalid++;
+  if(records)for(const r of records)(why?check:found).push(r)
+ });
+ if(!Number.isFinite(low))fail('Không đọc được ngày xét nghiệm. Kiểm tra cột ngày và định dạng ngày.');
+ if(high<firstDay||low>lastDay)fail('Kỳ dữ liệu từ '+dateStr(low)+' đến '+dateStr(high)+' nằm ngoài khoảng cần đối chiếu '+dateStr(firstDay)+' – '+dateStr(lastDay)+'. Chưa thể kết luận về xét nghiệm của bệnh nhân.');
+ found.sort((a,b)=>a[0].localeCompare(b[0])||labDate(a[1])-labDate(b[1])||a[3]-b[3]||a[7]-b[7]);
+ tell(0,'Đã đọc '+fmt(processed)+' dòng từ '+dateStr(low)+' đến '+dateStr(high)+'. Có '+fmt(matched)+' dòng khớp mã y tế và '+fmt(check.length)+' dòng creatinin cần kiểm tra.'+(invalid?' Có '+fmt(invalid)+' dòng không đọc được ngày.':'')+((low>firstDay||high<lastDay)?' Dữ liệu chưa bao phủ toàn bộ thời gian theo dõi.':'')+(!matched?' Kiểm tra lại cột mã y tế.':''));
+ $('title').textContent=new Set(found.map(r=>r[0])).size+' bệnh nhân có kết quả · '+fmt(found.length)+' dòng creatinin trong hạn';$('list').replaceChildren();
+ for(const r of found.slice(0,100)){
+  const tr=document.createElement('tr');for(const v of r.slice(0,8)){const td=document.createElement('td');td.textContent=v;tr.append(td)}$('list').append(tr)
+ }
+ $('download').disabled=!found.length;$('review').disabled=!check.length;$('result').hidden=false;
+}
+function save(rows,name){
+ const head=['Mã y tế','Ngày triple whammy','Ngày xét nghiệm','Ngày sau TW','Kết quả','Đơn vị','Tên xét nghiệm','Dòng gốc','Đến hết ngày','Bệnh phẩm','Trang gốc','Cột ngày đã chọn','Ngày giờ gốc','Lưu ý','Dòng mốc gốc'];
+ const field=v=>{let s=String(v??'');if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
+ const str='\uFEFF'+[head,...rows].map(r=>r.map(field).join(',')).join('\r\n');
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([str],{type:'text/csv;charset=utf-8'}));link.download=name+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),20000)
+}
+async function guarded(fn){
+ const controls=[...document.querySelectorAll('#config select,#choose,#run,#chooseIndex,#reset')];controls.forEach(s=>s.disabled=true);
+ $('result').hidden=true;tell(0,'Đang đọc dữ liệu trên thiết bị…');
+ try{await fn()}catch(e){tell(0,e.message)}finally{controls.forEach(s=>s.disabled=false);$("choose").disabled=!base.size}
+}
+$('reset').onclick=clearAll;
+$('chooseIndex').onclick=()=>$('indexFile').click();
+$('indexFile').onchange=()=>{
+ const input=$('indexFile').files[0];if(!input)return;
+ $('indexFile').value='';guarded(async()=>{try{await openIndex(input)}catch(e){clearAll();throw e}});
+};
+$('choose').onclick=()=>$('file').click();
+$('file').onchange=()=>{if(!$('file').files[0])return;clearLab();file=$('file').files[0];$('file').value='';$('config').hidden=true;guarded(openFile)};
+$('sheet').onchange=setSheet;$('head').onchange=setCols;$('run').onclick=()=>guarded(run);
+$('download').onclick=()=>save(found,'Creatinin_sau_TW');$('review').onclick=()=>save(check,'Creatinin_can_kiem_tra');
+</script></body></html>
